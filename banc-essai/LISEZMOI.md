@@ -75,6 +75,8 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node decor-tenu.js          # le décor vu à travers une feuille tient pendant la montée, même page en retard
     node groupes.js             # les groupes de bout en bout, à deux téléphones, sur le vrai SQL (PostgreSQL 16)
     node bloques.js             # (v386) les joueurs bloqués : la liste, « Débloquer », leurs messages qui reviennent (vrai SQL)
+    node musique-fichier.js     # (v387) sur iPhone, la musique est un fichier : rendu, boucle, volume, arrière-plan, filet
+    node icone-pc.js            # (v387) sur PC, l'icône de l'accueil prend la place qui reste (huit fenêtres de PC)
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -868,3 +870,28 @@ rubriques à 70 px avant d'aller sur « Nouveautés » ; la rubrique de plus l'a
 poussée hors de vue à cet endroit, et la page, à raison, recentrait la
 rangée sur elle : le banc la pose maintenant là où la rubrique visée est
 entière.
+
+## v387 : ce que les bancs ont appris
+
+**Un banc n'entend pas un iPhone.** Le grésillement venait de la sortie de
+Web Audio sur iPhone (des paquets de 2,7 ms qui manquent quand la page
+travaille) : Chromium n'a pas ce défaut, aucun banc ne pouvait le voir, et
+`son-pages.js` restait vert pendant que l'iPhone grésillait. Le remède — la
+musique jouée par le lecteur d'iOS, comme un morceau — ne s'active que sur
+Safari d'iPhone ; `musique-fichier.js` le force donc dans Chromium
+(`window.__musiqueFichier = true`) et vérifie la MÉCANIQUE, au vrai toucher :
+le fichier (un vrai WAV, 32 mesures exactement, au niveau du curseur, dont
+le RMS suit la courbe du volume à 3 % près), sa boucle sans clic, le lecteur
+qui continue pendant les changements de page, s'arrête en arrière-plan et
+repart au même endroit, la mémoire qui évite de refaire le rendu, et le
+filet quand le rendu est impossible. Ce qu'il ne peut pas vérifier — que
+l'iPhone ne grésille plus —, seul l'iPhone le dira.
+
+**L'icône sur PC, mesurée et non devinée.** La v386 réglait l'icône de
+l'accueil par paliers de hauteur de fenêtre : juste sur un grand écran, sans
+effet sur un portable — la place libre ne suit pas la hauteur (les écarts
+des cartes, le verset et leurs plafonds changent avec elle). Le jeu la
+cherche maintenant à chaque rendu ; `icone-pc.js` vérifie sur huit fenêtres
+de PC qu'elle prend la place qui reste sans rapetisser, sans faire défiler
+la page, le halo entier, les cartes à 14 px au moins l'une de l'autre et de
+la barre — et qu'un téléphone ou une tablette n'y touche pas.
