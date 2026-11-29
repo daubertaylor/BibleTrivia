@@ -10,6 +10,8 @@ donne à lire ce que le jeu contient vraiment, avec la même matière que le jeu
 |---|---|---|
 | `/quiz-biblique/` | le sommaire : 66 livres, la culture biblique générale | `genere.py` |
 | `/quiz-biblique/<livre>/` | toutes les questions du livre, jouables, avec réponse, explication et référence | la banque du jeu (`BANK`, livre attribué par `bookOf`) |
+| `/questions/` | (v386) les questions sur la Bible, rangées par thème | `questions_bible.py` |
+| `/questions/<question>/` | une question qu'on se pose (« À quel âge est mort Noé ? ») : la réponse d'abord, les versets cités en entier, ce qu'il faut savoir, trois questions du jeu | `questions_bible.py`, les versets de `questions-versets.json` |
 | `/guide/` | chaque mode de jeu, avec de vraies captures | `pages/guide.html` |
 | `/a-propos/` | qui fait Yada, comment les questions sont écrites | `pages/a-propos.html` |
 | `/faq/` | les questions fréquentes (+ données structurées FAQPage) | `pages/faq.json` |
@@ -29,18 +31,30 @@ donne à lire ce que le jeu contient vraiment, avec la même matière que le jeu
   mots entre guillemets y ont été vérifiés dans ce même texte.
 - Le guide, la FAQ et le journal ont été vérifiés contre le code du jeu
   (règles, nombres, libellés), pas contre un souvenir.
+- (v386) Les questions sur la Bible : les versets qu'elles citent sont
+  **extraits** du texte d'eBible.org par `extraire-versets.py`, qui écrit
+  `questions-versets.json` ; il compte aussi la Bible en chiffres (versets,
+  chapitres, mots, le chapitre du milieu…) et s'arrête si une page affirme ce
+  que le texte ne dit pas, ou si une citation entre « » ne s'y lit pas mot
+  pour mot. Pour ajouter une question : une entrée dans `questions_bible.py`,
+  puis `extraire-versets.py`, puis `genere.py`.
 
 ## Régénérer (après un ajout de questions, une page modifiée…)
 
 ```bash
 python3 -m http.server 8099 --bind 127.0.0.1 &        # à la racine du dépôt
 node contenu/extraire-banque.js http://127.0.0.1:8099/index.html /tmp/banque.json
+# (seulement si questions_bible.py a changé) le texte VPL d'eBible.org :
+#   https://ebible.org/Scriptures/fraLSG_vpl.zip → fraLSG_vpl.txt
+python3 contenu/extraire-versets.py /chemin/fraLSG_vpl.txt
 python3 contenu/genere.py . /tmp/banque.json AAAA-MM-JJ
 ```
 
 `banc-essai/site.js` vérifie que **chaque** question du jeu est sur le site,
 une seule fois, avec sa bonne réponse et son explication : si la banque
-change sans que le site soit régénéré, il le dit.
+change sans que le site soit régénéré, il le dit. `banc-essai/site-questions.js`
+vérifie les questions sur la Bible : la réponse d'abord, les versets mot pour
+mot, les données structurées, les liens, l'onglet dans le jeu.
 
 Les images ne sont pas générées par `genere.py` : `site/decor.jpg` est le
 décor du jeu (SCENE_LARGE), `site/partage.jpg` l'image des aperçus de liens

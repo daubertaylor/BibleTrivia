@@ -522,6 +522,10 @@ net.split('\n').forEach((ligne, n) => {
       if(txt.length < 3) continue;
       if(/^[\s\d.,:%\/·—–-]*$/.test(txt)) continue;
       if(/^[a-z-]+$/.test(txt)) continue;                       // une classe, une clé
+      /* (v386) Une liste de COLONNES (select("bloque,le") : la table des
+         blocages a une colonne « le », sa date) : des identifiants collés
+         par des virgules ne s'affichent jamais. */
+      if(/^[a-z_]+(,[a-z_]+)+$/.test(txt)) continue;
       /* (v365) Une liste de classes (« card grp-partie ») ou un sélecteur
          (« :scope > .grp-partie ») : « partie » n'y est pas un mot. */
       if(/^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)+$/.test(txt) && /-/.test(txt)) continue;
@@ -679,6 +683,10 @@ for(const ligne of codeSeul.split('\n')){
     if(txt.length < 4) continue;
     if(zonesT.some(([a, b]) => abs >= a && abs <= b)) continue;   // déjà dans un T()
     if(/^[a-z][a-z0-9_-]*$/.test(txt)) continue;                  // une clé, une classe
+    /* (v386) Une liste de COLONNES (select("bloque,le") : la table des
+       blocages a une colonne « le », sa date) : des identifiants collés
+       par des virgules ne s'affichent jamais. */
+    if(/^[a-z_]+(,[a-z_]+)+$/.test(txt)) continue;
     /* Une PROPRIÉTÉ CSS PERSONNALISÉE (« --encre-y ») n'est pas du texte :
        elle n'a ni accent ni mot outil — mais son dernier morceau peut en
        ressembler à un (« y », « en »), et la porte la prenait pour une

@@ -83,7 +83,14 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     dit('3. la police du titre est prête dès la première image de la page qui arrive', police === 'prête', police);
 
     /* 4. la rangée des rubriques : elle garde sa place, et l'onglet actif est entier */
-    await p.evaluate(() => { const m = document.querySelector('.menu-mobile'); m.scrollLeft = 70; });
+    /* (v386) Une rubrique de plus (« Questions sur la Bible », deuxième) a
+       poussé « Nouveautés » vers la droite : à 70 px, elle était coupée, et la
+       page — à raison — recentrait la rangée sur elle en arrivant. On pose donc
+       la rangée là où la rubrique visée est ENTIÈRE (24 px de marge), sans
+       être au début : ce qu'on vérifie, c'est que la page la laisse là. */
+    await p.evaluate(() => { const m = document.querySelector('.menu-mobile'), a = [...m.querySelectorAll('a')].find(x => /Nouveautés/.test(x.textContent));
+      const r = a.getBoundingClientRect(), n = m.getBoundingClientRect();
+      m.scrollLeft = Math.max(40, Math.round(m.scrollLeft + (r.right - n.right) + 24)); });
     await p.waitForTimeout(100);
     const avant = await p.evaluate(() => document.querySelector('.menu-mobile').scrollLeft);
     await p.evaluate(() => [...document.querySelectorAll('.menu-mobile a')].find(a => /Nouveautés/.test(a.textContent)).click());

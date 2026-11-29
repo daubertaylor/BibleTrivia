@@ -1042,6 +1042,24 @@ const ouvrirLaLangue = async (p, lg) => {
     ['Groupes · bloqué',   async () => { __fermerTout(); const a = appelGroupe, m = showModal, l = chargerListes;
       appelGroupe = async () => ({ ok:true }); showModal = (o) => { o.onOk && o.onOk(); }; chargerListes = async () => {};
       bloquerQuelquUn('u-4'); await new Promise(r => setTimeout(r, 60)); appelGroupe = a; showModal = m; chargerListes = l; }],
+    /* (v386) LES JOUEURS BLOQUÉS. La rangée des Réglages dit combien ils sont
+       (« Personne », « 1 joueur »), leur page les montre (ou dit qu'il n'y a
+       personne), « Débloquer » demande, puis dit que c'est fait. La liste est
+       posée à la main ; sa relecture au serveur (chargerBloques) est tenue
+       muette le temps de l'étape — il n'y a pas de serveur ici. Le joueur
+       bloqué a un identifiant AU FORMAT DU SERVEUR : le jeu ne débloque
+       rien d'autre (idValide), et un « u-4 » s'arrêtait avant la question. */
+    ['Groupes · bloqués, personne', async () => { __fermerTout(); __grpDecor(); const c = chargerBloques; chargerBloques = async () => true;
+      grp.bloques = new Set(); grp.bloquesListe = []; grp.nomsBloques = {}; grp.bloquesLu = Date.now();
+      openSettings(); await new Promise(r => setTimeout(r, 60)); ouvrirBloques(); await new Promise(r => setTimeout(r, 60)); chargerBloques = c; }],
+    ['Groupes · bloqués, un joueur', async () => { __fermerTout(); __grpDecor(); const c = chargerBloques; chargerBloques = async () => true;
+      const B = '00000000-0000-4000-8000-0000000000b4'; grp.profils[B] = { nom:'Kim', couleur:'#E8C84C' };
+      grp.bloques = new Set([B]); grp.bloquesListe = [{ id:B, le:new Date(Date.now() - 3 * 86400000).toISOString() }]; grp.bloquesLu = Date.now();
+      openSettings(); await new Promise(r => setTimeout(r, 60)); ouvrirBloques(); await new Promise(r => setTimeout(r, 60)); chargerBloques = c; }],
+    ['Groupes · débloquer ?', () => { debloquerQuelquUn('00000000-0000-4000-8000-0000000000b4'); }],
+    ['Groupes · débloqué', async () => { __fermerTout(); const a = appelGroupe, m = showModal, l = chargerListes, f = chargerFil;
+      appelGroupe = async () => ({ ok:true }); showModal = (o) => { o.onOk && o.onOk(); }; chargerListes = async () => {}; chargerFil = async () => {};
+      debloquerQuelquUn('00000000-0000-4000-8000-0000000000b4'); await new Promise(r => setTimeout(r, 60)); appelGroupe = a; showModal = m; chargerListes = l; chargerFil = f; }],
     ['Groupes · retirer',  () => { __fermerTout(); __grpDecor(); grp.courant = 'g-1'; state.screen='groupe'; render(); modererMembre('u-4', 'exclure'); }],
     ['Groupes · bannir',   () => { __fermerTout(); modererMembre('u-4', 'bannir'); }],
     ...['muet', 'parler', 'promouvoir', 'retrograder', 'exclure', 'bannir', 'ceder'].map(action =>

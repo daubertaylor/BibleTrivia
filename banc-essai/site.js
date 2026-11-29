@@ -10,7 +10,10 @@
      2. CHAQUE question du jeu est sur le site, une seule fois, avec sa bonne
         réponse et son explication telles que le jeu les donne — et rien
         d'autre (si la banque change sans que le site soit régénéré, ce banc
-        le dit) ; 66 pages de livres, chacune avec ses questions ;
+        le dit) ; 66 pages de livres, chacune avec ses questions ; (v386) les
+        pages des questions sur la Bible en reprennent trois chacune : elles
+        ne comptent pas dans « une seule fois », mais ce sont bien des
+        questions du jeu, entières et justes ;
      3. chaque page : servie, titrée, décrite, une adresse de référence en
         yadaquiz.app, un seul titre h1, en français — (v367) à la française :
         aucune espace ordinaire devant « : ; ? ! » », après « « », ni dans un
@@ -79,7 +82,7 @@ function existe(rel){
     const plan = fs.readFileSync(path.join(RACINE, 'sitemap.xml'), 'utf8');
     const adresses = [...plan.matchAll(/<loc>https:\/\/yadaquiz\.app\/([^<]*)<\/loc>/g)].map(m => m[1]);
     const pagesLivres = adresses.filter(a => /^quiz-biblique\/[^/]+\/$/.test(a));
-    const vues = new Map(); let maladroites = [];
+    const vues = new Map(); let maladroites = []; const reprises = [];
     const lirePage = async (rel) => p.evaluate(async (u) => {
       const r = await fetch(u); const t = await r.text();
       const d = new DOMParser().parseFromString(t, 'text/html');
@@ -103,6 +106,7 @@ function existe(rel){
       pages[a] = await lirePage(a);
       for (const q of pages[a].qs) {
         const k = net(q.q);
+        if (a.startsWith('questions/')) { reprises.push(k); if (q.n !== 4 || net(q.bonne) !== net(q.rep)) maladroites.push(k); continue; }
         vues.set(k, (vues.get(k) || 0) + 1);
         if (q.n !== 4 || net(q.bonne) !== net(q.rep)) maladroites.push(k);
       }
@@ -110,7 +114,7 @@ function existe(rel){
     const parTexte = new Map(banque.out.map(q => [net(q.q), q]));
     const absentes = banque.out.filter(q => !vues.has(net(q.q))).map(q => q.q);
     const doubles = [...vues].filter(([, n]) => n > 1).map(([k]) => k);
-    const etrangeres = [...vues.keys()].filter(k => !parTexte.has(k));
+    const etrangeres = [...vues.keys(), ...reprises].filter(k => !parTexte.has(k));
     const fausses = [];
     for (const a in pages) for (const q of pages[a].qs) {
       const b = parTexte.get(net(q.q)); if (!b) continue;
@@ -121,8 +125,8 @@ function existe(rel){
     const livresVides = pagesLivres.filter(a => !pages[a] || pages[a].qs.length === 0);
     dit('2. chaque question du jeu est sur le site, une seule fois, avec sa bonne réponse et son explication — et rien d\'autre ; 66 pages de livres, aucune vide',
       banque.out.length > 1500 && absentes.length === 0 && doubles.length === 0 && etrangeres.length === 0 && fausses.length === 0 && maladroites.length === 0
-      && pagesLivres.length === 66 && livresVides.length === 0,
-      JSON.stringify({ banque: banque.out.length, vues: vues.size, absentes: absentes.slice(0, 3), doubles: doubles.slice(0, 3), etrangeres: etrangeres.slice(0, 3), fausses: fausses.slice(0, 3), maladroites: maladroites.slice(0, 3), pagesLivres: pagesLivres.length, livresVides }));
+      && pagesLivres.length === 66 && livresVides.length === 0 && reprises.length >= 3 * 40,
+      JSON.stringify({ banque: banque.out.length, vues: vues.size, reprises: reprises.length, absentes: absentes.slice(0, 3), doubles: doubles.slice(0, 3), etrangeres: etrangeres.slice(0, 3), fausses: fausses.slice(0, 3), maladroites: maladroites.slice(0, 3), pagesLivres: pagesLivres.length, livresVides }));
 
     /* ---------- 3. chaque page se tient ; aucun lien mort ; le plan et robots.txt ---------- */
     const malTenues = [], morts = new Set();
