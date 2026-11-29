@@ -79,6 +79,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node icone-pc.js            # (v387) sur PC, l'icône de l'accueil prend la place qui reste (huit fenêtres de PC)
     node site-versets.js        # (v388) les versets bibliques par thème : mot pour mot, comptés, joués ; la date de chaque page
     node site-quiz.js           # (v389) les quiz par thème : des questions du jeu entières, jouées ; les sept énoncés corrigés
+    node site-langues.js        # (v390) le quiz par livre en anglais et en espagnol : traduit par le jeu, relié au français (hreflang), « Play » dans la langue
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -933,3 +934,20 @@ avec les sept de la v389, et `site-quiz.js` vérifie que chaque ancien énoncé
 de la table mène à la question d'aujourd'hui, à sa place dans les deux banques
 traduites. La progression, elle, ne bouge pas : elle se compte par livre,
 jamais par énoncé.
+
+## v390 : ce que les bancs ont appris
+
+**Une page traduite se vérifie contre la page française, pas contre le
+programme qui l'écrit.** `site-langues.js` lit les traductions comme le jeu
+les lit (`questions-en.js`, `questions-es.js`, rangées comme la banque),
+retrouve chaque question par son adresse sur la page française du même livre
+(`q-<niveau>-<rang>`), et exige l'énoncé, les quatre propositions dans le même
+ordre, la bonne au même rang et l'explication. Les liens de langue (hreflang)
+se vérifient dans les trois sens : une page qui en nomme une autre sans être
+nommée en retour, Google l'ignore.
+
+**La typographie dépend de la langue du texte, pas de celle de la page.** Le
+lien « En français : le quiz biblique », dans le pied des pages anglaises,
+était écrit avec une espace ordinaire devant les deux-points : `site.js` l'a
+vu. Il prend maintenant l'espace insécable du français ; le texte anglais et
+espagnol n'en a aucune (`site-langues.js`).

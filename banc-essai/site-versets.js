@@ -48,6 +48,10 @@ const DATES = JSON.parse(fs.readFileSync(path.join(RACINE, 'contenu', 'dates-pag
 const LIVRES = JSON.parse(fs.readFileSync(path.join(RACINE, 'contenu', 'livres.json'), 'utf8')).livres;
 const CODE = Object.fromEntries(LIVRES.map(l => [l.nom, l.code])); CODE.Psaume = 'PSA';
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MOIS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const dateEn = (iso) => { const [a, m, j] = iso.split('-').map(Number); return MOIS_EN[m - 1] + ' ' + j + ', ' + a; };
+const dateEs = (iso) => { const [a, m, j] = iso.split('-').map(Number); return j + ' de ' + MOIS_ES[m - 1] + ' de ' + a; };
 const dateFr = (iso) => { const [a, m, j] = iso.split('-').map(Number); return (j === 1 ? '1er' : String(j)) + ' ' + MOIS[m - 1] + ' ' + a; };
 function textes(ref) {
   const m = net(ref).match(/^(.+) (\d+):(\d+)(?:-(\d+))?$/);
@@ -192,6 +196,9 @@ function textes(ref) {
       if (!e || e.date !== d) { malDates.push(a + ' plan ' + d + ' / registre ' + (e && e.date)); continue; }
       if (a === 'confidentialite') continue;
       const s = fs.readFileSync(path.join(RACINE, a + 'index.html'), 'utf8');
+      /* (v390) Les pages en anglais et en espagnol le disent dans leur langue. */
+      const enLangue = { en: 'Updated ' + dateEn(d) + '.', es: 'Actualizado el ' + dateEs(d) + '.' }[(a.match(/^(en|es)\//) || [])[1]];
+      if (enLangue) { if (!s.includes(enLangue)) malDates.push(a + ' pied ≠ ' + d); continue; }
       if (!s.includes('Mis à jour le ' + dateFr(d).replace(/ /g, ' ')) && !s.includes('Mis à jour le ' + dateFr(d))) malDates.push(a + ' pied ≠ ' + d);
     }
     dit('6. chaque page dit la date de son dernier vrai changement : le plan du site, le pied de la page et contenu/dates-pages.json disent la même',

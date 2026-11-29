@@ -22,7 +22,8 @@ Usage :
 
 On écrit : quiz-biblique/ (le sommaire et 66 pages), questions/ (les questions
 sur la Bible, v386), versets-bibliques/ (les versets par thème, v388), quiz/ (les
-quiz par thème, v389), guide/,
+quiz par thème, v389), en/bible-quiz/ et es/quiz-biblico/ (le quiz par livre en
+anglais et en espagnol, v390), guide/,
 a-propos/, faq/, nouveautes/, site/site.css,
 site/quiz.js, sitemap.xml et robots.txt. Les
 pages écrites à la main sont dans contenu/pages/ : on les modifie là, puis
@@ -194,8 +195,14 @@ def fil_json(miettes):
     return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + c} for i, (c, n) in enumerate(miettes)]}
 
+def liens_langues(alternates):
+    """(v390) Les pages qui existent dans plusieurs langues le disent toutes, chacune des autres (hreflang),
+    le français étant la page par défaut."""
+    if not alternates: return ""
+    out = "".join('<link rel="alternate" hreflang="%s" href="%s%s">\n' % (lg, SITE, ch) for lg, ch in alternates)
+    return out + '<link rel="alternate" hreflang="x-default" href="%s%s">\n' % (SITE, dict(alternates)["fr"])
 def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miettes=None, jsonld=(), script_quiz=False, priorite="0.7",
-         pub=True, index=True, fichier=None, racine=None):
+         pub=True, index=True, fichier=None, racine=None, alternates=()):
     prof = chemin.count("/")
     r = racine if racine is not None else "../" * prof
     assert len(typo(titre)) <= TITRE_MAX and len(typo(description)) <= DESC_MAX, (chemin, len(typo(titre)), len(typo(description)))
@@ -224,7 +231,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
     vedette_nt = [l for l in nt if l["nom"] in ("Matthieu", "Luc", "Jean", "Actes", "Romains", "Apocalypse")]
     pied = ('<footer class="pied"><div class="pied-in">'
             '<div><b>Yada</b><p>%s</p><a class="jouer" href="%s">Jouer à Yada</a></div>' % (e("Le quiz biblique gratuit : %s questions sur les 66 livres de la Bible, à jouer seul, en famille ou entre amis." % nombre(TOTAL)), r)
-            + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%squestions/">Questions sur la Bible</a></li><li><a href="%squiz/">Quiz bibliques par thème</a></li><li><a href="%sversets-bibliques/">Versets bibliques par thème</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li></ul></div>' % (r, r, r, r, r, r, r, r)
+            + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%squestions/">Questions sur la Bible</a></li><li><a href="%squiz/">Quiz bibliques par thème</a></li><li><a href="%sversets-bibliques/">Versets bibliques par thème</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li><li><a href="%sen/bible-quiz/" hreflang="en" lang="en">Bible quiz in English</a></li><li><a href="%ses/quiz-biblico/" hreflang="es" lang="es">Quiz bíblico en español</a></li></ul></div>' % (r, r, r, r, r, r, r, r, r, r)
             + "<div><b>Ancien Testament</b><ul>%s</ul></div>" % liste(vedette_at)
             + "<div><b>Nouveau Testament</b><ul>%s</ul></div>" % liste(vedette_nt)
             + '<div><b>Contact</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li>%s</ul></div>' % (r, e("Nous écrire"), r, e("Confidentialité"), r, e("Mentions légales"), CHOIX_PUB if pub else "")
@@ -239,7 +246,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
 <title>{titre}</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
-<meta name="robots" content="{robots}">
+{alt}<meta name="robots" content="{robots}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Yada">
 <meta property="og:locale" content="fr_FR">
@@ -262,7 +269,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
 <script type="speculationrules">{{"prefetch":[{{"where":{{"and":[{{"href_matches":"/*"}},{{"not":{{"href_matches":"/"}}}}]}},"eagerness":"moderate"}}]}}</script>
 {ld}</head>
 <body>
-<header class="entete"><div class="entete-in"><a class="marque" href="{r}"><img src="{r}icon-192.png" alt="" width="34" height="34">Yada</a><nav class="menu" aria-label="Le site">{menu}</nav><a class="jouer" href="{r}">Jouer</a></div><nav class="menu-mobile" aria-label="Le site (mobile)">{menu}</nav><script>(function(){{try{{var m=document.querySelector(".menu-mobile");if(!m)return;var k="yada-onglets";m.scrollLeft=+sessionStorage.getItem(k)||0;var a=m.querySelector("[aria-current]");if(a){{var r=a.getBoundingClientRect(),n=m.getBoundingClientRect();if(r.left<n.left+12||r.right>n.right-12)m.scrollLeft+=(r.left+r.width/2)-(n.left+n.width/2);}}var l=[].slice.call(m.querySelectorAll("a")),i=a?l.indexOf(a):l.length,p=sessionStorage.getItem("yada-onglet-i");if(p!==null&&i<+p)document.documentElement.setAttribute("data-vt","gauche");sessionStorage.setItem("yada-onglet-i",i);var v=[].slice.call(document.querySelectorAll(".entete [aria-current]")).filter(function(x){{return x.getClientRects().length}})[0];if(v)v.style.viewTransitionName="onglet";addEventListener("pagehide",function(){{try{{sessionStorage.setItem(k,m.scrollLeft)}}catch(e){{}}}});}}catch(e){{}}}})();</script></header>
+<header class="entete"><div class="entete-in"><a class="marque" href="{r}"><img src="{r}icon-192.png" alt="" width="34" height="34">Yada</a><nav class="menu" aria-label="Le site">{menu}</nav><a class="jouer" href="{r}">Jouer</a></div><nav class="menu-mobile" aria-label="Le site (mobile)">{menu}</nav><script>addEventListener("pageswap",function(e){{try{{var v=e.viewTransition,a=e.activation;if(!v||!a||!a.entry)return;var u=a.entry.url.split(/[?#]/)[0],r=new URL("{r}"||"./",location.href).href;if(u===r||u===r+"index.html")v.skipTransition()}}catch(x){{}}}});</script><script>(function(){{try{{var m=document.querySelector(".menu-mobile");if(!m)return;var k="yada-onglets";m.scrollLeft=+sessionStorage.getItem(k)||0;var a=m.querySelector("[aria-current]");if(a){{var r=a.getBoundingClientRect(),n=m.getBoundingClientRect();if(r.left<n.left+12||r.right>n.right-12)m.scrollLeft+=(r.left+r.width/2)-(n.left+n.width/2);}}var l=[].slice.call(m.querySelectorAll("a")),i=a?l.indexOf(a):l.length,p=sessionStorage.getItem("yada-onglet-i");if(p!==null&&i<+p)document.documentElement.setAttribute("data-vt","gauche");sessionStorage.setItem("yada-onglet-i",i);var v=[].slice.call(document.querySelectorAll(".entete [aria-current]")).filter(function(x){{return x.getClientRects().length}})[0];if(v)v.style.viewTransitionName="onglet";addEventListener("pagehide",function(){{try{{sessionStorage.setItem(k,m.scrollLeft)}}catch(e){{}}}});}}catch(e){{}}}})();</script></header>
 {haut}<main class="contenu">
 {fil}{corps}
 </main>
@@ -270,7 +277,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
 {js}</body>
 </html>
 """.format(titre=attr(typo(titre)), desc=attr(typo(description)), url=SITE + chemin, site=SITE, r=r, ld=ld_html, menu=menu,
-           haut=haut, fil=fil, corps=corps, pied=pied, hote=HOTE, pub=PUB if pub else "",
+           haut=haut, fil=fil, corps=corps, pied=pied, hote=HOTE, pub=PUB if pub else "", alt=liens_langues(alternates),
            robots="index, follow, max-image-preview:large" if index else "noindex, follow",
            js=('<script src="%ssite/quiz.js" defer></script>\n' % r) if script_quiz else "")
     doc = doc.replace("@@MAJ@@", date_fr(date_page(chemin, doc)))
@@ -462,9 +469,36 @@ QQ = {t["slug"]: questions_quiz(t) for t in QT.THEMES}
 def lien_quiz(t, r, n=None):
     return '<li><a href="%s%s/"><b>%s</b><span>%s</span></a></li>' % (r, t["slug"], e(t["nom"]), e("%s questions" % nombre(n if n is not None else len(QQ[t["slug"]]))))
 
+# ---------------------------------------------------------------- (v390) LES QUESTIONS EN ANGLAIS ET EN ESPAGNOL
+# Les traductions du jeu (questions-en.js, questions-es.js) sont rangées dans l'ordre de la banque :
+# facile, puis moyen, puis difficile ; chaque entrée porte l'indice de sa bonne réponse dans les
+# propositions françaises — on le vérifie pour chaque question, rien ne peut glisser. Les noms des
+# livres sont ceux du jeu (LIVRES_EN, LIVRES_ES).
+JEU_HTML = lire(os.path.join(DEPOT, "index.html"))
+TRAD = {}
+for lg, var in (("en", "BANQUE_EN"), ("es", "BANQUE_ES")):
+    t = lire(os.path.join(DEPOT, "questions-%s.js" % lg))
+    a = t.index("self.%s = [" % var) + len("self.%s = " % var)
+    TRAD[lg] = json.loads(re.sub(r",\s*\]$", "]", t[a:t.rindex("]") + 1]))   # (la virgule finale qu'admet le JavaScript)
+    assert len(TRAD[lg]) == TOTAL, (lg, len(TRAD[lg]), TOTAL)
+NOMS_L = {lg: json.loads(re.search(r"const %s = (\{.*?\});" % v, JEU_HTML).group(1)) for lg, v in (("en", "LIVRES_EN"), ("es", "LIVRES_ES"))}
+DECALAGE = {}
+for k, lab, pts in NIVEAUX:
+    DECALAGE[k] = sum(sum(1 for q in QUESTIONS if q["tier"] == kk) for kk, l2, p2 in NIVEAUX[:[x[0] for x in NIVEAUX].index(k)])
+def traduite(q, lg):
+    """La question q dans la langue lg : énoncé, propositions (dans l'ordre français), bonne réponse, fait."""
+    e_ = TRAD[lg][DECALAGE[q["tier"]] + q["i"]]
+    assert len(e_[1]) == 4 and e_[3] == q["options"].index(q["correct"]), (lg, q["q"])
+    return {"q": e_[0], "options": e_[1], "correct": e_[1][e_[3]], "fact": e_[2]}
+
 # ---------------------------------------------------------------- les 66 livres
 def ordinal(n):
     return "1er" if n == 1 else "%de" % n
+def slug_l(l, lg):
+    """« Cantique des cantiques » → song-of-songs (en), cantar-de-los-cantares (es)."""
+    n = NOMS_L[lg][l["nom"]].lower()
+    n = n.translate(str.maketrans("áéíóúüñàèç", "aeiouunaec"))
+    return re.sub(r"[^a-z0-9]+", "-", n).strip("-")
 
 for idx, l in enumerate(LIVRES):
     qs = PAR_LIVRE[l["nom"]]
@@ -534,7 +568,7 @@ for idx, l in enumerate(LIVRES):
                          "Quiz biblique %s : %s questions | Yada" % (l["sur"], nombre(n)),
                          "Quiz biblique %s : %s questions | Yada" % (l["nom"], nombre(n)),
                          "Quiz biblique %s | Yada" % l["nom"]])
-    page(chemin, titre, desc, corps,
+    page(chemin, titre, desc, corps, alternates=[("fr", chemin), ("en", "en/bible-quiz/%s/" % slug_l(l, "en")), ("es", "es/quiz-biblico/%s/" % slug_l(l, "es"))],
          rubrique="quiz-biblique/", script_quiz=True, priorite="0.8", jsonld=[ld_quiz],
          bandeau=("%s · %s" % (test, sec["nom"]), "Quiz " + l["sur"], resume, chiffres),
          miettes=[("", "Yada"), ("quiz-biblique/", "Quiz biblique"), (chemin, l["nom"])])
@@ -569,7 +603,7 @@ page("quiz-biblique/", "Quiz biblique : %s questions, livre par livre | Yada" % 
      "%s questions de quiz biblique sur les 66 livres, de la Genèse à l'Apocalypse, avec la réponse, l'explication et la référence de chacune." % nombre(TOTAL),
      "".join(corps) + methode + generales + SCORE
      + appel("Joue à toutes ces questions dans Yada", "Un Parcours de 60 leçons, cinq jeux, des parties entre amis. Gratuit, sans compte.", "Jouer à Yada", "../"),
-     rubrique="quiz-biblique/", script_quiz=True, priorite="0.9",
+     rubrique="quiz-biblique/", script_quiz=True, priorite="0.9", alternates=[("fr", "quiz-biblique/"), ("en", "en/bible-quiz/"), ("es", "es/quiz-biblico/")],
      bandeau=("Le quiz biblique", "Quiz biblique : %s questions, livre par livre" % nombre(TOTAL),
               "Choisis un livre de la Bible et réponds à ses questions, de la plus facile à la plus difficile. Chaque réponse est expliquée, avec sa référence.",
               '<ul class="chiffres"><li>%s <span>questions</span></li><li>66 <span>livres</span></li><li>3 <span>niveaux</span></li></ul>' % nombre(TOTAL)
@@ -843,6 +877,262 @@ page("quiz/", "Quiz bibliques par thème, avec réponses | Yada",
               + '<div class="actions"><a class="jouer grand" href="../">Jouer à Yada</a><a class="bouton-clair" href="../quiz-biblique/">Quiz par livre</a></div>'),
      miettes=[("", "Yada"), ("quiz/", "Quiz par thème")])
 
+# ---------------------------------------------------------------- (v390) LE QUIZ BIBLIQUE EN ANGLAIS ET EN ESPAGNOL
+# Le jeu se joue en français, en anglais et en espagnol ; le site n'était qu'en français : pour un
+# lecteur anglophone ou hispanophone, Yada n'existait pas. Le quiz par livre est maintenant aussi
+# en anglais (en/bible-quiz/) et en espagnol (es/quiz-biblico/) : le sommaire et les 66 livres,
+# faits des mêmes questions, traduites dans le jeu (King James Version en anglais, Reina-Valera
+# 1909 en espagnol, pour les citations), dans le même ordre, mêlées de la même façon. Pas de
+# résumés de livres (écrits en français) : les nombres, les questions et leurs explications.
+# Le bouton « Play » ouvre le jeu dans la langue de la page (?lang=en).
+L10N = {
+ "en": dict(dossier="en/bible-quiz/", locale="en_US", html="en", jouer="Play", jouer_jeu="Play Yada", menu="Bible quiz",
+    niveaux={"facile": "Easy", "moyen": "Medium", "difficile": "Hard"},
+    titres_niv={"facile": "Easy questions", "moyen": "Medium questions", "difficile": "Hard questions"},
+    question="Question %d", voir="See the answer", reponse="Answer: ", savais="Did you know?",
+    consigne="Tap an option to answer: the right answer lights up, with its explanation and its Bible reference. These are the questions of the Yada game, where you play them against the clock, with points and a streak.",
+    score="Your score on this page: <b>0 / 0</b>",
+    appel=("Play this quiz in Yada", "With a timer, points, your streak and your mistakes to review. Free, no account.", "Play Yada"),
+    testaments={"at": "Old Testament", "nt": "New Testament"},
+    sections={"pentateuque": "The Pentateuch", "historiques": "The historical books", "poetiques": "The poetry and wisdom books",
+              "grands-prophetes": "The major prophets", "petits-prophetes": "The minor prophets", "evangiles": "The Gospels",
+              "actes": "The Acts of the Apostles", "paul": "The letters of Paul", "generales": "The general letters", "apocalypse": "Revelation"},
+    autres="Other quizzes in this section", avant="← Previous book", apres="Next book →",
+    chap=("chapter", "chapters"), qs=("question", "questions"), livre_de="Book", sur_66="of 66",
+    titre_livre=["%(b)s Bible Quiz: %(n)s Questions and Answers | Yada", "%(b)s Bible Quiz: %(n)s Questions | Yada", "%(b)s Bible Quiz | Yada"],
+    h1_livre="%(b)s quiz", chapeau_livre="%(n)s questions on %(b)s, from easy to hard, each with its answer, its explanation and its Bible reference.",
+    desc_livre="%(n)s Bible quiz questions on %(b)s, from easy to hard, with the answer, the explanation and the Bible reference for each one. Free, no sign-up.",
+    phrase_livre="%(b)s is the %(o)s book of the Bible (%(t)s), part of %(s)s.", phrase_seul="%(b)s is the %(o)s book of the Bible (%(t)s).", choix_pub="Ad choices",
+    titre_index="Bible Quiz: %(n)s Questions, Book by Book | Yada", h1_index="Bible quiz: %(n)s questions, book by book",
+    chapeau_index="Choose a book of the Bible and answer its questions, from the easiest to the hardest. Every answer is explained, with its Bible reference.",
+    desc_index="%(n)s Bible quiz questions on the 66 books of the Bible, from Genesis to Revelation, each with its answer, its explanation and its reference.",
+    livres_mot="books", niveaux_mot="levels", comment="How it is made", sur_index="The Bible quiz",
+    general=("General Bible knowledge", "A few questions that do not fit in a single book: the languages of the Bible, the number of its books, the gospels, the apostles."),
+    methode=("How these questions are written",
+             "These %(n)s questions are the questions of the Yada game. Each one offers four answers, only one of them right, and each has its level: easy, medium or hard.",
+             "Every answer comes with an explanation, “Did you know?”, which gives the reference of the passage, so you can always check it in your Bible. In English, the Bible quotations are taken from the King James Version.",
+             "On each page, tap an option to answer: the right answer lights up, with its explanation."),
+    appel_index=("Play all these questions in Yada", "A path of 60 lessons, five games, games with friends. Free, no account.", "Play Yada"),
+    pied_txt="The free Bible quiz: %(n)s questions on the 66 books of the Bible, to play on your own, with your family or with friends.",
+    pied_site="The site", pied_contact="Contact", ecrire="Write to us", confid="Privacy", mentions="Legal notice",
+    autres_langues=[("fr", "quiz-biblique/", "En français : le quiz biblique"), ("es", "es/quiz-biblico/", "En español: el quiz bíblico")],
+    bas="© 2026 Yada · yadaquiz.app — The Bible quotations are taken from public-domain versions (the King James Version in English). Updated %(d)s.",
+    fil="Breadcrumb", nav_site="The site", nav_mobile="The site (mobile)", niveaux_aria="Levels", voisins_aria="Neighbouring books"),
+ "es": dict(dossier="es/quiz-biblico/", locale="es_ES", html="es", jouer="Jugar", jouer_jeu="Jugar a Yada", menu="Quiz bíblico",
+    niveaux={"facile": "Fácil", "moyen": "Medio", "difficile": "Difícil"},
+    titres_niv={"facile": "Preguntas fáciles", "moyen": "Preguntas de nivel medio", "difficile": "Preguntas difíciles"},
+    question="Pregunta %d", voir="Ver la respuesta", reponse="Respuesta: ", savais="¿Sabías que…?",
+    consigne="Toca una opción para responder: la respuesta correcta se ilumina, con su explicación y su referencia bíblica. Son las preguntas del juego Yada, donde las juegas contra el reloj, con puntos y una racha.",
+    score="Tu puntuación en esta página: <b>0 / 0</b>",
+    appel=("Juega a este quiz en Yada", "Con cronómetro, puntos, tu racha y tus errores para repasar. Gratis, sin cuenta.", "Jugar a Yada"),
+    testaments={"at": "Antiguo Testamento", "nt": "Nuevo Testamento"},
+    sections={"pentateuque": "El Pentateuco", "historiques": "Los libros históricos", "poetiques": "Los libros poéticos y sapienciales",
+              "grands-prophetes": "Los profetas mayores", "petits-prophetes": "Los profetas menores", "evangiles": "Los Evangelios",
+              "actes": "Los Hechos de los Apóstoles", "paul": "Las cartas de Pablo", "generales": "Las cartas generales", "apocalypse": "El Apocalipsis"},
+    autres="Otros quiz de esta sección", avant="← Libro anterior", apres="Libro siguiente →",
+    chap=("capítulo", "capítulos"), qs=("pregunta", "preguntas"), livre_de="Libro", sur_66="de 66",
+    titre_livre=["Quiz bíblico de %(b)s: %(n)s preguntas y respuestas | Yada", "Quiz bíblico de %(b)s: %(n)s preguntas | Yada", "Quiz bíblico de %(b)s | Yada"],
+    h1_livre="Quiz de %(b)s", chapeau_livre="%(n)s preguntas sobre %(b)s, de la más fácil a la más difícil, cada una con su respuesta, su explicación y su referencia bíblica.",
+    desc_livre="%(n)s preguntas de quiz bíblico sobre %(b)s, de la más fácil a la más difícil, con la respuesta, la explicación y la referencia de cada una. Gratis.",
+    phrase_livre="%(b)s es el libro número %(o)s de la Biblia (%(t)s). Sección: %(S)s.", phrase_seul="%(b)s es el libro número %(o)s de la Biblia (%(t)s).", choix_pub="Mis opciones de publicidad",
+    titre_index="Quiz bíblico: %(n)s preguntas, libro por libro | Yada", h1_index="Quiz bíblico: %(n)s preguntas, libro por libro",
+    chapeau_index="Elige un libro de la Biblia y responde a sus preguntas, de la más fácil a la más difícil. Cada respuesta se explica, con su referencia bíblica.",
+    desc_index="%(n)s preguntas de quiz bíblico sobre los 66 libros de la Biblia, de Génesis a Apocalipsis, cada una con su respuesta, su explicación y su referencia.",
+    livres_mot="libros", niveaux_mot="niveles", comment="Cómo está hecho", sur_index="El quiz bíblico",
+    general=("Cultura bíblica general", "Algunas preguntas que no caben en un solo libro: las lenguas de la Biblia, el número de sus libros, los evangelios, los apóstoles."),
+    methode=("Cómo se escriben estas preguntas",
+             "Estas %(n)s preguntas son las del juego Yada. Cada una propone cuatro respuestas, una sola correcta, y cada una tiene su nivel: fácil, medio o difícil.",
+             "Cada respuesta va seguida de una explicación, «¿Sabías que…?», que da la referencia del pasaje: siempre puedes comprobarlo en tu Biblia. En español, las citas bíblicas son de la Reina-Valera 1909.",
+             "En cada página, toca una opción para responder: la respuesta correcta se ilumina, con su explicación."),
+    appel_index=("Juega a todas estas preguntas en Yada", "Un recorrido de 60 lecciones, cinco juegos, partidas con amigos. Gratis, sin cuenta.", "Jugar a Yada"),
+    pied_txt="El quiz bíblico gratuito: %(n)s preguntas sobre los 66 libros de la Biblia, para jugar solo, en familia o con amigos.",
+    pied_site="El sitio", pied_contact="Contacto", ecrire="Escríbenos", confid="Privacidad", mentions="Aviso legal",
+    autres_langues=[("fr", "quiz-biblique/", "En français : le quiz biblique"), ("en", "en/bible-quiz/", "In English: the Bible quiz")],
+    bas="© 2026 Yada · yadaquiz.app — Las citas bíblicas proceden de versiones de dominio público (la Reina-Valera 1909 en español). Actualizado el %(d)s.",
+    fil="Ruta de navegación", nav_site="El sitio", nav_mobile="El sitio (móvil)", niveaux_aria="Niveles", voisins_aria="Libros vecinos"),
+}
+MOIS_L = {"en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+          "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]}
+def date_l(iso, lg):
+    a, m, j = (int(x) for x in iso.split("-"))
+    return ("%s %d, %d" % (MOIS_L["en"][m - 1], j, a)) if lg == "en" else ("%d de %s de %d" % (j, MOIS_L["es"][m - 1], a))
+def nombre_l(n, lg):
+    return "{:,}".format(n) if lg == "en" else str(n)
+def ordinal_l(n, lg):
+    if lg == "es": return str(n)
+    return "%d%s" % (n, "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+def el(s):
+    """Le texte, échappé, sans la typographie française (pas d'espace avant « ? » en anglais ni en espagnol)."""
+    return html.escape(s, quote=False)
+
+def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternates, jsonld=(), priorite="0.7"):
+    """Une page du site en anglais ou en espagnol : le même gabarit que page(), dans sa langue."""
+    T = L10N[lg]
+    r = "../" * chemin.count("/")
+    assert len(titre) <= TITRE_MAX and len(description) <= DESC_MAX, (chemin, len(titre), len(description))
+    accueil = T["dossier"]
+    menu = '<a href="%s%s"%s>%s</a>' % (r, accueil, ' aria-current="page"', el(T["menu"]))
+    ld = list(jsonld) + [fil_json(miettes)]
+    ld_html = "".join('<script type="application/ld+json">%s</script>\n' % json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in ld)
+    sur, h1, chapeau, extra = bandeau
+    haut = ('<section class="bandeau"><div class="bandeau-in">' + ('<p class="sur-titre">%s</p>' % el(sur) if sur else "")
+            + "<h1>%s</h1>" % el(h1) + ('<p class="chapeau">%s</p>' % el(chapeau) if chapeau else "") + extra + "</div></section>\n")
+    fil = ('<nav class="fil" aria-label="%s">' % attr(T["fil"]) + " › ".join(
+        ('<a href="%s">%s</a>' % (r + c if c else "%s?lang=%s" % (r, lg), el(n)) if i < len(miettes) - 1 else '<span aria-current="page">%s</span>' % el(n))
+        for i, (c, n) in enumerate(miettes)) + "</nav>\n") if len(miettes) > 1 else ""
+    jouer = "%s?lang=%s" % (r, lg)
+    langues = "".join('<li><a href="%s%s" hreflang="%s" lang="%s">%s</a></li>' % (r, c, l2, l2, e(t) if l2 == "fr" else el(t)) for l2, c, t in T["autres_langues"])
+    pied = ('<footer class="pied"><div class="pied-in">'
+            '<div><b>Yada</b><p>%s</p><a class="jouer" href="%s">%s</a></div>' % (el(T["pied_txt"] % {"n": nombre_l(TOTAL, lg)}), jouer, el(T["jouer_jeu"]))
+            + '<div><b>%s</b><ul><li><a href="%s%s">%s</a></li>%s</ul></div>' % (el(T["pied_site"]), r, accueil, el(T["menu"]), langues)
+            + '<div><b>%s</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li>%s</ul></div>'
+              % (el(T["pied_contact"]), r, el(T["ecrire"]), r, el(T["confid"]), r, el(T["mentions"]), CHOIX_PUB.replace("Mes choix de publicité", el(T["choix_pub"])))
+            + '<p class="bas">%s</p>' % el(T["bas"] % {"d": "@@MAJ@@"})
+            + "</div></footer>")
+    doc = """<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{hote}<script>try{{if(self!==top&&top.location.host===location.host){{var h=document.documentElement;h.classList.add("dans-app")}}}}catch(e){{}}</script>
+<title>{titre}</title>
+<meta name="description" content="{desc}">
+<link rel="canonical" href="{url}">
+{alt}<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Yada">
+<meta property="og:locale" content="{locale}">
+<meta property="og:title" content="{titre}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{site}site/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F6F1E8">
+<meta name="google-adsense-account" content="ca-pub-4777080561806498">
+{pub}<link rel="icon" href="{r}icon-192.png">
+<link rel="apple-touch-icon" href="{r}apple-touch-icon.png">
+<link rel="stylesheet" href="{r}site/site.css">
+<link rel="preload" href="{r}site/decor.jpg" as="image" fetchpriority="high">
+<link rel="preload" href="{r}fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{r}fonts/poppins-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{r}fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+{ld}</head>
+<body>
+<header class="entete"><div class="entete-in"><a class="marque" href="{jouer}"><img src="{r}icon-192.png" alt="" width="34" height="34">Yada</a><nav class="menu" aria-label="{nav_site}">{menu}</nav><a class="jouer" href="{jouer}">{jouer_mot}</a></div><nav class="menu-mobile" aria-label="{nav_mobile}">{menu}</nav><script>addEventListener("pageswap",function(e){{try{{var v=e.viewTransition,a=e.activation;if(!v||!a||!a.entry)return;var u=a.entry.url.split(/[?#]/)[0],r=new URL("{r}"||"./",location.href).href;if(u===r||u===r+"index.html")v.skipTransition()}}catch(x){{}}}});</script></header>
+{haut}<main class="contenu">
+{fil}{corps}
+</main>
+{pied}
+<script src="{r}site/quiz.js" defer></script>
+</body>
+</html>
+""".format(lang=T["html"], titre=attr(titre), desc=attr(description), url=SITE + chemin, site=SITE, r=r, ld=ld_html, menu=menu, haut=haut,
+           fil=fil, corps=corps, pied=pied, hote=HOTE, pub=PUB, alt=liens_langues(alternates), locale=T["locale"], jouer=jouer,
+           jouer_mot=el(T["jouer"]), nav_site=attr(T["nav_site"]), nav_mobile=attr(T["nav_mobile"]))
+    doc = doc.replace("@@MAJ@@", el(date_l(date_page(chemin, doc), lg)))
+    ecrire(chemin + "index.html", doc)
+    PAGES.append((chemin, priorite))
+
+def question_l(q, num, lg):
+    """Une question dans sa langue, ses propositions mêlées EXACTEMENT comme sur la page française."""
+    T = L10N[lg]
+    opts_fr, b = melange(q)
+    perm = [q["options"].index(o) for o in opts_fr]
+    t = traduite(q, lg)
+    opts = [t["options"][j] for j in perm]
+    assert opts[b] == t["correct"], (lg, q["q"])
+    lab, pts = NIV[q["tier"]]
+    lis = "".join('<li><span class="l">%s</span><span>%s</span></li>' % ("ABCD"[i], el(o)) for i, o in enumerate(opts))
+    return ('<article class="q" id="q-%s-%d" data-b="%d">'
+            '<p class="q-tete"><span>%s</span><span>%s · %d pts</span></p>'
+            '<h3>%s</h3><ol class="q-options">%s</ol>'
+            '<details class="q-rep"><summary>%s</summary>'
+            '<p class="bonne">%s<span>%s</span></p>'
+            '<div class="savais"><span class="ico" aria-hidden="true">%s</span><div><p class="titre">%s</p><p>%s</p></div></div>'
+            '</details></article>\n') % (q["tier"], q["i"], b, el(T["question"] % num), el(T["niveaux"][q["tier"]]), pts, el(t["q"]), lis,
+                                         el(T["voir"]), el(T["reponse"]), el(t["correct"]), LIVRE_ICO, el(T["savais"]), el(t["fact"]))
+def bloc_l(qs, lg, prefixe=""):
+    T = L10N[lg]
+    out, nav, num = [], [], 0
+    for k, lab, pts in NIVEAUX:
+        l = [q for q in qs if q["tier"] == k]
+        if not l: continue
+        nav.append('<li><a href="#%s%s">%s · %d</a></li>' % (prefixe, k, el(T["niveaux"][k]), len(l)))
+        out.append('<h2 id="%s%s">%s <span class="note">(%d)</span></h2>\n' % (prefixe, k, el(T["titres_niv"][k]), len(l)))
+        for q in l:
+            num += 1
+            out.append(question_l(q, num, lg))
+    return '<ul class="niveaux" aria-label="%s">%s</ul>\n' % (attr(T["niveaux_aria"]), "".join(nav)), "".join(out)
+
+for lg, T in L10N.items():
+    racine = T["dossier"]
+    def nom_l(l): return NOMS_L[lg][l["nom"]]
+    for idx, l in enumerate(LIVRES):
+        qs = PAR_LIVRE[l["nom"]]
+        n = len(qs)
+        sec = SECTIONS[l["section"]]
+        chemin = "%s%s/" % (racine, slug_l(l, lg))
+        b = nom_l(l)
+        nav, corps_q = bloc_l(qs, lg)
+        c = COMPTES[l["code"]]
+        v = {"b": b, "n": nombre_l(n, lg), "o": ordinal_l(idx + 1, lg), "t": T["testaments"][sec["testament"]], "s": T["sections"][l["section"]][:1].lower() + T["sections"][l["section"]][1:], "S": T["sections"][l["section"]]}
+        chiffres = ('<ul class="chiffres"><li>%s <span>%s</span></li><li>%d <span>%s</span></li><li><span>%s</span> %d <span>%s</span></li></ul>'
+                    % (nombre_l(n, lg), el(T["qs"][n > 1]), c["chapitres"], el(T["chap"][c["chapitres"] > 1]), el(T["livre_de"]), idx + 1, el(T["sur_66"])))
+        autres = [x for x in LIVRES if x["section"] == l["section"] and x["slug"] != l["slug"]]
+        voisins = ('<h2 class="voisins-titre">%s</h2>\n<ul class="livres">%s</ul>\n' % (el(T["autres"]), "".join(
+                   '<li><a href="../%s/"><b>%s</b><span>%s %s</span></a></li>' % (slug_l(x, lg), el(nom_l(x)), nombre_l(len(PAR_LIVRE[x["nom"]]), lg), el(T["qs"][1])) for x in autres))) if autres else ""
+        avant = LIVRES[idx - 1] if idx > 0 else None
+        apres = LIVRES[idx + 1] if idx < 65 else None
+        suite = '<nav class="suite" aria-label="%s">' % attr(T["voisins_aria"])
+        if avant: suite += '<a href="../%s/"><span>%s</span><b>%s</b></a>' % (slug_l(avant, lg), el(T["avant"]), el(nom_l(avant)))
+        if apres: suite += '<a class="apres" href="../%s/"><span>%s</span><b>%s</b></a>' % (slug_l(apres, lg), el(T["apres"]), el(nom_l(apres)))
+        suite += "</nav>\n"
+        corps = (nav + '<p class="consigne">%s</p>\n' % el(T["consigne"]) + corps_q
+                 + '<div class="score" hidden role="status" aria-live="polite">%s</div>\n' % T["score"]
+                 + '<p class="note">%s</p>\n' % el((T["phrase_seul"] if l["section"] in ("actes", "apocalypse") else T["phrase_livre"]) % v)
+                 + '<div class="appel"><p><b>%s</b>%s</p><a class="jouer grand" href="../../../?lang=%s">%s</a></div>\n' % (el(T["appel"][0]), el(T["appel"][1]), lg, el(T["appel"][2]))
+                 + voisins + suite)
+        titre = next(t % v for t in T["titre_livre"] if len(t % v) <= TITRE_MAX)
+        ld_quiz = {"@context": "https://schema.org", "@type": "Quiz", "name": T["h1_livre"] % v, "url": SITE + chemin, "inLanguage": lg,
+                   "isAccessibleForFree": True, "about": {"@type": "Thing", "name": b},
+                   "isPartOf": {"@type": "WebSite", "name": "Yada", "url": SITE},
+                   "hasPart": [{"@type": "Question", "eduQuestionType": "Multiple choice", "position": i + 1, "text": traduite(q, lg)["q"],
+                                "suggestedAnswer": [{"@type": "Answer", "text": o} for o in traduite(q, lg)["options"] if o != traduite(q, lg)["correct"]],
+                                "acceptedAnswer": {"@type": "Answer", "text": traduite(q, lg)["correct"], "answerExplanation": {"@type": "Comment", "text": traduite(q, lg)["fact"]}}}
+                               for i, q in enumerate(qs)]}
+        page_l(lg, chemin, titre, desc_courte(T["desc_livre"] % v), corps, priorite="0.7", jsonld=[ld_quiz],
+               bandeau=("%s · %s" % (T["testaments"][sec["testament"]], T["sections"][l["section"]]), T["h1_livre"] % v, T["chapeau_livre"] % v, chiffres),
+               miettes=[("", "Yada"), (racine, T["menu"]), (chemin, b)],
+               alternates=[("fr", "quiz-biblique/%s/" % l["slug"]), ("en", "en/bible-quiz/%s/" % slug_l(l, "en")), ("es", "es/quiz-biblico/%s/" % slug_l(l, "es"))])
+    # le sommaire
+    v = {"n": nombre_l(TOTAL, lg)}
+    corps = []
+    for test in ("at", "nt"):
+        nb_l = sum(1 for l in LIVRES if SECTIONS[l["section"]]["testament"] == test)
+        nb_q = sum(len(PAR_LIVRE[l["nom"]]) for l in LIVRES if SECTIONS[l["section"]]["testament"] == test)
+        corps.append('<h2 id="%s">%s <span class="note">(%d %s, %s %s)</span></h2>\n' % (test, el(T["testaments"][test]), nb_l, el(T["livres_mot"]), nombre_l(nb_q, lg), el(T["qs"][1])))
+        for sid, s_ in SECTIONS.items():
+            if s_["testament"] != test: continue
+            ls = [l for l in LIVRES if l["section"] == sid]
+            corps.append("<h3>%s</h3>\n" % el(T["sections"][sid]))
+            corps.append('<ul class="livres">' + "".join('<li><a href="%s/"><b>%s</b><span>%s %s · %d %s</span></a></li>' % (
+                slug_l(l, lg), el(NOMS_L[lg][l["nom"]]), nombre_l(len(PAR_LIVRE[l["nom"]]), lg), el(T["qs"][1]), COMPTES[l["code"]]["chapitres"],
+                el(T["chap"][COMPTES[l["code"]]["chapitres"] > 1])) for l in ls) + "</ul>\n")
+    m = T["methode"]
+    corps.append('<div class="carte" id="methode"><h2>%s</h2><p>%s</p><p>%s</p><p>%s</p></div>\n' % (el(m[0]), el(m[1] % v), el(m[2]), el(m[3])))
+    nav_g, corps_g = bloc_l(SANS_LIVRE, lg, "general-")
+    corps.append('<h2 id="culture-generale">%s</h2>\n<p>%s</p>\n' % (el(T["general"][0]), el(T["general"][1])) + corps_g)
+    corps.append('<div class="score" hidden role="status" aria-live="polite">%s</div>\n' % T["score"])
+    corps.append('<div class="appel"><p><b>%s</b>%s</p><a class="jouer grand" href="../../?lang=%s">%s</a></div>\n' % (el(T["appel_index"][0]), el(T["appel_index"][1]), lg, el(T["appel_index"][2])))
+    page_l(lg, racine, T["titre_index"] % v, desc_courte(T["desc_index"] % v), "".join(corps), priorite="0.9",
+           bandeau=(T["sur_index"], T["h1_index"] % v, T["chapeau_index"],
+                    '<ul class="chiffres"><li>%s <span>%s</span></li><li>66 <span>%s</span></li><li>3 <span>%s</span></li></ul>' % (nombre_l(TOTAL, lg), el(T["qs"][1]), el(T["livres_mot"]), el(T["niveaux_mot"]))
+                    + '<div class="actions"><a class="jouer grand" href="../../?lang=%s">%s</a><a class="bouton-clair" href="#methode">%s</a></div>' % (lg, el(T["jouer_jeu"]), el(T["comment"]))),
+           miettes=[("", "Yada"), (racine, T["menu"])],
+           alternates=[("fr", "quiz-biblique/"), ("en", "en/bible-quiz/"), ("es", "es/quiz-biblico/")])
+
 # ---------------------------------------------------------------- les pages écrites à la main
 def entete(fragment):
     m = re.match(r"\s*<!--(\{.*?\})-->\s*", fragment, re.S)
@@ -909,6 +1199,8 @@ for t in QT.THEMES:
 L += ["", "## Le quiz biblique, livre par livre", "", "- [Les 66 quiz bibliques](%squiz-biblique/) : %s questions, avec la réponse, l'explication et la référence de chacune." % (SITE, nombre(TOTAL).replace(NB, " "))]
 for l in LIVRES:
     L.append("- [Quiz %s](%squiz-biblique/%s/) : %d questions." % (l["sur"], SITE, l["slug"], len(PAR_LIVRE[l["nom"]])))
+L += ["", "## In English", "", "- [Bible quiz, book by book](%sen/bible-quiz/): %s questions on the 66 books of the Bible, with answers and explanations (King James Version)." % (SITE, "{:,}".format(TOTAL)),
+      "", "## En español", "", "- [Quiz bíblico, libro por libro](%ses/quiz-biblico/): %d preguntas sobre los 66 libros de la Biblia, con respuestas y explicaciones (Reina-Valera 1909)." % (SITE, TOTAL)]
 L += ["", "## Le jeu", "", "- [Guide du jeu](%sguide/) : chaque mode, le Parcours, les jeux." % SITE,
       "- [Questions fréquentes](%sfaq/)" % SITE, "- [Nouveautés](%snouveautes/) : le journal des versions." % SITE,
       "- [À propos](%sa-propos/) : qui fait Yada, comment les questions sont écrites." % SITE, ""]

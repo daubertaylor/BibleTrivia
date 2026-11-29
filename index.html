@@ -8263,7 +8263,7 @@
      au coin, hors du jeu, quand la barre du bas est là (l'accueil et les
      onglets, jamais pendant une partie) ; sur un téléphone,
      ils ne prennent aucune place (« À propos », dans les Réglages, y mène). -->
-<nav id="liens-site" aria-label="Le site de Yada" data-nosnippet><a href="quiz-biblique/">Quiz biblique par livre</a><a href="quiz/">Quiz bibliques par thème</a><a href="questions/">Questions sur la Bible</a><a href="versets-bibliques/">Versets bibliques par thème</a><a href="guide/">Guide du jeu</a><a href="nouveautes/">Nouveautés</a><a href="faq/">Questions fréquentes</a><a href="a-propos/">À propos</a><a href="confidentialite">Confidentialité</a><a href="mentions-legales/">Mentions légales</a><a href="contact/">Contact</a></nav>
+<nav id="liens-site" aria-label="Le site de Yada" data-nosnippet><a href="quiz-biblique/">Quiz biblique par livre</a><a href="en/bible-quiz/" hreflang="en" lang="en">Bible quiz in English</a><a href="es/quiz-biblico/" hreflang="es" lang="es">Quiz bíblico en español</a><a href="quiz/">Quiz bibliques par thème</a><a href="questions/">Questions sur la Bible</a><a href="versets-bibliques/">Versets bibliques par thème</a><a href="guide/">Guide du jeu</a><a href="nouveautes/">Nouveautés</a><a href="faq/">Questions fréquentes</a><a href="a-propos/">À propos</a><a href="confidentialite">Confidentialité</a><a href="mentions-legales/">Mentions légales</a><a href="contact/">Contact</a></nav>
 <!-- (v381) LA VITRINE DU SITE, À CÔTÉ DU JEU, SUR UN GRAND ÉCRAN. AdSense
      refusait le site pour « contenu à faible valeur » : l'accueil est le jeu,
      et un examinateur, sur son ordinateur, n'y lisait que le menu du jeu et
@@ -10631,6 +10631,20 @@ function langueSuivante(){
   try{ render(); }catch(e){}
 }
 try{
+  /* (v390) LA LANGUE DEMANDÉE PAR L'ADRESSE. Les pages du site en anglais et en
+     espagnol ouvrent le jeu avec « ?lang=en » ou « ?lang=es » : le visiteur qui
+     lisait en anglais arrive dans un jeu en anglais. C'est un choix explicite (il
+     a touché « Play ») : il est retenu comme celui des Réglages. Puis l'adresse
+     redevient celle du jeu, sans paramètre (rien à partager de travers). */
+  try{
+    const u = new URLSearchParams(location.search), d = u.get("lang");
+    if(d && LANGUES.some(x => x.cle === d && x.dispo)){
+      localStorage.setItem("bt_langue", d);
+      u.delete("lang");
+      const q = u.toString();
+      history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + location.hash);
+    }
+  }catch(e){}
   const l = localStorage.getItem("bt_langue");
   if(l && LANGUES.some(x => x.cle === l && x.dispo)) LANGUE = l;
   /* ===== APRÈS LE CORPS DU SCRIPT, PAS PENDANT =====
@@ -13258,7 +13272,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v389";
+const VERSION_JEU = "v390";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone

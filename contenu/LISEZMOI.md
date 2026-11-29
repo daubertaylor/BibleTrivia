@@ -10,6 +10,8 @@ donne à lire ce que le jeu contient vraiment, avec la même matière que le jeu
 |---|---|---|
 | `/quiz-biblique/` | le sommaire : 66 livres, la culture biblique générale | `genere.py` |
 | `/quiz-biblique/<livre>/` | toutes les questions du livre, jouables, avec réponse, explication et référence | la banque du jeu (`BANK`, livre attribué par `bookOf`) |
+| `/en/bible-quiz/`, `/en/bible-quiz/<book>/` | (v390) le même quiz par livre, en anglais : les mêmes questions, dans le même ordre, mêlées de la même façon | `questions-en.js` (rangé comme la banque), `LIVRES_EN` |
+| `/es/quiz-biblico/`, `/es/quiz-biblico/<libro>/` | (v390) le même, en espagnol | `questions-es.js`, `LIVRES_ES` |
 | `/quiz/` | (v389) les quiz bibliques par thème : personnages, fêtes, grands thèmes, niveaux | `quiz_themes.py` |
 | `/quiz/<thème>/` | les questions du jeu sur un sujet (« quiz biblique sur Moïse », « de Noël », « pour enfants »), jouables, avec réponse, explication et référence | la banque du jeu, choisie par `quiz_themes.py` |
 | `/questions/` | (v386) les questions sur la Bible, rangées par thème | `questions_bible.py` |
