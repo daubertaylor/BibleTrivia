@@ -7318,6 +7318,12 @@
     html .hero-zone{ height:calc(clamp(4.2rem, calc(16 * var(--hu)), 9.8rem) * 1.28); }
     html .hero-title{ font-size:1.8rem; }
   }
+  /* (v387) Et partout sur PC, l'icône prend la place qui reste au-dessus des
+     cartes (voir SUR PC, L'ICÔNE PREND LA PLACE QUI RESTE). */
+  @media (min-width:900px) and (hover:hover) and (pointer:fine){
+    html .hero-zone.hero-pc{ height:calc(var(--hero-pc) * 1.28); }
+    html .hero-zone.hero-pc .hero-icon{ width:var(--hero-pc); }
+  }
   /* (v349) Dans les mentions, « Confidentialité » est un lien de la phrase. */
   .conf-l .ment-conf{ display:inline-block; margin:-0.62rem 0; padding:0.62rem 0; font-size:inherit; font-weight:600;
     color:var(--ink-soft); text-decoration:underline; text-underline-offset:3px; }
@@ -13199,7 +13205,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v386";
+const VERSION_JEU = "v387";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -16432,6 +16438,7 @@ function audioActive(){ return document.visibilityState === "visible" && !docume
 function rekickMusic(){
   if(!settings.music || !actx || !audioActive()) return;
   if(!musicPlaying){ startMusic(); return; }
+  if(musiqueFichier()){ jouerFichier(); return; }   // (v387) le lecteur repart s'il s'était arrêté
   if(!musicTimer){                       // le fil est cassé : on le relance proprement
     musicNextBar = actx.currentTime + 0.1;
     musicTimer = setInterval(musicTick, 500);
@@ -16545,6 +16552,7 @@ function jeterMusique(bus, echo){
    premier plan seulement perdu garde ses deux temps (un aller-retour
    éclair ne doit pas arrêter le contexte sous les yeux du joueur). */
 function audioHidden(urgent){
+  arreterFichier();   // (v387) le lecteur d'iOS s'arrête avec le reste, contexte ou pas
   if(!actx) return;
   urgent = urgent === true || !!(urgent && urgent.type && urgent.type !== "blur");
   clearTimeout(sonReprendreT); sonReprendreT = 0;
@@ -16637,6 +16645,8 @@ function reprendreApresCoupure(){
    Sous un master déjà coupé (arrière-plan), le fondu ne s'entend pas. */
 function restartMusicClean(){
   if(!actx) return;
+  /* (v387) Le morceau-fichier n'a rien de gelé à jeter : il reprend. */
+  if(musiqueFichier()){ if(settings.music){ musicPlaying = false; startMusic(); } return; }
   if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
   musicPlaying = false;
   const vieuxBus = musicBusNode, vieilEcho = musicDelayIn, t = actx.currentTime;
@@ -16783,8 +16793,11 @@ function veillerLeSon(){
          muette. On ne le déclare qu'après TROIS tours de guet muets d'affilée —
          six secondes — et jamais quand le joueur a lui-même mis le volume à
          zéro : ce silence-là est le sien, on ne le lui répare pas. */
+      /* (v387) Le morceau-fichier ne passe pas par l'oreille du guetteur : on
+         regarde le lecteur lui-même, et on le relance s'il s'est arrêté. */
+      if(musiqueFichier() && mf.voulu && mf.audio && mf.audio.paused && !mf.attenteGeste) lancerFichier();
       let sourd = false;
-      if(!mort && settings.music && musicPlaying && settings.volume > 0){
+      if(!mort && settings.music && musicPlaying && settings.volume > 0 && !musiqueFichier()){
         if(sortieMuette()){ sonSilences++; sourd = sonSilences >= SON_SILENCES_AVANT; }
         else sonSilences = 0;
       } else sonSilences = 0;
@@ -16808,6 +16821,7 @@ function veillerLeSon(){
 try{ veillerLeSon(); }catch(e){}
 function applyVolume(){
   if(musicBusNode && actx){ musicBusNode.gain.setTargetAtTime(musicPlaying ? musicLevel() : 0.0001, actx.currentTime, 0.06); }
+  if(musiqueFichier()) planifierVolumeFichier();   // (v387)
 }
 
 /* ===================== MUSIQUE DE FOND — « Le Souffle du Désert » =====================
@@ -17115,7 +17129,7 @@ function jouerMesure(R, buf, quand){
   src.onended = () => { R.sources.delete(src); try{ src.disconnect(); }catch(e){} };
 }
 function musicTick(){
-  if(!musicPlaying) return;
+  if(!musicPlaying || musiqueFichier()) return;   // (v387) le fichier se joue seul
   const ctx = getCtx();
   if(ctx.state === "suspended") return;
   /* Ne JAMAIS programmer une mesure dans le passé : pendant une transition
@@ -17148,6 +17162,9 @@ function startMusic(){
   /* (v340) Master coupé : c'est la reprise qui lancera la musique, une fois
      l'app posée — pas un toucher ni un guetteur en avance sur elle. */
   if(musicPlaying || !audioUnlocked || masterCoupe) return;
+  /* (v387) Sur iPhone, la musique est un fichier (voir SUR IPHONE, LA
+     MUSIQUE EST UN FICHIER). */
+  if(musiqueFichier()){ musicPlaying = true; jouerFichier(); return; }
   const ctx = getCtx();
   ensureAudioAwake();
   musicPlaying = true;
@@ -17160,6 +17177,7 @@ function startMusic(){
   musicTimer = setInterval(musicTick, 500);
 }
 function stopMusic(){
+  arreterFichier();   // (v387) le morceau, s'il jouait
   if(!musicPlaying) return;
   musicPlaying = false;
   if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
@@ -17177,6 +17195,317 @@ function stopMusic(){
    toucher réel en jeu (audioUnlocked, posé par le pointerdown). Retour d'appel,
    de veille ou d'arrière-plan ne font que la REPRENDRE — jamais la lancer. */
 function maybeStartMusic(){ if(settings.music && audioUnlocked && !musicPlaying && document.visibilityState==="visible"){ startMusic(); } }
+
+/* ===================== (v387) SUR IPHONE, LA MUSIQUE EST UN FICHIER =====================
+   « Il y a toujours l'horrible bruit robotique lors de la fermeture, lors
+     d'un changement de page et autres. […] Depuis le temps que je te demande
+     de le corriger, tu ne le corriges jamais. » (Taylor)
+   C'était juste, et voici pourquoi les corrections d'avant (v338, v345,
+   v355, v375) ne pouvaient pas suffire. Sur iPhone, tout ce que joue Web
+   Audio sort par paquets de 128 échantillons — 2,7 millisecondes de son —,
+   qu'iOS impose quoi que la page demande : la « réserve » de la v345
+   (latencyHint) n'est pas prise en charge par Safari (bugs.webkit.org
+   214258, demande toujours ouverte). Quand la page travaille fort — un
+   écran qui glisse, une feuille qui se ferme, un toucher —, il arrive qu'un
+   paquet manque : un trou de 2,7 ms, plusieurs fois par seconde. Sur une
+   musique continue, ces trous font exactement ce grésillement de robot.
+   C'est un défaut connu de Safari, relevé par d'autres (bugs.webkit.org
+   255949 : des trous d'un paquet pendant qu'on touche la page), et que
+   rendre la musique d'avance (v355) ne change pas : le paquet manque à la
+   SORTIE, pas au calcul. L'élément <audio>, lui, est joué par le lecteur
+   d'iOS, hors de la page, avec ses propres réserves : les défauts de sortie
+   de Web Audio ne le touchent pas (WebKit le note pour un autre d'entre
+   eux, le son déformé après un passage en Bluetooth : bugs.webkit.org
+   258864).
+   Sur iPhone, la musique est donc rendue UNE fois, en entier — les 32
+   mesures de l'arc (4 cycles de 8), avec les mêmes notes, les mêmes mains
+   humaines, le même écho, le même filtre chaud et le même niveau —, puis
+   confiée au lecteur d'iOS, comme un morceau. Ce que fait la page ne la
+   touche plus. Les effets (le toc, les carillons) restent calculés : ils
+   sont courts et doivent partir sous le doigt.
+   LE SILENCE DU TÉLÉPHONE ET LA MUSIQUE DES AUTRES. Un <audio> ordinaire
+   jouerait malgré le bouton silencieux et couperait la musique d'une autre
+   app ; Web Audio, lui, s'y pliait. La page déclare donc à iOS, dès son
+   ouverture, un son « d'ambiance » (navigator.audioSession, iOS 16.4) : même
+   règle qu'avant, et pas de lecteur sur l'écran verrouillé. Un iOS plus
+   ancien garde la musique calculée.
+   LE VOLUME. iOS ne laisse pas une page régler le volume d'un son qu'il lit
+   (seul le joueur le fait, avec ses boutons) : le curseur règle donc le
+   FICHIER — ses échantillons sont recalculés au niveau voulu quand on le
+   lâche, et le lecteur reprend au même endroit. Le morceau est gardé à
+   pleine échelle ; baissé, il reçoit un dither d'un pas (TPDF) — sans lui,
+   les queues les plus douces, arrondies sur trois ou quatre pas, grésilleraient
+   à leur tour.
+   LA BOUCLE. Les 32 mesures bouclent sur elles-mêmes : la résonance des
+   dernières se replie sur les premières, exactement comme en direct quand
+   l'arc recommence. Mais Safari ne boucle pas un fichier sans un court
+   blanc (bugs.webkit.org 134929, sur iPhone, rattaché à 230553, toujours
+   ouvert) : le morceau s'éteint donc et repart en
+   10 ms à ses bords, entre la dernière mesure et la première, là où la
+   musique respire. Au pire un souffle toutes les 91 secondes, jamais un clic.
+   GARDÉ D'UNE FOIS SUR L'AUTRE. Le rendu (quelques secondes de calcul, hors
+   de la page) est gardé sur le téléphone (base « yada-son », à part de
+   celle du jeu) : les fois suivantes, la musique part au premier toucher.
+   UN FILET. Si iOS refuse le rendu ou le fichier, la musique reste
+   calculée, comme avant. */
+const MF_MESURES = 32, MF_CLE = "piano-v1", MF_BORD = 0.01;
+const MUSIQUE_FICHIER = (()=>{
+  try{
+    return !!(window.CSS && CSS.supports && CSS.supports("-webkit-touch-callout", "none"))
+      && !!navigator.audioSession && rendreDispo() && typeof Blob !== "undefined" && !!(window.URL && URL.createObjectURL);
+  }catch(e){ return false; }
+})();
+const mf = { audio:null, url:null, silence:null, pcm:null, norm:1, rendu:null, echec:false, niveau:-1, voulu:false, volT:0,
+             deverrouille:false, attenteGeste:false, position:0, ambiance:false };
+function musiqueFichier(){
+  if(mf.echec) return false;
+  if(window.__musiqueFichier !== undefined) return !!window.__musiqueFichier;   // les bancs le forcent
+  return MUSIQUE_FICHIER;
+}
+function sonAmbiance(){
+  if(mf.ambiance) return;
+  mf.ambiance = true;
+  try{ if(navigator.audioSession && navigator.audioSession.type !== "ambient") navigator.audioSession.type = "ambient"; }catch(e){}
+}
+/* Dès l'ouverture, avant le moindre son : changer de catégorie pendant qu'un
+   son sort, c'est un accroc. */
+if(MUSIQUE_FICHIER) sonAmbiance();
+function niveauVoulu(){ return Math.round(volCurve(settings.volume) * 1000) / 1000; }
+/* Le WAV : stéréo, 16 bits, à la fréquence du rendu, au gain demandé (par
+   rapport au morceau gardé, à pleine échelle). */
+function wavMusique(pcm, gain){
+  const n = pcm.length, octets = n * 2;
+  const buf = new ArrayBuffer(44 + octets), v = new DataView(buf);
+  const ecrire = (o, t) => { for(let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  ecrire(0, "RIFF"); v.setUint32(4, 36 + octets, true); ecrire(8, "WAVE");
+  ecrire(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, MUSIQUE_SR, true); v.setUint32(28, MUSIQUE_SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ecrire(36, "data"); v.setUint32(40, octets, true);
+  const out = new Int16Array(buf, 44, n);
+  if(Math.abs(gain - 1) < 1e-4) out.set(pcm);
+  else if(gain > 0){
+    let r = 0x2545F491;
+    for(let i = 0; i < n; i++){
+      r ^= r << 13; r ^= r >>> 17; r ^= r << 5; const d1 = (r >>> 0) / 4294967296;
+      r ^= r << 13; r ^= r >>> 17; r ^= r << 5; const d2 = (r >>> 0) / 4294967296;
+      const x = Math.round(pcm[i] * gain + d1 - d2);
+      out[i] = x > 32767 ? 32767 : (x < -32768 ? -32768 : x);
+    }
+  }
+  return new Blob([buf], { type:"audio/wav" });
+}
+/* LA BASE « yada-son » : le morceau rendu, gardé d'une fois sur l'autre. */
+function baseSon(){
+  return new Promise((ok)=>{
+    try{
+      const rq = indexedDB.open("yada-son", 1);
+      rq.onupgradeneeded = ()=>{ try{ rq.result.createObjectStore("musique"); }catch(e){} };
+      rq.onsuccess = ()=> ok(rq.result);
+      rq.onerror = rq.onblocked = ()=> ok(null);
+    }catch(e){ ok(null); }
+  });
+}
+function lireMusiqueCache(){
+  return baseSon().then(db => new Promise((ok)=>{
+    if(!db){ ok(null); return; }
+    try{
+      const rq = db.transaction("musique", "readonly").objectStore("musique").get(MF_CLE);
+      rq.onsuccess = ()=>{
+        const v = rq.result;
+        ok(v && v.sr === MUSIQUE_SR && v.pcm instanceof ArrayBuffer && v.pcm.byteLength && v.norm > 0
+           ? { pcm:new Int16Array(v.pcm), norm:v.norm } : null);
+      };
+      rq.onerror = ()=> ok(null);
+    }catch(e){ ok(null); }
+  }));
+}
+function ecrireMusiqueCache(pcm, norm){
+  baseSon().then(db=>{
+    if(!db) return;
+    try{ db.transaction("musique", "readwrite").objectStore("musique").put({ sr:MUSIQUE_SR, pcm:pcm.buffer.slice(0), norm }, MF_CLE); }catch(e){}
+  });
+}
+/* Rien ne se calcule pendant qu'un écran glisse : on attend qu'il soit posé. */
+function horsPassage(){ return new Promise(ok => { if(typeof passage !== "undefined" && passage && passage.cote) apresPassage(ok); else setTimeout(ok, 0); }); }
+/* LE RENDU DU MORCEAU. Les 32 mesures, chacune rendue comme pour la
+   musique d'avance (rendreMesure : son contexte, son écho), posées à leur
+   place et additionnées (le son est linéaire : c'est exactement la musique
+   en direct) ; puis le filtre chaud et le niveau de la sortie du jeu
+   (masterFilter, masterGain, MUSIC_MIX), en une passe. */
+function rendreFichier(){
+  if(mf.pcm) return Promise.resolve(mf.pcm);
+  if(mf.rendu) return mf.rendu;
+  mf.rendu = (async ()=>{
+    const garde = await lireMusiqueCache();
+    if(garde){ mf.pcm = garde.pcm; mf.norm = garde.norm; return mf.pcm; }
+    /* La boucle fait exactement 32 mesures ; la queue des dernières (leur
+       résonance, leur écho) se replie sur le début, comme dans la musique en
+       direct où la mesure 1 revient par-dessus elles. */
+    const N = Math.round(MF_MESURES * MUSIC_BAR * MUSIQUE_SR);
+    const L = new Float32Array(N), R = new Float32Array(N);
+    for(let step = 0; step < MF_MESURES; step++){
+      await horsPassage();
+      const buf = await rendreMesure(step);
+      const o = Math.round(step * MUSIC_BAR * MUSIQUE_SR);
+      const l = buf.getChannelData(0), r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l;
+      for(let i = 0; i < l.length; i++){ const k = (o + i) % N; L[k] += l[i]; R[k] += r[i]; }
+    }
+    await horsPassage();
+    /* Le filtre passe avec, devant, la dernière demi-seconde du tour : à la
+       couture, il a déjà la mémoire de la fin, comme en direct. */
+    const P = Math.round(0.5 * MUSIQUE_SR);
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const off = new OAC(2, P + N, MUSIQUE_SR);
+    const b = off.createBuffer(2, P + N, MUSIQUE_SR);
+    const b0 = b.getChannelData(0), b1 = b.getChannelData(1);
+    b0.set(L.subarray(N - P), 0); b0.set(L, P); b1.set(R.subarray(N - P), 0); b1.set(R, P);
+    const src = off.createBufferSource(); src.buffer = b;
+    const lp = off.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = 0.4;
+    const g = off.createGain(); g.gain.value = 0.92 * MUSIC_MIX;
+    src.connect(lp); lp.connect(g); g.connect(off.destination);
+    src.start(0);
+    const fin = await new Promise((ok, ko)=>{
+      off.oncomplete = (e)=> ok(e.renderedBuffer);
+      try{ const p = off.startRendering(); if(p && p.then) p.then(ok, ko); }catch(e){ ko(e); }
+    });
+    await horsPassage();
+    const a = fin.getChannelData(0), c = fin.getChannelData(1);
+    let crete = 0;
+    for(let i = P; i < P + N; i++){
+      const x = a[i] < 0 ? -a[i] : a[i], y = c[i] < 0 ? -c[i] : c[i];
+      if(x > crete) crete = x; if(y > crete) crete = y;
+    }
+    /* Gardé à pleine échelle (norm) : les 16 bits servent tous. Les bords
+       s'éteignent et repartent en 10 ms (voir LA BOUCLE). */
+    const norm = crete > 1e-9 ? 0.98 / crete : 1;
+    const B = Math.max(1, Math.round(MF_BORD * MUSIQUE_SR));
+    const pcm = new Int16Array(N * 2);
+    for(let i = 0; i < N; i++){
+      const k = i < B ? 0.5 - 0.5 * Math.cos(Math.PI * i / B)
+              : (i >= N - B ? 0.5 - 0.5 * Math.cos(Math.PI * (N - 1 - i) / B) : 1);
+      pcm[2 * i] = Math.round(a[P + i] * norm * k * 32767);
+      pcm[2 * i + 1] = Math.round(c[P + i] * norm * k * 32767);
+    }
+    mf.pcm = pcm; mf.norm = norm;
+    ecrireMusiqueCache(pcm, norm);
+    return pcm;
+  })();
+  mf.rendu.catch(()=>{ mf.rendu = null; });
+  return mf.rendu;
+}
+/* UN FILET. Le fichier refusé : la musique calculée, comme avant. */
+function basculerCalcul(){
+  if(mf.echec) return;
+  mf.echec = true; mf.voulu = false; mf.attenteGeste = false;
+  try{ if(mf.audio) mf.audio.pause(); }catch(e){}
+  if(musicPlaying){ musicPlaying = false; startMusic(); }
+}
+function elementMusique(){
+  if(!mf.audio){
+    const a = new Audio();
+    a.loop = true; a.preload = "auto";
+    try{ a.setAttribute("playsinline", ""); }catch(e){}
+    a.addEventListener("error", ()=>{ if(mf.url && a.src === mf.url) basculerCalcul(); });
+    mf.audio = a;
+  }
+  return mf.audio;
+}
+function lecture(a){
+  try{
+    const p = a.play();
+    if(p && p.catch) p.catch((e)=>{
+      const n = e && e.name;
+      if(n === "NotSupportedError") basculerCalcul();
+      else if(n !== "AbortError") mf.attenteGeste = true;   // refusé hors d'un geste : au suivant
+    });
+  }catch(e){ mf.attenteGeste = true; }
+}
+function poserA(a, url, pos){
+  a.src = url;
+  if(pos > 0) a.addEventListener("loadedmetadata", ()=>{ try{ a.currentTime = pos; }catch(e){} }, { once:true });
+}
+/* LE PREMIER GESTE DÉVERROUILLE LE LECTEUR. iOS ne lance un son qu'au geste
+   du joueur ; une fois lancé une fois sous son doigt, l'élément peut
+   reprendre plus tard sans lui. Si le morceau n'est pas encore là, on fait
+   jouer un dixième de seconde de silence. */
+function deverrouillerFichier(){
+  if(mf.deverrouille || !musiqueFichier()) return;
+  const a = elementMusique();
+  mf.deverrouille = true;
+  try{
+    const musique = mf.voulu && mf.url && a.src === mf.url;
+    if(!musique){
+      if(!mf.silence) mf.silence = URL.createObjectURL(wavMusique(new Int16Array(Math.round(MUSIQUE_SR * 0.1) * 2), 1));
+      if(a.src !== mf.silence){
+        if(mf.url && a.src === mf.url) mf.position = a.currentTime;
+        a.src = mf.silence;
+      }
+    }
+    const p = a.play();
+    if(p && p.then) p.then(()=>{
+      if(a.src === mf.silence){ try{ a.pause(); }catch(e){} lancerFichier(); }
+    }, (e)=>{
+      mf.deverrouille = false;
+      if(e && e.name === "NotSupportedError") basculerCalcul();
+    });
+  }catch(e){ mf.deverrouille = false; }
+}
+/* Le morceau, au niveau du curseur : le fichier est refait, et le lecteur
+   reprend au même endroit. */
+function poserNiveauFichier(){
+  if(!mf.pcm) return;
+  const niveau = niveauVoulu();
+  if(mf.url && niveau === mf.niveau) return;
+  const a = elementMusique();
+  const surMorceau = !!mf.url && a.src === mf.url;
+  const jouait = surMorceau && !a.paused;
+  const pos = surMorceau ? a.currentTime : (mf.position || 0);
+  const ancien = mf.url;
+  mf.url = URL.createObjectURL(wavMusique(mf.pcm, niveau / mf.norm));
+  mf.niveau = niveau;
+  mf.position = pos;
+  if(jouait || mf.voulu){
+    poserA(a, mf.url, pos);
+    if(mf.voulu && audioActive()) lecture(a);
+  }
+  if(ancien) setTimeout(()=>{ try{ URL.revokeObjectURL(ancien); }catch(e){} }, 3000);
+}
+function planifierVolumeFichier(){
+  clearTimeout(mf.volT);
+  if(!mf.pcm) return;
+  mf.volT = setTimeout(poserNiveauFichier, 350);   // quand on lâche le curseur
+}
+function lancerFichier(){
+  const a = mf.audio;
+  if(!a || !mf.url || !mf.voulu || !audioActive()) return;
+  if(a.src !== mf.url) poserA(a, mf.url, mf.position || 0);
+  if(a.paused) lecture(a);
+}
+function jouerFichier(){
+  mf.voulu = true;
+  deverrouillerFichier();
+  rendreFichier().then(()=>{
+    if(!mf.voulu || !musicPlaying || !musiqueFichier()) return;
+    if(!mf.url || mf.niveau !== niveauVoulu()) poserNiveauFichier();
+    lancerFichier();
+  }, basculerCalcul);
+}
+function arreterFichier(){
+  mf.voulu = false; mf.attenteGeste = false;
+  clearTimeout(mf.volT);
+  const a = mf.audio;
+  if(!a) return;
+  try{ if(mf.url && a.src === mf.url) mf.position = a.currentTime; }catch(e){}
+  if(!a.paused){ try{ a.pause(); }catch(e){} }
+}
+/* Un lecteur que iOS a refusé hors d'un geste repart au geste suivant. */
+function gesteFichier(){
+  if(!musiqueFichier()) return;
+  deverrouillerFichier();
+  if(mf.attenteGeste && mf.voulu){ mf.attenteGeste = false; lancerFichier(); }
+}
+document.addEventListener("touchend", gesteFichier, { capture:true, passive:true });
+document.addEventListener("click", gesteFichier, { capture:true, passive:true });
 
 /* ===================== PANNEAU RÉGLAGES (feuille coulissante) ===================== */
 /* TIRER LA FEUILLE VERS LE BAS POUR LA FERMER. On ne prend le geste que s'il
@@ -41161,6 +41490,7 @@ function render(){
   try{ majBarrePartie(); }catch(e){}
   /* Après la barre : c'est elle qui donne aux écrans des groupes leur pied. */
   if(state.screen === "revoir"){ try{ tenirRevoir(node); }catch(e){} }
+  if(state.screen === "mode"){ try{ heroPC(node); }catch(e){} }   // (v387) avant de serrer : elle ne prend que la place libre
   try{ serrerEcran(node); }catch(e){}
   if(avantRevelation){ try{ glisserApresRevelation(node, avantRevelation); }catch(e){} }
   animerLaBarre(node);
@@ -41311,6 +41641,94 @@ function elementsSerrables(ecran){
   ecran.querySelectorAll("[data-serre]").forEach(boite => Array.prototype.forEach.call(boite.children, prendre));
   return els;
 }
+/* ===== (v387) SUR PC, L'ICÔNE PREND LA PLACE QUI RESTE =====
+   « Sur la version PC, l'icône qui est censée afficher les versets, elle
+     est trop petite. » La v386 la réglait sur la hauteur de la page : elle
+   grandissait sur un grand écran (1 080 px de haut), mais pas sur un
+   portable, où la fenêtre est plus basse — 1 536 × 730 (Windows à 125 %),
+   1 280 × 600 (Windows à 150 %), 1 440 × 790 (MacBook Air) : 67 à 103 px,
+   comme avant. Sur PC, elle prend maintenant la place qui reste vraiment :
+   au rendu, avant la première image, on cherche la plus grande taille (par
+   dichotomie, huit essais au plus) pour laquelle l'écran ne grandit pas —
+   rien ne dépasse, rien ne défile —, le halo qui tourne autour reste à 6 px
+   au moins sous le haut de la fenêtre, et les cartes gardent leur air : 14 px
+   au moins entre elles et au-dessus de la barre (16 à 23 px avant : c'est
+   dans cet air en trop que l'icône grandit, le bloc des cartes cédant ce
+   qu'il prenait au-delà). Sa zone fait 1,28 fois son côté (le halo y tient
+   entier). Plafond : 9,8 rem. Une fenêtre déjà pleine la garde telle quelle.
+   Refait quand la fenêtre change de taille et quand les polices arrivent.
+   Téléphones et tablettes ne sont pas concernés (souris et grand écran
+   seulement). */
+const PC_SOURIS = (()=>{ try{ return window.matchMedia("(min-width:900px) and (hover:hover) and (pointer:fine)"); }catch(e){ return null; } })();
+/* La dernière réponse, pour la même fenêtre et le même accueil : un retour à
+   l'accueil la reprend (une vérification) au lieu de la rechercher (huit). */
+let heroPCMemo = null;
+function heroPC(ecran){
+  if(!ecran || !ecran.classList || !ecran.classList.contains("accueil")) return;
+  const z = ecran.querySelector(".hero-zone");
+  if(!z) return;
+  const retirer = ()=>{ z.classList.remove("hero-pc"); z.style.removeProperty("--hero-pc"); };
+  if(z.classList.contains("hero-pc")) retirer();
+  if(!PC_SOURIS || !PC_SOURIS.matches) return;
+  const ic = z.querySelector(".hero-icon"), wr = z.querySelector(".hero-icon-wrap"), a = document.getElementById("app");
+  if(!ic || !wr || !a) return;
+  const w0 = ic.offsetWidth, h0 = ecran.offsetHeight;
+  if(!(w0 > 0 && h0 > 0)) return;
+  const plafond = Math.floor(9.8 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
+  if(w0 + 3 > plafond) return;
+  /* Le haut de l'écran dans la fenêtre, sans le mouvement en cours (un
+     écran qui glisse est déplacé, pas posé ailleurs). */
+  const ra = a.getBoundingClientRect();
+  const hautEcran = ecran.offsetParent === a ? ra.top + ecran.offsetTop - a.scrollTop : ecran.getBoundingClientRect().top;
+  /* L'air des cartes : entre les deux premières, et sous la dernière jusqu'à
+     la barre. Jamais sous 14 px — ni sous ce qu'il était, s'il était moindre. */
+  const cartes = ecran.querySelectorAll(".home-cartes > .mode-card, .home-cartes > .parcours-card");
+  const barre = document.getElementById("barreBas");
+  const air = ()=>{
+    const re = ecran.getBoundingClientRect(), d = re.top - hautEcran;
+    const e = cartes.length > 1 ? cartes[1].getBoundingClientRect().top - cartes[0].getBoundingClientRect().bottom : Infinity;
+    const rb = barre && barre.offsetHeight ? barre.getBoundingClientRect() : null;
+    const b = rb && cartes.length ? rb.top - (cartes[cartes.length - 1].getBoundingClientRect().bottom - d) : Infinity;
+    return { e, b, d };
+  };
+  const air0 = air(), eMin = Math.min(air0.e, 14) - 0.5, bMin = Math.min(air0.b, 14) - 0.5;
+  const tient = (w)=>{
+    z.style.setProperty("--hero-pc", w + "px");
+    if(ecran.offsetHeight > h0 + 0.5) return false;
+    const r = wr.getBoundingClientRect(), x = air();
+    if(x.e < eMin || x.b < bMin) return false;
+    return hautEcran + (r.top - ecran.getBoundingClientRect().top) - 0.22 * r.height >= 6;
+  };
+  const cle = window.innerWidth + "x" + window.innerHeight + ":" + w0 + ":" + h0;
+  if(heroPCMemo && heroPCMemo.cle === cle && !heroPCMemo.w) return;
+  z.classList.add("hero-pc");
+  if(heroPCMemo && heroPCMemo.cle === cle && tient(heroPCMemo.w)) return;
+  let bon = 0, mauvais = plafond + 1;
+  if(tient(plafond)) bon = plafond;
+  else if(tient(w0 + 3)){
+    bon = w0 + 3; mauvais = plafond;
+    for(let i = 0; i < 8 && mauvais - bon > 1; i++){
+      const m = Math.floor((bon + mauvais) / 2);
+      if(tient(m)) bon = m; else mauvais = m;
+    }
+  }
+  heroPCMemo = { cle, w:bon };
+  if(!bon){ retirer(); return; }
+  z.style.setProperty("--hero-pc", bon + "px");
+}
+function heroPCIci(){
+  const a = document.getElementById("app");
+  if(!a) return;
+  const ec = Array.prototype.find.call(a.children, c => c.classList && c.classList.contains("accueil") && !c.classList.contains("screen-exit"));
+  if(ec){ try{ heroPC(ec); }catch(e){} }
+}
+(function(){
+  let t = 0;
+  window.addEventListener("resize", ()=>{ clearTimeout(t); t = setTimeout(heroPCIci, 120); });
+  try{ if(PC_SOURIS && PC_SOURIS.addEventListener) PC_SOURIS.addEventListener("change", heroPCIci); }catch(e){}
+  /* Les polices arrivées, le nom et le verset ont leur vraie hauteur. */
+  try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(heroPCIci); }catch(e){}
+})();
 function serrerEcran(ecran, siDepasse){
   const a = document.getElementById("app");
   if(!a || !ecran || !ecran.isConnected || !ecran.classList || !ecran.classList.contains("screen")) return;
