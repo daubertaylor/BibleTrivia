@@ -45,6 +45,10 @@ const inventaire = () => [...document.querySelectorAll('.has-gs')].map(el => {
   const r = el.getBoundingClientRect(), g = gs ? gs.getBoundingClientRect() : null;
   return { nom: el.className.split(' ').filter(c => c && c !== 'has-gs')[0] || el.tagName, opaque: a >= 0.999,
     plein: !!(gs && gs.classList.contains('gs-plein')), transfo: gs ? gs.style.transform : '',
+    /* (v385) Sur un écran qui ne défile pas, la photo est calée par sa
+       position, dans une couche à la taille de la carte (voir LE VERRE D'UN
+       ÉCRAN QUI NE DÉFILE PAS) : c'est aussi une photo calée. */
+    carte: !!(gs && gs.classList.contains('gs-carte')), pos: gs ? gs.style.backgroundPosition : '',
     dw: g ? +(g.width - r.width).toFixed(2) : null, dh: g ? +(g.height - r.height).toFixed(2) : null, gw: g ? Math.round(g.width) : 0 };
 });
 
@@ -69,7 +73,7 @@ const inventaire = () => [...document.querySelectorAll('.has-gs')].map(el => {
     const inv = await p.evaluate(inventaire);
     const malPleins = inv.filter(s => s.plein !== s.opaque);
     const pleins = inv.filter(s => s.plein), photos = inv.filter(s => !s.plein);
-    dit('1. teinte opaque -> couche pleine, teinte translucide -> photo calée', inv.length > 10 && pleins.length >= 10 && malPleins.length === 0 && photos.every(s => /translate3d/.test(s.transfo)),
+    dit('1. teinte opaque -> couche pleine, teinte translucide -> photo calée', inv.length > 10 && pleins.length >= 10 && malPleins.length === 0 && photos.every(s => /translate3d/.test(s.transfo) || (s.carte && /px\s+-?\d+px$/.test(s.pos))),
       pleins.length + ' pleines (' + [...new Set(pleins.map(s => s.nom))].join(', ') + '), ' + photos.length + ' en verre (' + [...new Set(photos.map(s => s.nom))].join(', ') + ')'
       + (malPleins.length ? ' — MAL RANGÉES : ' + malPleins.map(s => s.nom + (s.opaque ? ' opaque' : ' translucide')).join(', ') : ''));
     const tailles = pleins.filter(s => Math.abs(s.dw - 2) > 0.05 || Math.abs(s.dh - 2) > 0.05 || s.transfo);

@@ -3868,6 +3868,11 @@
      la teinte réelle de chaque surface. */
   .gs.gs-plein{ top:-1px; left:-1px; right:-1px; bottom:-1px; width:auto; height:auto;
     background-image:linear-gradient(var(--glass-tint, rgba(255,253,247,0.58)), var(--glass-tint, rgba(255,253,247,0.58))); }
+  /* (v385) LA COUCHE D'UNE CARTE SUR UN ÉCRAN QUI NE DÉFILE PAS : la taille de
+     sa carte (un pixel de plus tout autour, comme la couche pleine), la même
+     photo floutée, calée par sa position plutôt que par une translation. Voir
+     LE VERRE D'UN ÉCRAN QUI NE DÉFILE PAS dans queueGlassXF. */
+  .gs.gs-carte{ top:-1px; left:-1px; right:-1px; bottom:-1px; width:auto; height:auto; }
   /* EN MOTEUR « XF », LA COUCHE .gs FAIT TOUT — ET ELLE SEULE.
      La surface gardait aussi son backdrop-filter, hérité de l'autre moteur.
      Résultat : un flou et une saturation appliqués DEUX fois, et surtout un
@@ -5411,7 +5416,8 @@
      est écrite dans le même espace que le reste de la vie de la feuille, et il
      n'y a plus aucun changement de repère à aucun instant. Ce n'est pas une
      correction de défaut, c'est une incohérence retirée. */
-  @keyframes sheetIn{ 0%{ transform:translateZ(0) translateY(calc(100% - 220px)); animation-timing-function:cubic-bezier(0.2519,0,0.5558,0.5371); } 22.54%{ transform:translateZ(0) translateY(calc((100% - 220px) * 0.4911)); animation-timing-function:cubic-bezier(0.2344,0.8699,0.4669,0.9745); } 100%{ transform:translateZ(0) translateY(0); } }
+  /* (v385) LA MONTÉE A SA PROPRE PROPRIÉTÉ. Voir LE MENU NE SE ROUVRE PLUS. */
+  @keyframes sheetIn{ 0%{ translate:0 calc(100% - 220px); animation-timing-function:cubic-bezier(0.2519,0,0.5558,0.5371); } 22.54%{ translate:0 calc((100% - 220px) * 0.4911); animation-timing-function:cubic-bezier(0.2344,0.8699,0.4669,0.9745); } 100%{ translate:0 0; } }
   /* ===== LA FEUILLE EST FINIE AVANT DE BOUGER =====
      Elle démarrait son ascension à l'instant même où on l'insérait dans la
      page — c'est-à-dire AVANT que le moteur de verre ne lui ait posé ses
@@ -5420,7 +5426,7 @@
      même temps que l'ouverture ».
      Elle attend donc la classe « monte », posée à l'image SUIVANTE, une fois
      le verre en place. En attendant elle est là, complète, mais hors champ. */
-  .settings-sheet:not(.monte){ transform:translateZ(0) translateY(calc(100% - 220px)); }
+  .sheet-veil:not(.page) .settings-sheet:not(.monte){ translate:0 calc(100% - 220px); }
   /* ===== « UNE FOIS OUVERT PARFAITEMENT, ÇA SAUTE » : LE PASSAGE DE TÉMOIN =====
      Sans « forwards », une animation REND LA MAIN à sa fin : la valeur cesse de
      venir de l'animation et revient au style de base. Ici les deux valeurs sont
@@ -5471,7 +5477,36 @@
      feuille au garage, hors champ). Sans délai, ça ne change rien ailleurs ;
      et ce n'est pas « both » : à la fin, la main revient bien au style de base
      (voir « ÇA NE SE SUPERPOSE PAS COMME D'HABITUDE », la feuille qui recule). */
-  .settings-sheet.monte{ transform:translateZ(0) translateY(0); animation:sheetIn var(--tr-ouvre) backwards; }
+  .settings-sheet.monte{ transform:translateZ(0) translateY(0); animation:sheetIn var(--tr-ouvre) both; }
+  /* ===== (v385) LE MENU NE SE ROUVRE PLUS =====
+     « Les volets déroulants du bas vers le haut, une fois qu'ils sont
+       totalement ouverts, ils se relancent une deuxième fois, comme s'ils se
+       rouvraient. Règle ça, c'est pas corrigé. »
+     Le menu d'un message ou d'une photo montait par une animation de son
+     « transform » — la propriété même que portent aussi son recul (une
+     feuille par-dessus), le geste du doigt qui le tire, et la transition de
+     0,58 s qui les accompagne. Trois rencontres que Chromium règle sans bruit
+     et que Safari règle à sa façon, toutes au même endroit :
+       — au départ, la valeur de base passait du garage (en bas) à la place
+         d'arrivée : Safari compare ces valeurs SANS l'animation et peut
+         lancer la transition de 0,58 s en même temps que la montée — deux
+         mouvements du même menu, sur deux horloges ;
+       — à l'arrivée, l'animation rendait la main au style de base (la v221
+         l'avait gardée, « both », mais alors le recul ne marchait plus) : un
+         passage de témoin, pile à la fin de la montée ;
+       — et une animation de « transform » que Core Animation joue seul est
+         recomposée par la page quand quoi que ce soit change sur cette même
+         propriété.
+     Je n'ai jamais vu le défaut ici : la montée filmée dans Chromium est
+     d'un seul tenant (de 844 à 499 px, puis plus rien). Je retire donc les
+     trois rencontres plutôt qu'une supposition. La montée passe par
+     « translate », une propriété à elle seule : personne d'autre n'y touche
+     (le recul et le doigt restent sur « transform », et les deux se
+     composent), aucune transition ne la suit, et elle garde la main jusqu'au
+     bout (« both ») sans plus rien empêcher. Au garage, le menu est rangé
+     par la même propriété : son « transform » ne change plus au départ, et
+     il n'y a plus rien à transitionner. Le chemin, la courbe et la durée
+     sont exactement les mêmes. */
   /* ===== LE DÉCOR TIENT PAR LE MÊME MOTEUR QUE LA FEUILLE =====
      « Des fois ils s'ouvrent presque pareil, mais il y a un petit décalage. »
      La feuille monte par une ANIMATION : sur iPhone, c'est le système qui la
@@ -7168,6 +7203,9 @@
      signalement à traiter, et la file vide se reconnaît à ce qu'il n'y en a
      plus aucune (banc-essai/groupes.js). */
   .rd-carte{ display:flex; flex-direction:column; gap:0.35rem; }
+  /* (v385) Le corps de la carte Rappels : ses lignes se réécrivent sans
+     toucher à la carte ni à son verre (voir LA MODÉRATION S'OUVRE ENTIÈRE). */
+  .rd-corps{ display:contents; }
   .rd-carte .mod-act{ margin-top:0.35rem; }
   .mod-texte{ margin:0.15rem 0; padding:0.6rem 0.8rem; border-radius:var(--r-m); background:rgb(252,248,241); font-size:0.92rem; line-height:1.45;
     white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -7704,7 +7742,46 @@
   .jx-point.bronze{ background:var(--pal-bronze); }
   .jx-point.rose{ background:var(--pal-rose); }
   .option-btn.jx-qui.jx-pris .jx-point{ transform:scale(1.25); }
-  .option-btn.jx-relie .opt-text{ opacity:0.78; }
+  /* ===== (v385) QUI ? OÙ ? PREND DES COULEURS =====
+     « J'aime beaucoup le fonctionnement… juste le visuel à revoir un peu,
+       parce que je trouve qu'il fait fade. »
+     Il l'était : deux colonnes de pastilles crème identiques, une petite
+     pastille grise par carte, et un lien fait GRISAIT son texte — la paire
+     réussie avait l'air éteinte. Rien ne change dans le jeu ; il se lit
+     maintenant d'un coup d'œil :
+     — deux colonnes titrées, « Qui » et « Où », chacune avec son icône ;
+     — chaque personnage porte un jeton à sa couleur, avec son initiale, au
+       bord qui fait face aux lieux ; chaque lieu, un jeton à l'épingle ;
+     — relié, le lieu prend le jeton du personnage (sa couleur, son
+       initiale), et les deux cartes se teintent de sa couleur : on voit ses
+       paires sans comparer des points ;
+     — le fil part du bord des jetons et va de l'un à l'autre, un peu plus
+       épais. Aucune bordure, aucune ombre de couleur : seulement des
+       teintes de verre, comme les puces choisies. */
+  .jx-tete{ display:flex; align-items:center; gap:0.32rem; padding:0 0.35rem 0.05rem; font-family:'Poppins',sans-serif; font-weight:700;
+    font-size:0.72rem; letter-spacing:0.12em; text-transform:uppercase; color:rgba(255,253,247,0.94); text-shadow:0 1px 3px rgba(20,14,8,0.45); }
+  .jx-tete .ico{ width:0.95rem; height:0.95rem; display:inline-flex; flex-shrink:0; }
+  .jx-tete .ico svg{ width:100%; height:100%; }
+  .jx-deux .jx-point{ width:1.95rem; height:1.95rem; display:inline-flex; align-items:center; justify-content:center; color:#fff;
+    font-family:'Poppins',sans-serif; font-weight:700; font-size:0.9rem; line-height:1; letter-spacing:0; }
+  .jx-deux .jx-qui .opt-text{ font-family:'Poppins',sans-serif; font-weight:600; color:var(--ink); }
+  .jx-deux .jx-ou .opt-text{ font-weight:600; color:var(--ink); }
+  .jx-ou .jx-point{ background:rgba(24,16,10,0.07); color:var(--ink-soft); }
+  .jx-ou .jx-point .jx-pin{ width:1.05rem; height:1.05rem; display:inline-flex; }
+  .jx-ou .jx-point .jx-pin svg{ width:100%; height:100%; }
+  .jx-ou .jx-point .jx-ini{ display:none; font-weight:700; }
+  .jx-ou .jx-point:is(.jade, .indigo, .bronze, .rose){ color:#fff; }
+  .jx-ou .jx-point.jade{ background:var(--pal-jade); }
+  .jx-ou .jx-point.indigo{ background:var(--pal-indigo); }
+  .jx-ou .jx-point.bronze{ background:var(--pal-bronze); }
+  .jx-ou .jx-point.rose{ background:var(--pal-rose); }
+  .jx-ou .jx-point:is(.jade, .indigo, .bronze, .rose) .jx-pin{ display:none; }
+  .jx-ou .jx-point:is(.jade, .indigo, .bronze, .rose) .jx-ini{ display:inline; }
+  .option-btn.jx-relie .opt-text{ opacity:1; }
+  .option-btn.jx-relie.jx-c-jade{ --glass-tint: rgb(214,237,229); }
+  .option-btn.jx-relie.jx-c-indigo{ --glass-tint: rgb(229,230,246); }
+  .option-btn.jx-relie.jx-c-bronze{ --glass-tint: rgb(243,230,210); }
+  .option-btn.jx-relie.jx-c-rose{ --glass-tint: rgb(247,226,232); }
   /* ===== (v356) QUI ? OÙ ? AU DOIGT (voir QUI ? OÙ ? SE RELIE AU DOIGT) =====
      Une carte se prend sans que la page défile ni que le texte se
      sélectionne. Celle qu'on tient ne s'enfonce pas (le doigt ne l'appuie
@@ -7721,7 +7798,7 @@
   /* (v383) Les liens posés : des fils tendus d'une pastille à l'autre. */
   .jx-deux{ position:relative; }
   .jx-liens{ position:absolute; left:0; top:0; width:100%; height:100%; overflow:visible; pointer-events:none; z-index:3; }
-  .jx-liens path{ fill:none; stroke:var(--fil); stroke-width:3; stroke-linecap:round; opacity:0.92; transition:opacity 0.16s ease; }
+  .jx-liens path{ fill:none; stroke:var(--fil); stroke-width:3.4; stroke-linecap:round; opacity:1; transition:opacity 0.16s ease; }
   .jx-liens path.jade{ --fil:var(--pal-jade-b); }
   .jx-liens path.indigo{ --fil:var(--pal-indigo-b); }
   .jx-liens path.bronze{ --fil:var(--pal-bronze-b); }
@@ -7780,6 +7857,10 @@
     background:rgb(252,248,241); color:var(--ink); white-space:normal; max-width:min(86vw, 21rem); text-align:center; line-height:1.3; overflow-wrap:anywhere;
     box-shadow:0 14px 30px rgba(15,12,10,0.26), 0 3px 9px rgba(15,12,10,0.14); will-change:transform; }
   .jx-flotte.jx-decolle{ transition:transform 0.15s cubic-bezier(0.2,0.8,0.3,1); }
+  /* (v385) Tenue au-dessus de la ligne, la copie laisse voir le trait et les
+     morceaux voisins (voir LE MORCEAU RESTE SOUS LE DOIGT). */
+  .jx-flotte.jx-survole{ opacity:0.84; }
+  .jx-curseur.jx-haut{ position:fixed; z-index:9001; box-shadow:0 0 0 2px rgba(255,253,247,0.92); }
   #jxLigne .jx-vide{ transition:opacity 0.15s ease; }
   #jxLigne.jx-vise .jx-vide{ opacity:0.25; }
   .jx-curseur{ position:absolute; width:3px; border-radius:2px; background:var(--ink); opacity:0.72; pointer-events:none; animation:jxCurseur 1s ease-in-out infinite; }
@@ -7945,6 +8026,10 @@
      page dans sa couche, la suivante glisse par-dessus ou dessous. */
   .site-pile{ position:relative; flex:1; min-height:0; overflow:hidden; }
   .site-couche{ position:absolute; inset:0; background:var(--page-fond); }
+  /* (v385) La page d'où l'on vient, gardée telle quelle (son défilement
+     compris) sous la page vue, là d'où elle reviendra (voir LE SITE A SON
+     RETOUR). */
+  .site-couche.gardee{ visibility:hidden; transform:translateX(-24%); z-index:0; }
   .site-couche.vient, .site-couche.part{ box-shadow:-18px 0 42px rgba(24,16,10,0.2); }
   /* La rangée des onglets : celle du site, dessinée par le jeu. Une pastille
      sombre, une seule, glisse sous l'onglet touché ; le mot passe au blanc
@@ -9234,6 +9319,8 @@ const TEXTES = {
     "Remets les livres de la Bible dans l'ordre":"Put the books of the Bible in order",
     "Qui\u00a0? Où\u00a0?":"Who? Where?",
     "Relie chaque personnage à son lieu":"Match each person to their place",
+    "Qui":"Who",
+    "Où":"Where",
     "Combien\u00a0?":"How many?",
     "Des nombres tirés du texte":"Numbers taken from the text",
     "Trouve l'erreur":"Spot the error",
@@ -10319,6 +10406,8 @@ const TEXTES = {
     "Remets les livres de la Bible dans l'ordre":"Pon los libros de la Biblia en orden",
     "Qui\u00a0? Où\u00a0?":"¿Quién? ¿Dónde?",
     "Relie chaque personnage à son lieu":"Une a cada personaje con su lugar",
+    "Qui":"Quién",
+    "Où":"Dónde",
     "Combien\u00a0?":"¿Cuántos?",
     "Des nombres tirés du texte":"Números sacados del texto",
     "Trouve l'erreur":"Encuentra el error",
@@ -13027,7 +13116,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v384";
+const VERSION_JEU = "v385";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -15662,7 +15751,7 @@ try{ new MutationObserver(majPages).observe(document.body, { childList:true }); 
    tiers de l'écran (ou lancée), la page part ; sinon elle revient se poser. */
 function attacherRetourPage(veil, fermer){
   const BORD = 26;
-  let x0 = 0, y0 = 0, dx = 0, t0 = 0, id = null, suivi = false, decide = false, retour = 0;
+  let x0 = 0, y0 = 0, dx = 0, t0 = 0, id = null, suivi = false, decide = false, retour = 0, interne = null;
   veil.addEventListener("pointerdown", (e)=>{
     if(e.pointerType === "mouse" || veil.classList.contains("closing") || e.clientX > BORD) return;
     /* Là où le doigt appartient déjà à quelque chose — l'image qu'on cadre,
@@ -15677,6 +15766,12 @@ function attacherRetourPage(veil, fermer){
       if(Math.abs(mx) < 8 && Math.abs(my) < 8) return;
       if(mx <= 0 || Math.abs(my) > Math.abs(mx)){ suivi = false; return; }
       decide = true;
+      /* (v385) Une page qui a son propre retour (le site, quand on y a suivi
+         un lien : voir LE SITE A SON RETOUR) : le doigt ramène à la page
+         d'avant, la page elle-même ne bouge pas. */
+      interne = (veil._retourInterne && veil._retourInterne.peut()) ? veil._retourInterne : null;
+      if(interne){ try{ veil.setPointerCapture(id); }catch(err){} interne.debut(); }
+      else {
       /* Ce qui est dessous doit se voir pendant qu'on tire : « tiree » le
          rend (majPages). Une page reprise au vol pendant qu'elle revient se
          poser garde le doigt : son retour en place est annulé. Et une page
@@ -15687,8 +15782,10 @@ function attacherRetourPage(veil, fermer){
       veil.classList.add("posee", "tiree");
       majPages();
       try{ veil.setPointerCapture(id); }catch(err){}
+      }
     }
     dx = Math.max(0, mx);
+    if(interne){ interne.suivre(dx); return; }
     veil.style.transform = "translate3d(" + dx + "px,0,0)";
   }, { passive:true });
   const lacher = ()=>{
@@ -15696,6 +15793,7 @@ function attacherRetourPage(veil, fermer){
     suivi = false;
     if(!decide) return;
     const vitesse = dx / Math.max(1, performance.now() - t0);
+    if(interne){ const i = interne; interne = null; i.lacher(dx > veil.clientWidth / 3 || vitesse > 0.65); return; }
     if(dx > veil.clientWidth / 3 || vitesse > 0.65){
       /* La sortie part de là où le doigt l'a laissée : l'animation de
          fermeture n'a pas de point de départ, elle prend la position du moment. */
@@ -29497,7 +29595,8 @@ async function chargerEtatGroupes(){
     memoriserGroupes();
     /* Un modérateur : sa file est préchargée, pour que la Modération s'ouvre
        avec son contenu (voir ouvrirModeration). À zéro, rien à charger. */
-    if(r.moderateur){ if(aTraiter() === 0) moderation = []; else chargerModeration(); if(!grp.tous) chargerTousGroupes(); }
+    if(r.moderateur){ if(aTraiter() === 0) moderation = []; else chargerModeration(); if(!grp.tous) chargerTousGroupes();
+      setTimeout(()=>{ try{ diagnosticRappels(false); }catch(e){} }, 400); }   // (v385) voir LA MODÉRATION S'OUVRE ENTIÈRE
     /* La liste se lit dès qu'on participe, pas seulement à l'ouverture de
        l'onglet : c'est elle qui donne les non-lus de la pastille de l'accueil. */
     /* Une liste venue de la mémoire de ce téléphone se relit quand même :
@@ -30445,8 +30544,11 @@ function majQuiou(m){
   document.querySelectorAll("#jxZone .jx-ou").forEach(b => {
     const l = +b.dataset.l, qui = Object.keys(m.liens).find(k => m.liens[k] === l);
     const p = b.querySelector(".jx-point");
-    JX_LIENS.forEach(c => p.classList.toggle(c, qui !== undefined && JX_LIENS[+qui] === c));
+    JX_LIENS.forEach(c => { p.classList.toggle(c, qui !== undefined && JX_LIENS[+qui] === c); b.classList.toggle("jx-c-" + c, qui !== undefined && JX_LIENS[+qui] === c); });
     b.classList.toggle("jx-relie", qui !== undefined);
+    /* (v385) l'initiale du personnage relié, dans le jeton du lieu */
+    const ini = p.querySelector(".jx-ini");
+    if(ini){ const t = qui !== undefined ? initialeQui(m.paires[+qui][0][langueIdx()]) : ""; if(ini.textContent !== t) ini.textContent = t; }
   });
   dessinerLiens(m);   // (v383) voir LES LIENS RESTENT
   /* (v351) La dernière paire reliée ne valide plus : « Valider ». */
@@ -30542,7 +30644,21 @@ function brancherGlisseQuiou(zone){
 function centrePastille(carte){
   const p = carte && carte.querySelector(".jx-point");
   const r = (p || carte).getBoundingClientRect();
-  return { x:r.left + r.width / 2, y:r.top + r.height / 2 };
+  /* (v385) Le fil part du bord du jeton qui fait face à l'autre colonne
+     (le droit pour un personnage, le gauche pour un lieu) : il ne couvre
+     plus l'initiale. Le bord se compte sur la taille posée du jeton
+     (offsetWidth), pas sur sa taille du moment : un jeton qui grossit pour
+     recevoir le fil (visé, tenu, le « claque » du lien fait) ne le fait pas
+     bouger. */
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, demi = p ? (p.offsetWidth || r.width) / 2 : 0;
+  if(p && carte.classList.contains("jx-qui")) return { x:cx + demi - 1, y:cy };
+  if(p && carte.classList.contains("jx-ou")) return { x:cx - demi + 1, y:cy };
+  return { x:cx, y:cy };
+}
+/* (v385) L'initiale d'un personnage, pour son jeton : sa première lettre. */
+function initialeQui(nom){
+  const m = /[A-Za-zÀ-ÖØ-öø-ÿ]/.exec(String(nom || ""));
+  return m ? m[0].toLocaleUpperCase(LANGUE) : "?";
 }
 function tirerFil(g){
   const m = mancheCourante(); if(!m || jeu.revele || !g.el.isConnected) return false;
@@ -30757,18 +30873,25 @@ function leverMorceau(g){
   document.body.appendChild(c);
   const r = c.getBoundingClientRect();
   g.copie = c; g.w = r.width; g.h = r.height;
-  /* (v354) LA COPIE SE DÉCOLLE DU MORCEAU. Elle naissait directement
-     au-dessus du doigt, à cinquante pixels du morceau qu'on venait de
-     toucher : un saut. Elle part maintenant du morceau lui-même et glisse
-     jusqu'au-dessus du doigt, le temps d'un battement (0,15 s). */
+  /* ===== (v385) LE MORCEAU RESTE SOUS LE DOIGT =====
+     « Quand je prends un verset dans les mains, il ne suit pas du tout mon
+       doigt, il est très décalé ; Range les livres fonctionne parfaitement.
+       La manière de l'implémenter au-dessus, c'est pas bien. »
+     La copie flottait AU-DESSUS du doigt : centrée sur lui, son bas 56 px
+     plus haut (34 px pour l'endroit visé, 22 de marge), et elle y glissait
+     dès qu'on bougeait. Le morceau semblait donc s'enfuir de la main.
+     Elle se prend maintenant comme un livre de Range les livres : elle naît
+     exactement sur le morceau, et le point où le doigt l'a saisi reste sous
+     le doigt pendant tout le geste — rien ne saute, rien ne s'écarte. */
   const rs = g.el.getClientRects(), o = rs.length ? rs[0] : g.el.getBoundingClientRect();
+  g.dx = g.x0 - (o.left + o.width / 2); g.dy = g.y0 - (o.top + o.height / 2);
   c.style.transform = "translate(" + (o.left + o.width / 2 - g.w / 2).toFixed(1) + "px," + (o.top + o.height / 2 - g.h / 2).toFixed(1) + "px)";
-  void c.offsetWidth;
-  c.classList.add("jx-decolle");
-  setTimeout(()=>{ c.classList.remove("jx-decolle"); }, 160);
   g.el.classList.add("jx-leve");
   const ligne = document.getElementById("jxLigne");
-  if(ligne){ const t = document.createElement("span"); t.className = "jx-curseur"; t.hidden = true; t.setAttribute("aria-hidden", "true"); ligne.appendChild(t); g.curseur = t; }
+  /* (v385) Le trait vit au-dessus de tout (dans la page, pas dans la ligne) :
+     le morceau, maintenant sous le doigt, le couvrait quand on le tenait sur
+     la ligne. Un liseré clair le détache du morceau porté. */
+  if(ligne){ const t = document.createElement("span"); t.className = "jx-curseur jx-haut"; t.hidden = true; t.setAttribute("aria-hidden", "true"); document.body.appendChild(t); g.curseur = t; }
   try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
   return true;
 }
@@ -30795,31 +30918,27 @@ function placeDansLaLigne(ligne, k, hx, hy){
 }
 function suivreMorceau(g, x, y){
   if(!g.copie) return;
-  /* L'endroit visé est juste au-dessus du bout du doigt (à la souris, sous la
-     flèche) ; la copie flotte encore au-dessus de lui. Posée SUR l'endroit
-     visé, elle cachait le trait et les deux morceaux entre lesquels elle
-     allait se poser (vu sur la photo du geste). */
-  const hx = x, hy = g.doigt ? y - 34 : y;
-  /* (v354) La copie RESTE DANS L'ÉCRAN : un morceau pris près d'un bord
-     sortait à moitié de l'écran (centrée sur le doigt, une copie de 200 px
-     tenue à 20 px du bord en perdait 80). Elle s'arrête à 8 px des bords,
-     agrandissement compris (1,04) ; l'endroit visé, lui, reste sous le doigt. */
-  const vw = document.documentElement.clientWidth || window.innerWidth, bord = 8 + g.w * 0.02;
-  const lx = Math.max(bord, Math.min(vw - g.w - bord, x - g.w / 2)), ly = Math.max(6, hy - 22 - g.h);
-  g.copie.style.transform = "translate(" + lx.toFixed(1) + "px," + ly.toFixed(1) + "px) scale(1.04)";
+  /* (v385) La copie suit le doigt au point où il l'a saisie (voir LE MORCEAU
+     RESTE SOUS LE DOIGT), et l'endroit visé est là où elle est : son centre.
+     Sur la ligne, elle se fait un peu transparente (jx-survole) : le trait
+     qui dit où elle se posera, et les deux morceaux qui l'entourent, se
+     voient à travers elle. */
+  const hx = x - (g.dx || 0), hy = y - (g.dy || 0);
+  g.copie.style.transform = "translate(" + (hx - g.w / 2).toFixed(1) + "px," + (hy - g.h / 2).toFixed(1) + "px) scale(1.04)";
   const ligne = document.getElementById("jxLigne");
   const r = ligne ? ligne.getBoundingClientRect() : null;
   g.dans = !!r && hx >= r.left - 18 && hx <= r.right + 18 && hy >= r.top - 30 && hy <= r.bottom + 30;
   /* (v354) Visée, la ligne VIDE efface son invitation : le trait se tenait
      au milieu de « Touche ou glisse les morceaux ici », coupant la phrase. */
   if(ligne) ligne.classList.toggle("jx-vise", g.dans);
+  g.copie.classList.toggle("jx-survole", g.dans);
   const t = g.curseur;
   if(!t) return;
   if(g.dans){
     const p = placeDansLaLigne(ligne, g.k, hx, hy);
     g.idx = p.idx;
-    t.style.left = (p.x - r.left - 1.5).toFixed(1) + "px";
-    t.style.top = (p.top - r.top).toFixed(1) + "px";
+    t.style.left = (p.x - 1.5).toFixed(1) + "px";
+    t.style.top = p.top.toFixed(1) + "px";
     t.style.height = p.h.toFixed(1) + "px";
     t.hidden = false;
   } else t.hidden = true;
@@ -30865,7 +30984,7 @@ function atterrirMorceau(g){
    laisse pas de copie orpheline. */
 function oublierGlisseMorceau(){
   glisseMorceau = null;
-  document.querySelectorAll("body > .jx-flotte").forEach(c => c.remove());
+  document.querySelectorAll("body > .jx-flotte, body > .jx-curseur").forEach(c => c.remove());
   /* (v354) Un livre porté ou qui se posait appartient à l'écran d'avant. */
   glisseLivre = null; livreAtterrit = null;
   /* (v356) Un fil tiré aussi. */
@@ -30951,9 +31070,10 @@ function zoneJeu(m){
     if(rv){
       return `<div class="jx-liste">${m.paires.map((p, i) => `<div class="option-btn jx-paire ${m.liens[i] === i ? "correct" : "incorrect"}"><span class="opt-text"><b>${escapeHtml(p[0][L])}</b> — ${escapeHtml(p[1][L])}<small class="jx-ref">${escapeHtml(refLivre(p[2]))}</small></span></div>`).join("")}</div>`;
     }
+    /* (v385) Voir QUI ? OÙ ? PREND DES COULEURS. */
     return `<div class="jx-deux"><svg class="jx-liens" aria-hidden="true"></svg>
-        <div class="jx-col">${m.paires.map((p, i) => `<button class="option-btn jx-qui" data-i="${i}" onclick="toucherQui(${i})"><span class="opt-text">${escapeHtml(p[0][L])}</span><span class="jx-point ${JX_LIENS[i]}"></span></button>`).join("")}</div>
-        <div class="jx-col">${m.lieux.map(l => `<button class="option-btn jx-ou" data-l="${l}" onclick="toucherOu(${l})"><span class="jx-point"></span><span class="opt-text">${escapeHtml(m.paires[l][1][L])}</span></button>`).join("")}</div>
+        <div class="jx-col"><div class="jx-tete" aria-hidden="true"><span class="ico">${ICONS.personne}</span>${escapeHtml(T("Qui"))}</div>${m.paires.map((p, i) => `<button class="option-btn jx-qui jx-c-${JX_LIENS[i]}" data-i="${i}" onclick="toucherQui(${i})"><span class="opt-text">${escapeHtml(p[0][L])}</span><span class="jx-point ${JX_LIENS[i]}" aria-hidden="true">${escapeHtml(initialeQui(p[0][L]))}</span></button>`).join("")}</div>
+        <div class="jx-col"><div class="jx-tete" aria-hidden="true"><span class="ico">${ICONS.jeuLieu}</span>${escapeHtml(T("Où"))}</div>${m.lieux.map(l => `<button class="option-btn jx-ou" data-l="${l}" onclick="toucherOu(${l})"><span class="jx-point" aria-hidden="true"><span class="jx-pin">${ICONS.jeuLieu}</span><b class="jx-ini"></b></span><span class="opt-text">${escapeHtml(m.paires[l][1][L])}</span></button>`).join("")}</div>
       </div>
       ${boutonValider(m)}`;
   }
@@ -31744,6 +31864,11 @@ function ouvrirSite(chemin, titre){
     + `<span class="spinner site-attente" aria-hidden="true"></span><span class="site-bord" aria-hidden="true"></span>`);
   veil.classList.add("site-page");
   veil._onglet = k;
+  /* (v385) Voir LE SITE A SON RETOUR. */
+  veil._hist = [];
+  const c0 = veil.querySelector(".site-couche"); if(c0) c0._url = new URL(chemin, location.href).href.split("#")[0];
+  const retourBtn = veil.querySelector(".page-tete .sheet-grab"); if(retourBtn) retourBtn.setAttribute("onclick", "retourSite()");
+  veil._retourInterne = retourSiteAuDoigt(veil);
   if(k >= 0){ veil.classList.add("avec-onglets"); placerPastille(veil, false); }
   const f = veil.querySelector(".site-cadre");
   f.addEventListener("load", ()=> brancherSite(veil, f));
@@ -31811,20 +31936,31 @@ function brancherSite(veil, f){
 function allerSite(k){
   const veil = document.getElementById("siteVeil");
   if(!veil || !SITE_ONGLETS[k]) return;
-  allerVersPage(veil, new URL(SITE_ONGLETS[k][0], location.href).href, k);
+  allerVersPage(veil, new URL(SITE_ONGLETS[k][0], location.href).href, k, "onglet");
 }
-function allerVersPage(veil, url, k){
+function allerVersPage(veil, url, k, mode, entree){
   const pile = veil.querySelector(".site-pile");
   if(!pile) return;
   if(siteVol) poserSiteVol();
-  const ancienne = pile.querySelector(".site-couche");
+  const ancienne = siteActuelle(veil);
   if(!ancienne) return;
+  /* (v385) Revenir : la page d'avant est déjà là, gardée sous celle-ci —
+     elle revient telle qu'on l'a laissée, sans rien recharger. */
+  if(mode === "retour" && entree && entree.couche && entree.couche.isConnected){
+    const couche = entree.couche;
+    couche.classList.remove("gardee");
+    couche.style.transform = "translateX(-24%)"; couche.style.zIndex = "1"; ancienne.style.zIndex = "2";
+    const vol = siteVol = { veil, couche, ancienne, k:entree.k, recul:true, vise:entree.url, titre:entree.titre, mode, de:veil._onglet, anims:[], parti:true };
+    glisserSite(vol);
+    return;
+  }
   const fA = ancienne.querySelector(".site-cadre");
   const vise = new URL(url, location.href).href.split("#")[0];
   let ici = ""; try{ ici = fA.contentWindow.location.href.split("#")[0]; }catch(e){}
   if(k === undefined) k = ongletDuSite(vise);
   if(ici === vise){ try{ fA.contentWindow.scrollTo({ top:0, behavior:"smooth" }); }catch(e){} return; }
-  const de = veil._onglet, recul = k >= 0 && de >= 0 && k < de;
+  const de = veil._onglet, recul = mode === "retour" || (k >= 0 && de >= 0 && k < de);
+  noterPageSite(veil, ancienne);   // (v385)
   const couche = document.createElement("div");
   couche.className = "site-couche";
   couche.innerHTML = cadreSite(vise);
@@ -31834,7 +31970,9 @@ function allerVersPage(veil, url, k){
   if(recul){ couche.style.zIndex = "1"; ancienne.style.zIndex = "2"; }
   pile.appendChild(couche);
   const f = couche.querySelector(".site-cadre");
-  const vol = siteVol = { veil, couche, ancienne, k, recul, vise, anims:[], parti:false };
+  couche._url = vise;   // (v385)
+  const vol = siteVol = { veil, couche, ancienne, k, recul, vise, anims:[], parti:false,
+                          mode:mode || "lien", de, titre:entree && entree.titre };   // (v385) voir LE SITE A SON RETOUR
   const partir = () => { if(siteVol !== vol || vol.parti) return; vol.parti = true; glisserSite(vol); };
   f.addEventListener("load", () => { brancherSite(veil, f); requestAnimationFrame(() => requestAnimationFrame(partir)); }, { once:true });
   vol.t = setTimeout(partir, 1500);
@@ -31847,7 +31985,8 @@ function glisserSite(vol){
   if(k >= 0){ veil._onglet = k; placerPastille(veil, true); }
   const mot = veil.querySelector(".page-tete .st-mot");
   const titre = k >= 0 ? SITE_ONGLETS[k][1] : SITE_TITRES[cheminSite(vol.vise)];
-  if(mot && titre) mot.textContent = T(titre);
+  if(mot && vol.titre) mot.textContent = vol.titre;   // (v385) une page retrouvée reprend son titre
+  else if(mot && titre) mot.textContent = T(titre);
   const opt = { duration:SITE_MS, easing:SITE_COURBE, fill:"forwards" };
   if(!recul){
     couche.classList.add("vient");
@@ -31874,9 +32013,137 @@ function poserSiteVol(){
   vol.veil.classList.remove("site-charge");
   if(!vol.parti){ vol.couche.remove(); return; }
   vol.anims.forEach(a => { try{ a.cancel(); }catch(e){} });
-  vol.ancienne.remove();
-  vol.couche.style.transform = ""; vol.couche.style.zIndex = "";
+  /* (v385) Voir LE SITE A SON RETOUR : la page quittée par un lien est
+     gardée (on y reviendra) ; un onglet repart de zéro. */
+  if(vol.mode === "lien") garderPageSite(vol.veil, vol.ancienne, vol.de);
+  else vol.ancienne.remove();
+  if(vol.mode === "onglet") oublierPagesSite(vol.veil);
+  vol.couche.style.transform = ""; vol.couche.style.zIndex = ""; vol.couche.style.filter = "";
   vol.couche.classList.remove("vient");
+}
+/* ===== (v385) LE SITE A SON RETOUR =====
+   « Lorsque je suis sur cette page précise et que je reviens en arrière, je
+     dois revenir sur la page précédente et pas sur le jeu. » (IMG_4369 : la
+     Politique de confidentialité, ouverte par un lien depuis le Guide.)
+   Le site dans le jeu n'avait qu'un retour : sortir. Passer d'une page à
+   l'autre ne laissait aucune trace (voir LE SITE S'OUVRE DANS LE JEU), et
+   le retour — la flèche, le geste depuis le bord, le bouton d'Android —
+   refermait tout. Maintenant, une page ouverte PAR UN LIEN se souvient
+   d'où l'on vient : la page quittée reste là, cachée sous la nouvelle, telle
+   qu'on l'a laissée (le défilement compris), et le retour la ramène — du
+   même geste que les pages du site : la page vue repart à droite et
+   découvre l'autre. Au doigt, depuis le bord, les deux suivent le doigt ;
+   lâché avant le tiers, tout revient en place. Plus rien derrière : le
+   retour referme le site, comme avant.
+   Les onglets (Quiz par livre, Guide, FAQ…) sont des rubriques, pas un
+   chemin : en toucher un repart de zéro, et le retour ramène alors au jeu.
+   Quatre pages gardées au plus ; au-delà, la plus ancienne ne garde que son
+   adresse et se recharge si l'on y revient. Rien de tout ça n'entre dans
+   l'historique du téléphone : le geste retour d'iOS ne ramène toujours
+   jamais dans le site. */
+const SITE_GARDEES = 4;
+function siteActuelle(veil){
+  const pile = veil && veil.querySelector(".site-pile");
+  return pile ? pile.querySelector(".site-couche:not(.gardee)") : null;
+}
+function garderPageSite(veil, couche, k){
+  if(!veil || !couche) return;
+  couche.classList.remove("part", "vient");
+  couche.style.transform = ""; couche.style.zIndex = ""; couche.style.filter = "";
+  couche.classList.add("gardee");
+  const h = veil._hist || (veil._hist = []);
+  h.push({ couche, url:couche._url || "", k:(couche._k !== undefined ? couche._k : k), titre:couche._titre || "" });
+  for(let i = 0; i < h.length - SITE_GARDEES; i++){ if(h[i].couche){ h[i].couche.remove(); h[i].couche = null; } }
+}
+function oublierPagesSite(veil){
+  (veil && veil._hist || []).forEach(e => { if(e.couche) e.couche.remove(); });
+  if(veil) veil._hist = [];
+}
+/* Le titre et l'onglet que montrait une page : retenus quand on la quitte. */
+function noterPageSite(veil, couche){
+  if(!veil || !couche) return;
+  const mot = veil.querySelector(".page-tete .st-mot");
+  couche._titre = mot ? mot.textContent : "";
+  couche._k = veil._onglet;
+}
+function retourSite(){
+  const veil = document.getElementById("siteVeil");
+  if(!veil || veil.classList.contains("closing")) return;
+  if(siteVol) poserSiteVol();
+  const h = veil._hist || [];
+  if(!h.length){ fermerFeuilleGroupe("siteVeil"); return; }
+  const e = h.pop();
+  allerVersPage(veil, e.url, e.k, "retour", e);
+  /* Android : la marque du bouton retour a été consommée — la page reste
+     ouverte, on en repose une. */
+  try{ majPages(); }catch(x){}
+}
+/* Le retour au doigt, depuis le bord (voir attacherRetourPage) : la page vue
+   suit le doigt, celle d'avant arrive de sous elle. */
+function retourSiteAuDoigt(veil){
+  let g = null;
+  const largeur = () => { const p = veil.querySelector(".site-pile"); return (p && p.clientWidth) || veil.clientWidth || 1; };
+  return {
+    peut: () => !!(veil._hist && veil._hist.length) && !veil.classList.contains("closing"),
+    debut: () => {
+      if(siteVol) poserSiteVol();
+      const act = siteActuelle(veil), h = veil._hist || [], e = h[h.length - 1];
+      if(!act || !e){ g = null; return; }
+      let prev = e.couche;
+      if(!prev || !prev.isConnected){
+        /* Une page trop ancienne pour avoir été gardée : elle se recharge. */
+        prev = document.createElement("div"); prev.className = "site-couche"; prev.innerHTML = cadreSite(e.url); prev._url = e.url;
+        act.parentNode.insertBefore(prev, act);
+        const f = prev.querySelector(".site-cadre"); f.addEventListener("load", () => brancherSite(veil, f), { once:true });
+        e.couche = prev;
+      }
+      prev.classList.remove("gardee");
+      prev.style.transition = "none"; act.style.transition = "none";
+      prev.style.zIndex = "1"; act.style.zIndex = "2";
+      prev.style.transform = "translateX(-24%)"; prev.style.filter = "brightness(0.93)";
+      act.classList.add("part");
+      g = { act, prev, e, dx:0 };
+    },
+    suivre: (dx) => {
+      if(!g) return;
+      const w = largeur(), r = Math.max(0, Math.min(1, dx / w));
+      g.dx = dx;
+      g.act.style.transform = "translateX(" + Math.round(dx) + "px)";
+      g.prev.style.transform = "translateX(" + (-24 * (1 - r)).toFixed(2) + "%)";
+      g.prev.style.filter = "brightness(" + (0.93 + 0.07 * r).toFixed(3) + ")";
+    },
+    lacher: (partir) => {
+      if(!g) return;
+      const { act, prev, e } = g; g = null;
+      const w = largeur(), ms = 280, courbe = "cubic-bezier(0.22,1,0.36,1)";
+      const fini = () => {
+        act.style.transition = ""; prev.style.transition = "";
+        if(partir){
+          const h = veil._hist || []; if(h[h.length - 1] === e) h.pop();
+          act.remove();
+          prev.style.transform = ""; prev.style.zIndex = ""; prev.style.filter = "";
+        } else {
+          act.classList.remove("part"); act.style.transform = ""; act.style.zIndex = "";
+          prev.style.transform = ""; prev.style.zIndex = ""; prev.style.filter = ""; prev.classList.add("gardee");
+        }
+      };
+      void act.offsetWidth;
+      act.style.transition = prev.style.transition = "transform " + ms + "ms " + courbe + ", filter " + ms + "ms " + courbe;
+      if(partir){
+        /* Le titre et l'onglet partent avec la page, comme pour un passage. */
+        if(e.k >= 0){ veil._onglet = e.k; placerPastille(veil, true); }
+        const mot = veil.querySelector(".page-tete .st-mot");
+        if(mot && e.titre) mot.textContent = e.titre;
+        act.style.transform = "translateX(" + w + "px)";
+        prev.style.transform = "translateX(0%)"; prev.style.filter = "brightness(1)";
+        try{ majPages(); }catch(x){}
+      } else {
+        act.style.transform = "translateX(0px)";
+        prev.style.transform = "translateX(-24%)"; prev.style.filter = "brightness(0.93)";
+      }
+      setTimeout(fini, ms + 30);
+    }
+  };
 }
 /* La petite phrase sous une feuille : une erreur, ou une confirmation (bon). */
 function motFeuille(id, texte, bon){
@@ -36191,15 +36458,50 @@ let moderation = null, moderationEnCours = null;
    — sinon, la file est déjà en route (chargerEtatGroupes la précharge pour
      un modérateur) : on attend qu'elle arrive pour ouvrir — au plus 0,7 s,
      après quoi l'écran s'ouvre quand même, avec son rond. */
+/* ===== (v385) LA MODÉRATION S'OUVRE ENTIÈRE =====
+   « Pareil pour la partie modération, lorsque je l'ouvre, elle s'affiche
+     légèrement après. »
+   La file s'ouvrait avec ses cartes (ci-dessus), mais le reste de l'écran
+   arrivait après. Filmé image par image : la carte Rappels montait avec un
+   rond, puis ses lignes tombaient 300 ms plus tard (ou davantage) et
+   poussaient vers le bas tout ce qui suit ; une relecture de fond la
+   réécrivait même PENDANT le glissement, verre compris — qui ne se refaisait
+   qu'à l'arrivée. La liste de tous les groupes, relue à chaque ouverture,
+   pouvait se redessiner en plein mouvement elle aussi.
+   Maintenant :
+   — le diagnostic des rappels est lu d'avance, comme la file : dès que le
+     téléphone sait qu'on est modérateur (au démarrage, et à chaque passage
+     par les Groupes, où est le bouclier) ;
+   — à l'ouverture, ce qui manque encore (la file, les rappels, la liste des
+     groupes) est attendu ensemble, au plus 0,7 s, comme la file l'était ;
+   — une relecture de fond ne montre plus de rond : elle garde ce qu'on lit
+     jusqu'à sa réponse, et ne redessine que ce qui a vraiment changé ;
+   — et rien n'est redessiné pendant que l'écran glisse : ce qui arrive en
+     route attend qu'il soit posé (voir CE QUI ARRIVE PENDANT UN GLISSEMENT
+     ATTEND QU'IL SOIT FINI).
+   La carte Rappels garde aussi son verre quand ses lignes changent : elles
+   vivent dans un corps à elles (.rd-corps), la carte n'est plus réécrite. */
 function ouvrirModeration(){
   if(!(grp.etat && grp.etat.moderateur)) return;
-  chargerTousGroupes();
   if(!moderation && aTraiter() === 0) moderation = [];
   const ouvrir = ()=>{ if(state.screen !== "moderation"){ state.screen = "moderation"; render(); } };
-  if(moderation){ ouvrir(); chargerModeration(); return; }
+  const attente = [];
+  if(!rapDiag.lignes) attente.push(diagnosticRappels(false));
+  if(!grp.tous) attente.push(chargerTousGroupes()); else chargerTousGroupes();
+  /* LA FILE EST RELUE À CHAQUE OUVERTURE. Rien à attendre : l'écran s'ouvre
+     sur la file de la dernière fois, et la relecture la met à jour une fois
+     l'écran posé. Mais quand l'écran attend DÉJÀ quelque chose (les rappels,
+     la liste des groupes), la file relue est attendue avec : elle arrive
+     avec l'écran, au lieu de se poser après. (Avant, une file déjà là
+     n'était pas relue du tout dans ce cas : un modérateur dont les rappels
+     n'étaient pas encore lus rouvrait la file d'avant, sans la nouvelle
+     carte — trouvé par langues-ecrans, qui ouvre la Modération sur une file
+     changée.) */
+  if(!moderation || attente.length) attente.push(chargerModeration());
+  if(!attente.length){ ouvrir(); chargerModeration(); return; }
   let fait = false;
   const t = setTimeout(()=>{ if(!fait){ fait = true; ouvrir(); } }, 700);
-  chargerModeration().then(()=>{ if(!fait){ fait = true; clearTimeout(t); ouvrir(); } });
+  Promise.all(attente.map(x => Promise.resolve(x).catch(()=>{}))).then(()=>{ if(!fait){ fait = true; clearTimeout(t); ouvrir(); } });
 }
 function chargerModeration(){
   if(moderationEnCours) return moderationEnCours;
@@ -36221,15 +36523,20 @@ function chargerModeration(){
     if(l && grp.etat){ grp.etat.a_traiter = l.length; majBarre(); majBouclier(); }
     /* On ne redessine que ce qui a CHANGÉ : la même file relue ne touche à
        rien, et l'écran ouvert ne clignote pas. */
-    if(state.screen === "moderation"){
-      const z = document.getElementById("modListe");
-      const sig = JSON.stringify(moderation);
-      if(z && z._sig !== sig){ z.innerHTML = cartesModeration(); z._sig = sig; try{ glassRelayout(); queueGlassSync(); fitScroll(); }catch(e){} }
-    }
+    if(state.screen === "moderation") apresPassage(peindreFileModeration, "modListe");   // (v385)
   })();
   moderationEnCours = p;
   p.finally(()=>{ if(moderationEnCours === p) moderationEnCours = null; });
   return p;
+}
+/* (v385) La file à l'écran, redessinée seulement si elle a changé — et, si
+   l'écran glisse encore, une fois arrivé (voir LA MODÉRATION S'OUVRE
+   ENTIÈRE). */
+function peindreFileModeration(){
+  if(state.screen !== "moderation") return;
+  const z = document.getElementById("modListe");
+  const sig = JSON.stringify(moderation);
+  if(z && z._sig !== sig){ z.innerHTML = cartesModeration(); z._sig = sig; try{ glassRelayout(); queueGlassSync(); fitScroll(); }catch(e){} }
 }
 function cartesModeration(){
   if(!moderation) return `<div class="grp-vide"><span class="spinner"></span></div>`;
@@ -36304,8 +36611,11 @@ async function chargerTousGroupes(){
     grp.tous = r.data; grp.tousEchec = null;
     if(photosServeur()) voirPhotos(r.data.map(g => ["g:" + g.id, g.photo_maj]));
   }catch(e){ tousEnEchec(e); return; }
+  apresPassage(peindreTousGroupes, "modGroupes");   // (v385) voir LA MODÉRATION S'OUVRE ENTIÈRE
+}
+function peindreTousGroupes(){
   const n = document.getElementById("modGroupesNb");
-  if(n) n.textContent = grp.tous.length ? "· " + grp.tous.length : "";
+  if(n && grp.tous) n.textContent = grp.tous.length ? "· " + grp.tous.length : "";
   const z = document.getElementById("modGroupes");
   if(z && state.screen === "moderation"){
     const sig = JSON.stringify(grp.tous);
@@ -36320,8 +36630,10 @@ async function chargerTousGroupes(){
    seule toutes les 30 s tant qu'elle est à l'écran (LES LISTES SE RELISENT). */
 function tousEnEchec(err){
   grp.tousEchec = String((err && (err.message || err.code)) || T("pas de réseau"));
-  const z = document.getElementById("modGroupes");
-  if(z && state.screen === "moderation"){ z.innerHTML = lignesTous(); z._sig = ""; try{ glassRelayout(); queueGlassSync(); fitScroll(); }catch(e){} }
+  apresPassage(()=>{
+    const z = document.getElementById("modGroupes");
+    if(z && state.screen === "moderation"){ z.innerHTML = lignesTous(); z._sig = ""; try{ glassRelayout(); queueGlassSync(); fitScroll(); }catch(e){} }
+  }, "modGroupes");
 }
 function lignesTous(){
   const echec = grp.tousEchec ? `<div class="grp-vide grp-echec">${escapeHtml(Tf("La liste des groupes ne se lit pas : {m}", { m:grp.tousEchec }))}
@@ -36381,10 +36693,17 @@ function lignesRappelsDiag(){
         ${rapDiag.endpoint ? `<button class="grp-pill calme" onclick="essaiChaqueRappel(this)">${T("Essayer chaque rappel")}</button>` : ""}
       </div>`;
 }
-function peindreRappelsDiag(){
-  const z = document.getElementById("modRappels");
+/* (v385) « tout de suite » : un geste de la personne (Actualiser, un essai)
+   — on montre aussitôt. Sinon (une relecture de fond), on ne redessine que
+   ce qui a changé, et pas pendant que l'écran glisse (voir LA MODÉRATION
+   S'OUVRE ENTIÈRE). */
+function peindreRappelsDiag(toutDeSuite){
+  const z = document.getElementById("modRappelsCorps");
   if(!z || state.screen !== "moderation") return;
-  z.innerHTML = lignesRappelsDiag();
+  const h = lignesRappelsDiag();
+  if(!toutDeSuite && z._html === h) return;
+  if(!toutDeSuite && passage && passage.cote){ apresPassage(()=> peindreRappelsDiag(), "rappels"); return; }
+  z.innerHTML = h; z._html = h;
   try{ glassRelayout(); queueGlassSync(); fitScroll(); }catch(e){}
 }
 /* LA FONCTION « rappels », appelée comme un joueur l'appelle : avec la clé
@@ -36505,12 +36824,17 @@ function comparerAuServeur(m, ok, non){
   }
   if(ecart) notifSync();
 }
-async function diagnosticRappels(force){
-  if(rapDiag.enCours) return;
-  if(!force && rapDiag.lignes && Date.now() - rapDiag.quand < 15000) return;
+function diagnosticRappels(force){
+  if(rapDiag.enCours) return rapDiag.promesse || Promise.resolve();
+  if(!force && rapDiag.lignes && Date.now() - rapDiag.quand < 15000) return Promise.resolve();
+  return (rapDiag.promesse = diagnosticRappelsLu(force));
+}
+async function diagnosticRappelsLu(force){
   rapDiag.enCours = true;
   if(force) rapDiag.essai = null;
-  peindreRappelsDiag();
+  /* (v385) Seul « Actualiser » montre qu'il travaille (bouton grisé) : une
+     relecture de fond garde les lignes qu'on lit, jusqu'à la réponse. */
+  if(force) peindreRappelsDiag(true);
   /* Une même cause vue par deux maillons (la tâche ET le jeu butent sur
      « Verify JWT ») ne s'écrit qu'une fois. */
   const L = [];
@@ -36581,7 +36905,7 @@ async function diagnosticRappels(force){
     if(ep && f.st === 200 && f.c && f.c.moi && f.c.moi.inscrit !== false) comparerAuServeur(f.c.moi, ok, non);
   }catch(x){ non(Tf("La base ne répond pas : {m}", { m:String((x && x.message) || x).slice(0, 120) })); }
   rapDiag.lignes = L; rapDiag.quand = Date.now(); rapDiag.enCours = false;
-  peindreRappelsDiag();
+  peindreRappelsDiag(force);
 }
 /* « M'ENVOYER UN ESSAI » : la chaîne entière, jusqu'à CE téléphone, tout de
    suite. La réponse dit ce qui a cassé, jusqu'au refus du service d'envoi. */
@@ -36592,7 +36916,7 @@ async function essaiRappel(btn){
   const c = f.c || {};
   if(f.st === 200 && c.envoye) rapDiag.essai = { k:"ok", t:T("Essai envoyé : la notification arrive dans quelques secondes.") };
   else rapDiag.essai = lireRefusEssai(f);
-  peindreRappelsDiag();
+  peindreRappelsDiag(true);
 }
 /* (v327) « ESSAYER CHAQUE RAPPEL » : les sept sortes, d'un coup, vers ce
    téléphone seul, avec leurs vrais mots — la flamme, la partie, ce qui est à
@@ -36610,7 +36934,7 @@ async function essaiChaqueRappel(btn){
      seul essai et ne compte rien. */
   else if(f.st === 200 && c.envoye) rapDiag.essai = { k:"att", t:T("La fonction en ligne ne sait pas encore envoyer chaque sorte : sa mise à jour part toute seule de GitHub.") };
   else rapDiag.essai = lireRefusEssai(f);
-  peindreRappelsDiag();
+  peindreRappelsDiag(true);
 }
 function lireRefusEssai(f){
   const c = f.c || {};
@@ -36758,12 +37082,13 @@ function renderModeration(){
   el.className = "screen";
   el.innerHTML = `${renderHeader("Modération", true, "retourGroupes()")}<div id="modListe">${cartesModeration()}</div>
     <div class="grp-h" role="heading" aria-level="2">${T("Rappels")}</div>
-    <div class="card rd-carte" id="modRappels">${lignesRappelsDiag()}</div>
+    <div class="card rd-carte" id="modRappels"><div class="rd-corps" id="modRappelsCorps">${lignesRappelsDiag()}</div></div>
     <div class="grp-h" role="heading" aria-level="2">${T("Clavier de ce téléphone")}</div>
     <div class="card rd-carte" id="modClavier">${lignesClavierDiag()}</div>
     <div class="grp-h" role="heading" aria-level="2">${T("Tous les groupes")} <span id="modGroupesNb">${grp.tous && grp.tous.length ? "· " + grp.tous.length : ""}</span></div>
     <div class="card grp-carte"><div id="modGroupes">${lignesTous()}</div></div>`;
   const z = el.querySelector("#modListe"); if(z && moderation) z._sig = JSON.stringify(moderation);
+  const zr = el.querySelector("#modRappelsCorps"); if(zr) zr._html = zr.innerHTML;   // (v385)
   const zt = el.querySelector("#modGroupes"); if(zt && grp.tous) zt._sig = JSON.stringify(grp.tous);
   return el;
 }
@@ -41225,6 +41550,46 @@ function ecranVerrouille(){
     return (de.clientWidth || 0) > (de.clientHeight || 0);
   }catch(e){ return false; }
 }
+/* (v385) L'écran d'une carte tient-il dans la fenêtre, sans rien à faire
+   défiler ? La même mesure que serrerEcran (la hauteur de #app, moins ses
+   marges intérieures), lue une fois par mise en page (glassGen) et par
+   écran. Voir LE VERRE D'UN ÉCRAN QUI NE DÉFILE PAS. */
+function ecranQuiTient(el){
+  let e = el._ecran;
+  if(!e || !e.isConnected || !e.contains(el)) e = el._ecran = el.closest("#app > .screen");
+  if(!e) return false;
+  if(e._tientGen !== glassGen){
+    e._tientGen = glassGen;
+    let dispo = 0;
+    try{
+      const c = getComputedStyle(glassAppEl);
+      dispo = glassAppEl.clientHeight - (parseFloat(c.paddingTop) || 0) - (parseFloat(c.paddingBottom) || 0);
+    }catch(x){}
+    e._tient = dispo > 0 && e.offsetHeight <= dispo + 0.5;
+  }
+  return e._tient;
+}
+/* ===== (v385) L'ÉCRAN QUI ARRIVE A LE VERRE DE SES CARTES =====
+   « Pareil pour la partie modération, lorsque je l'ouvre, elle s'affiche
+     légèrement après. »
+   Un écran qui défile (la Modération, les Groupes, un Profil, le Parcours…)
+   gardait, même pendant son arrivée, la grande couche de verre par carte :
+   la taille de toute la scène floutée, que Safari découpe en tuiles et ne
+   peint qu'au fil du mouvement (voir LE VERRE D'UN ÉCRAN QUI NE DÉFILE
+   PAS). Pendant son passage, l'écran qui arrive ne défile pas : ses cartes
+   prennent donc une couche à leur taille, peinte entière avant le départ.
+   Arrivé, il la GARDE tant qu'on ne le fait pas défiler — rien n'est
+   recalé à l'arrivée, il n'y a rien à repeindre au moment où l'on croit
+   être arrivé. Au premier défilement, ses cartes reprennent la grande
+   couche — la même image au pixel près —, qui suit le défilement sans rien
+   repeindre. L'écran qui s'en va garde ce qu'il avait : rien à repeindre au
+   moment où il part. */
+function verreDePassage(el){
+  const p = passage;
+  if(!p || !p.cote) return false;
+  if(p.entrant && p.entrant.contains(el)) return true;
+  return !!el._carte && !!(p.sortant && p.sortant.contains(el));
+}
 function queueGlassXF(){
   /* Téléphone couché : on ne touche à RIEN. Le verre se refabriquait pour un
      écran de 874x402 (30 couches redimensionnées et re-rastérisées), puis
@@ -41348,6 +41713,7 @@ function queueGlassXF(){
       gs = document.createElement("i"); gs.className = "gs";
       el.insertBefore(gs, el.firstChild);
       el._gs = gs; el._gsSize = ""; el._gsT = ""; el._gsH = -1;
+      el._carte = false; el._gsPos = "";   // (v385) voir LE VERRE D'UN ÉCRAN QUI NE DÉFILE PAS
     }
     if(gs.style.display === "none") gs.style.display = "";
     if(!el.classList.contains("has-gs")) el.classList.add("has-gs");
@@ -41363,6 +41729,7 @@ function queueGlassXF(){
         el._plein = plein;
         gs.classList.toggle("gs-plein", plein);
         gs.style.width = ""; gs.style.height = ""; gs.style.backgroundSize = ""; gs.style.transform = "";
+        gs.classList.remove("gs-carte"); gs.style.backgroundPosition = ""; el._carte = false; el._gsPos = "";   // (v385)
         el._gsSize = ""; el._gsT = ""; el._gsH = -1; el._ggen = -1;
       }
     }
@@ -41371,6 +41738,65 @@ function queueGlassXF(){
       let lx = 0, ly = 0, n = el;
       while(n && n !== document.body){ lx += n.offsetLeft; ly += n.offsetTop; n = n.offsetParent; }
       el._lx0 = lx; el._ly0 = ly; el._oh0 = el.offsetHeight; el._ggen = glassGen;
+    }
+    /* ===== (v385) LE VERRE D'UN ÉCRAN QUI NE DÉFILE PAS : À LA TAILLE DE SA CARTE =====
+       « Pour ce qui est de la partie jeu, le temps d'affichage lors d'une
+         transition, il est pas bon. En fait, l'affichage s'affiche après la
+         transition. Il y a un décalage, il faut que ça soit parfaitement
+         affiché à tout moment. »
+       Mesuré : l'écran des Jeux portait 34 couches peintes, l'équivalent de
+       32 écrans de pixels, dont huit de 546 x 1 688 points — une par carte,
+       la couche de verre, de la taille de toute la scène floutée, pour en
+       montrer un morceau grand comme la carte.
+       Ce que fait Safari d'une couche pareille (le code de WebKit,
+       GraphicsLayerCA) : sur iPhone, toute couche de plus de 1 280 points de
+       côté (1 024 quand la mémoire manque) est découpée en TUILES, et il ne
+       peint que les tuiles qu'il voit. Or c'est le téléphone lui-même qui
+       fait glisser l'écran qui arrive, sans repasser par la page : la page
+       ne peint les tuiles qu'au fil de ses rendus, au mieux cent
+       millisecondes à l'avance — et l'écran part de hors champ. Le texte et
+       les icônes, peints avec l'écran (une couche de 390 x 844, d'un seul
+       tenant), arrivaient à l'heure ; le verre des cartes, lui, se peignait
+       en retard, et le décor passait à travers pendant le glissement. Une
+       couche qui ne dépasse pas ce seuil, au contraire, est peinte EN ENTIER
+       avant la première image dès que l'écran qui la porte va entrer dans le
+       champ (« ancestor with transform »).
+       La grande couche ne sert qu'au DÉFILEMENT : elle glisse à l'inverse de
+       la page (translate, sans repeindre) pour que le décor reste fixe sous
+       la vitre. Un écran qui tient dans la fenêtre ne défile pas : sa carte
+       ne bouge que lorsque tout l'écran bouge, et son verre avec elle (v359).
+       Sa couche prend donc la taille de la carte (un pixel de plus tout
+       autour, la découpe arrondie lui donne sa forme), avec la MÊME photo,
+       calée au MÊME pixel — par sa position dans la couche plutôt que par
+       une translation. Au repos, l'image est identique ; une couche de la
+       taille d'une carte n'est jamais découpée, et elle est peinte avant que
+       l'écran ne parte. Un écran qui défile prend la grande couche dès
+       qu'on le fait défiler (voir L'ÉCRAN QUI ARRIVE A LE VERRE DE SES
+       CARTES). */
+    /* (v385) Voir L'ÉCRAN QUI ARRIVE A LE VERRE DE SES CARTES. « ancre » : la
+       couche à la taille de la carte est de droit (l'écran tient, ou il
+       glisse) ; on retient alors le défilement du moment. Hors de là, une
+       carte qui l'a déjà la garde tant que la page n'a pas défilé. */
+    const peutCarte = !el._contre && glassAppEl.contains(el) && !(revEl && revEl.contains(el));
+    const ancre = peutCarte && (ecranQuiTient(el) || verreDePassage(el));
+    if(ancre) el._carteSt = st;
+    if(ancre || (peutCarte && el._carte && el._carteSt === st)){
+      if(!el._carte){
+        el._carte = true; gs.classList.add("gs-carte");
+        gs.style.width = ""; gs.style.height = ""; gs.style.transform = "";
+        el._gsSize = ""; el._gsT = ""; el._gsH = -1;
+      }
+      if(el._gsSize !== bgSize){ el._gsSize = bgSize; gs.style.backgroundSize = bgSize; }
+      /* La photo : le point de la scène qui est sous le coin de la couche
+         (un pixel au-dessus et à gauche de la carte), arrondi comme l'était
+         la translation. */
+      const pos = "0px 0px, " + Math.round(sl - el._lx0 + 1 - ox) + "px " + Math.round(st - el._ly0 + 1 - oy) + "px";
+      if(el._gsPos !== pos){ el._gsPos = pos; gs.style.backgroundPosition = pos; }
+      continue;
+    }
+    if(el._carte){
+      el._carte = false; gs.classList.remove("gs-carte");
+      gs.style.backgroundPosition = ""; el._gsPos = ""; el._gsSize = ""; el._gsT = ""; el._gsH = -1;
     }
     if(el._gsSize !== bgSize){ el._gsSize = bgSize; gs.style.width = iw + "px"; gs.style.height = ih + "px"; gs.style.backgroundSize = bgSize; }
     /* Pendant la montée d'une feuille, c'est le contre-mouvement qui tient

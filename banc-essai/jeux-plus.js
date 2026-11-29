@@ -48,8 +48,11 @@ const fils = (p) => p.evaluate(() => {
   return [...svg.querySelectorAll('path')].map(pa => {
     const d = pa.getAttribute('d').match(/-?[\d.]+/g).map(Number);
     const i = +pa.dataset.i, l = +pa.dataset.l;
-    const c = (sel) => { const r = z.querySelector(sel + ' .jx-point').getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top }; };
-    const a = c('.jx-qui[data-i="' + i + '"]'), b = c('.jx-ou[data-l="' + l + '"]');
+    /* (v385) Le fil s'accroche au bord du jeton qui fait face à l'autre
+       colonne — le droit pour un personnage, le gauche pour un lieu —, pour
+       laisser lire l'initiale (voir QUI ? OÙ ? PREND DES COULEURS). */
+    const c = (sel, cote) => { const r = z.querySelector(sel + ' .jx-point').getBoundingClientRect(); return { x: (cote === 'd' ? r.right - 1 : r.left + 1) - box.left, y: r.top + r.height / 2 - box.top }; };
+    const a = c('.jx-qui[data-i="' + i + '"]', 'd'), b = c('.jx-ou[data-l="' + l + '"]', 'g');
     const pres = (x, y, q) => Math.hypot(x - q.x, y - q.y) < 2.5;
     return { i, l, lie: m.liens[i] === l, couleur: pa.getAttribute('class').split(' ')[0] === JX_LIENS[i], bouts: pres(d[0], d[1], a) && pres(d[4], d[5], b), cache: pa.classList.contains('jx-decroche') };
   });
@@ -94,7 +97,10 @@ const fils = (p) => p.evaluate(() => {
       dit('5. des morceaux qu\'on prend sans viser : 44 px de haut au moins', h.length >= 4 && h.every(x => x >= 44), JSON.stringify(h));
       const f6 = await p.evaluate(() => { const m = mancheCourante(); m.melange.forEach(k => toucherMorceau(k)); validerManche(); const t = (document.querySelector('.fact-card .ftext') || {}).textContent || ''; return { t, verset: m.parts.join(' '), ref: refLivre(m.r) }; });
       await p.waitForTimeout(400);
-      dit('6. la réponse révélée cite le verset entier, avec sa référence', f6.t.includes(f6.verset) && f6.t.includes(f6.ref) && f6.t.includes('«'), f6.t.slice(0, 160));
+      /* (v385) Les espaces fines du français (devant ; : ! ?) ne comptent pas
+         comme une différence : le verset s'affiche typographié. */
+      const esp = (x) => String(x).replace(/[\u00a0\u202f]/g, ' ');
+      dit('6. la réponse révélée cite le verset entier, avec sa référence', esp(f6.t).includes(esp(f6.verset)) && esp(f6.t).includes(esp(f6.ref)) && f6.t.includes('«'), f6.t.slice(0, 160));
       erreurs.push(...p.__erreurs); await ctx.close(); }
     { const { ctx, p } = await page(nav, 'en');
       await p.evaluate(() => lancerJeu('morceaux')); await p.waitForTimeout(900);

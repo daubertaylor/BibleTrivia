@@ -176,12 +176,19 @@ const soucis = [];
         /* le repère : une couche qui porte le paysage (l'en-tête) — une puce ou
            le bouton de lancement sont pleins depuis la v319, leur couche suit
            leur surface et ne dit rien de l'origine du paysage */
+        /* (v385) L'ORIGINE DU PAYSAGE, QUELLE QUE SOIT LA COUCHE. Une couche
+           à la taille de sa carte (gs-carte, voir LE VERRE D'UN ÉCRAN QUI NE
+           DÉFILE PAS) cale le paysage par sa position d'image, pas par une
+           translation : son origine est le haut de la couche PLUS cette
+           position. Même exigence qu'avant : toutes au même endroit. */
+        const origine = (g) => { const top = g.getBoundingClientRect().top; if (!g.classList.contains('gs-carte')) return top;
+          const m = /,\s*(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(g.style.backgroundPosition || ''); return top + (m ? parseFloat(m[2]) : 0); };
         const t = document.querySelector('#app > .screen:not(.screen-exit) .app-header > .gs:not(.gs-plein)');
-        const ref = t ? t.getBoundingClientRect().top : null;
+        const ref = t ? origine(t) : null;
         document.querySelectorAll('.salle-ligne').forEach((r, i) => {
           const gs = r.querySelector('.gs');
           vus.push({ quand, i, sans: !gs,
-            ecart: (gs && ref !== null) ? +(gs.getBoundingClientRect().top - ref).toFixed(1) : null });
+            ecart: (gs && ref !== null) ? +(origine(gs) - ref).toFixed(1) : null });
         });
       };
       releve('ouverture');

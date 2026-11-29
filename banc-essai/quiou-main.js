@@ -51,6 +51,9 @@ const ouvrir = async (nav, W, H, tactile) => {
   return { ctx, p, errs };
 };
 const centre = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+/* (v385) Le point où le fil s'accroche : le bord du jeton qui fait face à
+   l'autre colonne (le droit pour un personnage, le gauche pour un lieu). */
+const accroche = (p, sel, cote) => p.evaluate(([s, c]) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: c === 'd' ? r.right - 1 : r.left + 1, y: r.top + r.height / 2 }; }, [sel, cote]);
 const etat = (p) => p.evaluate(() => { const m = mancheCourante(); return { liens: JSON.parse(JSON.stringify(m.liens)), choisi: m.choisi, revele: jeu.revele }; });
 const fil = (p) => p.evaluate(() => { const f = document.querySelector('body > .jx-fil'); return f ? { cls: f.getAttribute('class'), d: f.querySelector('path').getAttribute('d') } : null; });
 
@@ -100,7 +103,7 @@ const boutSur = (d, c) => { if (!d || !c) return false; const n = d.trim().split
       });
       dit(tel + ' — 1. les pastilles se font face (personnage : à droite ; lieu : à gauche), et l\'écran tient sans défiler', face.quiPoint && face.ouPoint && face.sh <= face.ch + 1, JSON.stringify(face));
       /* 2 */
-      const pointOu0 = await centre(p, OU(0) + ' .jx-point');
+      const pointOu0 = await accroche(p, OU(0) + ' .jx-point', 'g');
       const r2 = await tirer(p, cdp, await centre(p, QUI(0)), await centre(p, OU(0)));
       const e2 = await etat(p), f2 = await fil(p);
       const coul2 = await p.evaluate((s) => document.querySelector(s).className, OU(0) + ' .jx-point');
@@ -109,7 +112,7 @@ const boutSur = (d, c) => { if (!d || !c) return false; const n = d.trim().split
         && e2.liens[0] === 0 && Object.keys(e2.liens).length === 1 && e2.choisi === null && !f2 && coul2.includes(couleurs[0]),
         JSON.stringify({ r2: r2.bout, e2, f2, coul2 }));
       /* 3 */
-      const pointQui1 = await centre(p, QUI(1) + ' .jx-point');
+      const pointQui1 = await accroche(p, QUI(1) + ' .jx-point', 'd');
       const r3 = await tirer(p, cdp, await centre(p, OU(1)), await centre(p, QUI(1)));
       const e3 = await etat(p);
       dit(tel + ' — 3. dans l\'autre sens, d\'un lieu vers un personnage : le fil prend sa couleur, et le lien est fait',

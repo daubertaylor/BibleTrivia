@@ -11,7 +11,10 @@
         fois, une seule montée ;
      2. sa montée tient sa première image avant de partir (fill « backwards »),
         sans la garder à la fin (pas « both » : la feuille du dessous doit
-        pouvoir reculer) ;
+        pouvoir reculer) — (v385) ou bien « both », si la montée n'anime QUE
+        « translate » : le recul et le doigt restent sur « transform », et
+        garder la fin (translate 0 0, la place même du menu) ne fige plus
+        rien (voir LE MENU NE SE ROUVRE PLUS dans index.html) ;
      3. une page (Réglages) et une fenêtre font de même ;
      4. demander de nouveau le menu du même message ne le refait pas (même
         élément, aucune nouvelle montée) ;
@@ -59,8 +62,11 @@ const attends = (ms) => new Promise(r => setTimeout(r, ms));
     const vs = document.querySelectorAll('#grpActionsVeil'), v = vs[vs.length - 1];
     const f = v && v.querySelector('.settings-sheet');
     const cs = f && getComputedStyle(f);
+    /* (v385) ce que la montée anime : ses images clés */
+    const an = f && f.getAnimations().find(a => a.animationName === 'sheetIn');
+    const props = an ? [...new Set(an.effect.getKeyframes().flatMap(k => Object.keys(k).filter(x => !['offset', 'computedOffset', 'easing', 'composite'].includes(x))))] : null;
     return { n: vs.length, ouvert: !!v && !v.classList.contains('closing'), montees: window.__montees,
-      nom: cs ? cs.animationName : '', remplit: cs ? cs.animationFillMode : '', recap: !!document.querySelector('#grpRecapVeil:not(.closing)') };
+      nom: cs ? cs.animationName : '', remplit: cs ? cs.animationFillMode : '', props, recap: !!document.querySelector('#grpRecapVeil:not(.closing)') };
   });
   const fermer = async () => { await p.evaluate(() => { try { fermerFeuilleGroupe('grpActionsVeil'); fermerFeuilleGroupe('grpRecapVeil'); } catch (e) {} }); await attends(700); };
 
@@ -74,7 +80,8 @@ const attends = (ms) => new Promise(r => setTimeout(r, ms));
   await attends(900);
   const e2 = await etat();
   dit('appui long sur la carte d\'une partie terminée : le menu s\'ouvre une fois, une seule montée', e2.ouvert && e2.n === 1 && e2.montees === 1 && !e2.recap, JSON.stringify(e2));
-  dit('sa montée tient sa première image avant de partir (backwards), sans la garder à la fin', e1.nom === 'sheetIn' && e1.remplit === 'backwards', JSON.stringify(e1));
+  dit('sa montée tient sa première image avant de partir (backwards), sans la garder à la fin — ou la garde (both) en n\'animant que translate (v385)',
+    e1.nom === 'sheetIn' && (e1.remplit === 'backwards' || (e1.remplit === 'both' && !!e1.props && e1.props.join() === 'translate')), JSON.stringify(e1));
   /* 4 */
   const avant = await p.evaluate(() => { const v = document.getElementById('grpActionsVeil'); v.__marque = 1; return window.__montees; });
   await p.evaluate(() => actionsMessage('7'));

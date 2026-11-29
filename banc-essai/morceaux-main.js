@@ -7,9 +7,10 @@
         ligne complète NE SE VALIDE PAS toute seule ; « Valider » reste
         éteint tant qu'il manque un morceau, s'allume quand tout est posé ;
      2. PRENDRE un morceau de la réserve et le lâcher ENTRE deux morceaux de
-        la ligne l'y insère ; pendant le geste, un trait dit où il se posera,
-        et on voit de haut en bas la copie, le trait, le doigt — rien ne
-        cache le trait ;
+        la ligne l'y insère ; pendant le geste, un trait dit où il se posera ;
+        (v385) le morceau reste SOUS LE DOIGT, au point où on l'a saisi, dès
+        le premier mouvement (« il ne suit pas du tout mon doigt, il est très
+        décalé ») — et, tenu sur la ligne, il laisse voir le trait ;
      3. un morceau DÉJÀ POSÉ se déplace de la même façon (ici, en tête) ;
      4. lâché HORS DE LA LIGNE, un morceau posé rentre dans la réserve ;
      5. le geste ne fait ni défiler la page ni sélectionner de texte, ne
@@ -58,7 +59,7 @@ const LANCER = async (p) => {
 };
 const etat = (p) => p.evaluate(() => { const m = mancheCourante(); return { pose: m.pose.slice(), n: m.parts.length, revele: jeu.revele,
   valider: (document.getElementById('jxValider') || {}).disabled, copies: document.querySelectorAll('.jx-flotte').length,
-  curseur: !!document.querySelector('#jxLigne .jx-curseur'), choix: String(getSelection()), defile: document.getElementById('app').scrollTop }; });
+  curseur: !!document.querySelector('.jx-curseur'), choix: String(getSelection()), defile: document.getElementById('app').scrollTop }; });
 const centre = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getClientRects()[0] || e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, t: r.top, h: r.height, w: r.width }; }, sel);
 /* Un geste du doigt : posé, glissé en douze pas, puis (avant de lâcher) ce
    que la page montre, puis lâché. */
@@ -74,11 +75,16 @@ async function doigt(p, de, a, avantDeLacher) {
   return vu;
 }
 /* Où mettre le doigt pour viser l'écart juste avant le morceau k de la
-   ligne : l'endroit visé est 34 px au-dessus du bout du doigt. */
+   ligne. (v385) Le morceau, saisi en son milieu, est sous le doigt : on vise
+   donc avec le doigt lui-même (il était 34 px plus bas quand la copie
+   flottait au-dessus). */
 async function viserAvant(p, k) {
   const b = await centre(p, `#jxLigne .jx-pose[data-k="${k}"]`);
-  return { x: b.l + 1, y: b.t + b.h / 2 + 34 };
+  return { x: b.l + 1, y: b.t + b.h / 2 };
 }
+/* Le centre de la copie qu'on porte. */
+const centreCopie = (p) => p.evaluate(() => { const c = document.querySelector('.jx-flotte'); if (!c) return null; const r = c.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, op: +getComputedStyle(c).opacity }; });
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -111,20 +117,22 @@ async function viserAvant(p, k) {
     const tc = (type, x, y) => p._cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] });
     await tc('touchStart', de2.x, de2.y); await p.waitForTimeout(40);
     for (let i = 1; i <= 4; i++) { await tc('touchMove', de2.x, de2.y - 6 * i); await p.waitForTimeout(16); }
+    const prise = await centreCopie(p);
     vise = await viserAvant(p, 2);
     for (let i = 1; i <= 12; i++) { await tc('touchMove', de2.x + (vise.x - de2.x) * i / 12, (de2.y - 24) + (vise.y - (de2.y - 24)) * i / 12); await p.waitForTimeout(16); }
     await p.waitForTimeout(60);
-    const pendant = await p.evaluate((vy) => { const c = document.querySelector('.jx-flotte'), t = document.querySelector('#jxLigne .jx-curseur');
-      const rc = c ? c.getBoundingClientRect() : null, rt = t && !t.hidden ? t.getBoundingClientRect() : null;
-      /* De haut en bas : la copie, le trait, le doigt — rien ne cache le trait. */
-      const ordre = !!(rc && rt && rc.bottom <= rt.top + 0.5 && rt.bottom <= vy);
-      return { copie: !!c, auDessus: ordre, trait: !!t && !t.hidden, idx: glisseMorceau && glisseMorceau.idx, dans: glisseMorceau && glisseMorceau.dans,
-        defile: document.getElementById('app').scrollTop, choix: String(getSelection()) }; }, vise.y);
+    const surLigne = await centreCopie(p);
+    const pendant = await p.evaluate(() => { const c = document.querySelector('.jx-flotte'), t = document.querySelector('.jx-curseur');
+      return { copie: !!c, trait: !!t && !t.hidden, idx: glisseMorceau && glisseMorceau.idx, dans: glisseMorceau && glisseMorceau.dans,
+        defile: document.getElementById('app').scrollTop, choix: String(getSelection()) }; });
+    /* Sous le doigt : le centre de la copie est là où est le doigt (saisie en son milieu), dès la prise et jusque sur la ligne. */
+    const sousLeDoigt = !!prise && !!surLigne && Math.hypot(prise.x - de2.x, prise.y - (de2.y - 24)) <= 2.5 && Math.hypot(surLigne.x - vise.x, surLigne.y - vise.y) <= 2.5;
+    pendant.sousLeDoigt = sousLeDoigt; pendant.voile = surLigne && surLigne.op;
     await tc('touchEnd'); await p.waitForTimeout(560);
     const e2 = await etat(p);
-    dit('2. pris dans la réserve et lâché entre deux morceaux, il s\'y insère ; un trait dit où il se posera, et l\'on voit de haut en bas la copie, le trait, le doigt',
-      e1b.pose.join() === '0,2' && e2.pose.join() === '0,1,2' && pendant.copie && pendant.auDessus && pendant.trait && pendant.dans === true && pendant.idx === 1,
-      JSON.stringify({ avant: e1b.pose, pendant, apres: e2.pose }));
+    dit('2. pris dans la réserve et lâché entre deux morceaux, il s\'y insère ; un trait dit où il se posera ; (v385) le morceau reste sous le doigt dès la prise, et sur la ligne il laisse voir le trait',
+      e1b.pose.join() === '0,2' && e2.pose.join() === '0,1,2' && pendant.copie && pendant.sousLeDoigt && pendant.voile < 1 && pendant.trait && pendant.dans === true && pendant.idx === 1,
+      JSON.stringify({ avant: e1b.pose, pendant, prise, surLigne, doigt: vise, apres: e2.pose }));
 
     /* 3. Le morceau 2, déjà posé, déplacé en tête */
     const de3 = await centre(p, '#jxLigne .jx-pose[data-k="2"]');
