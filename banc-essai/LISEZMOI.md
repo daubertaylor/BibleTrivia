@@ -78,6 +78,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node musique-fichier.js     # (v387) sur iPhone, la musique est un fichier : rendu, boucle, volume, arrière-plan, filet
     node icone-pc.js            # (v387) sur PC, l'icône de l'accueil prend la place qui reste (huit fenêtres de PC)
     node site-versets.js        # (v388) les versets bibliques par thème : mot pour mot, comptés, joués ; la date de chaque page
+    node site-quiz.js           # (v389) les quiz par thème : des questions du jeu entières, jouées ; les sept énoncés corrigés
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -912,3 +913,23 @@ parle de la paix.
 troisième onglet du site dans le jeu : Guide, Nouveautés, FAQ et À propos
 reculent d'un rang. `site-onglets.js`, `site-retour.js` et `site-questions.js`
 les touchaient par leur rang (`allerSite(4)` était la FAQ) : ils ont suivi.
+
+## v389 : ce que les bancs ont appris
+
+**Ranger une question, c'est la lire.** Les quiz par thème prennent les
+questions du jeu par ce qu'elles demandent. Relire chaque thème a fait
+apparaître sept énoncés faux, que la page d'un livre noyait parmi les autres :
+« Quel roi fit un veau d'or au désert ? » (Aaron), « Quel apôtre fut lapidé ? »
+(Étienne)… L'anglais et l'espagnol les disaient justes. `site-quiz.js` vérifie
+que les nouveaux énoncés sont dans le jeu et sur le site, et les anciens nulle
+part.
+
+**Un énoncé récrit laisse son ancien texte dans ENONCES_CORRIGES.** Le carnet
+d'erreurs garde la question telle qu'elle était le jour de l'erreur : sans la
+table, l'ancien énoncé, fautif, revenait dans « À revoir », en français même
+pour qui joue en anglais ou en espagnol (la traduction se trouve par
+l'énoncé). Les quinze énoncés récrits en v370 n'y étaient pas ; ils y sont,
+avec les sept de la v389, et `site-quiz.js` vérifie que chaque ancien énoncé
+de la table mène à la question d'aujourd'hui, à sa place dans les deux banques
+traduites. La progression, elle, ne bouge pas : elle se compte par livre,
+jamais par énoncé.

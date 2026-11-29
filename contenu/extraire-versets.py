@@ -29,6 +29,7 @@ sys.dont_write_bytecode = True       # rien à ranger dans contenu/ (__pycache__
 sys.path.insert(0, ICI)
 import questions_bible as QB
 import versets_themes as VT
+import quiz_themes as QT
 
 # ------------------------------------------------------------ le texte
 V, ORDRE = {}, []
@@ -190,6 +191,19 @@ for q in QB.QUESTIONS:
         assert len(manque) <= 1, ("élément de liste loin de son verset", q["slug"], lab, r, manque)
 
 # (v388) Les thèmes : leurs citations, leurs mots absents, leurs comptes.
+def compter(mot, motif):
+    """Les versets où revient un mot (un nom propre : sa majuscule compte), combien de livres,
+    et le livre où on le lit le plus souvent — ou les deux, à égalité (« foi » : Romains et Hébreux)."""
+    rx = re.compile(motif, 0 if mot[:1].isupper() else re.I)
+    par_l = {}
+    for k in ORDRE:
+        if rx.search(propre(V[k])): par_l[k[0]] = par_l.get(k[0], 0) + 1
+    n = sum(par_l.values())
+    assert n >= 10, ("trop peu de versets pour le dire", mot, n)
+    m = max(par_l.values())
+    haut = [b for b in CODES if par_l.get(b) == m]
+    assert len(haut) <= 2, ("trop de livres à égalité", mot, haut)
+    return rx, dict(compte=n, livres=len(par_l), haut=haut, haut_n=m)
 THEMES = {}
 for t in VT.THEMES:
     absents = t.get("absents", [])
@@ -201,23 +215,23 @@ for t in VT.THEMES:
             assert norm(cit) in TOUT, ("citation introuvable dans la Louis Segond 1910", t["slug"], cit)
     d = {"passages": len(t["refs"])}
     if t.get("compte"):
-        mot, motif = t["compte"][:2]
-        rx = re.compile(motif, 0 if mot[:1].isupper() else re.I)
-        par_l = {}
-        for k in ORDRE:
-            if rx.search(propre(V[k])): par_l[k[0]] = par_l.get(k[0], 0) + 1
-        n = sum(par_l.values())
-        assert n >= 10, ("trop peu de versets pour le dire", t["slug"], mot, n)
-        # Le livre où on le lit le plus souvent — ou les deux, à égalité (« foi » : Romains et Hébreux).
-        m = max(par_l.values())
-        haut = [b for b in CODES if par_l.get(b) == m]
-        assert len(haut) <= 2, ("trop de livres à égalité", t["slug"], haut)
-        d.update(compte=n, livres=len(par_l), haut=haut, haut_n=m)
+        rx, c = compter(*t["compte"][:2])
+        d.update(c)
+        n = c["compte"]
         if t.get("dont"):
             rd = re.compile(t["dont"][1], re.I)
             d["dont"] = sum(1 for k in ORDRE if rx.search(propre(V[k])) and rd.search(propre(V[k])))
             assert 0 < d["dont"] < n, (t["slug"], d["dont"])
     THEMES[t["slug"]] = d
+
+# (v389) Les noms des quiz par thème, comptés de la même façon.
+QUIZ = {}
+QSLUGS = [t["slug"] for t in QT.THEMES]
+assert len(QSLUGS) == len(set(QSLUGS)), "deux quiz à la même adresse"
+assert sorted(x for g, l in QT.GROUPES for x in l) == sorted(QSLUGS), "un quiz hors du sommaire, ou deux fois"
+for t in QT.THEMES:
+    assert all(v in SLUGS for v in t["versets"]), (t["slug"], t["versets"])
+    if t.get("compte"): QUIZ[t["slug"]] = compter(*t["compte"][:2])[1]
 
 sortie = {
     "source": "Louis Segond 1910, texte publié par eBible.org (fraLSG_vpl.txt)",
@@ -225,6 +239,7 @@ sortie = {
     "stats": S,
     "livres": {b: par_livre[b] for b in CODES},
     "themes": THEMES,
+    "quiz": QUIZ,
 }
 io.open(os.path.join(ICI, "questions-versets.json"), "w", encoding="utf-8", newline="\n").write(
     json.dumps(sortie, ensure_ascii=False, indent=1, sort_keys=False) + "\n")

@@ -10,6 +10,8 @@ donne à lire ce que le jeu contient vraiment, avec la même matière que le jeu
 |---|---|---|
 | `/quiz-biblique/` | le sommaire : 66 livres, la culture biblique générale | `genere.py` |
 | `/quiz-biblique/<livre>/` | toutes les questions du livre, jouables, avec réponse, explication et référence | la banque du jeu (`BANK`, livre attribué par `bookOf`) |
+| `/quiz/` | (v389) les quiz bibliques par thème : personnages, fêtes, grands thèmes, niveaux | `quiz_themes.py` |
+| `/quiz/<thème>/` | les questions du jeu sur un sujet (« quiz biblique sur Moïse », « de Noël », « pour enfants »), jouables, avec réponse, explication et référence | la banque du jeu, choisie par `quiz_themes.py` |
 | `/questions/` | (v386) les questions sur la Bible, rangées par thème | `questions_bible.py` |
 | `/questions/<question>/` | une question qu'on se pose (« À quel âge est mort Noé ? ») : la réponse d'abord, les versets cités en entier, ce qu'il faut savoir, trois questions du jeu | `questions_bible.py`, les versets de `questions-versets.json` |
 | `/versets-bibliques/` | (v388) les versets bibliques par thème, en cinq groupes | `versets_themes.py` |
@@ -74,6 +76,13 @@ une seule fois, avec sa bonne réponse et son explication : si la banque
 change sans que le site soit régénéré, il le dit. `banc-essai/site-questions.js`
 vérifie les questions sur la Bible : la réponse d'abord, les versets mot pour
 mot, les données structurées, les liens, l'onglet dans le jeu.
+`banc-essai/site-quiz.js` (v389) vérifie les quiz par thème : des questions
+du jeu entières, jamais deux fois sur une page, qui se jouent, et ce qui y mène.
+Une question est rangée sous un thème par son ÉNONCÉ ou sa RÉPONSE
+(`quiz_themes.py`, motifs), jamais par une de ses mauvaises propositions ;
+`sans` écarte celles qui portent un motif sans être du thème. Après un ajout de
+questions, relire les thèmes : un programme sait qu'une question contient
+« Pierre », pas qu'elle parle de l'apôtre (« 1 Pierre » est une épître).
 `banc-essai/site-versets.js` (v388) vérifie les versets par thème : les
 passages mot pour mot, les comptes, les trois questions, les liens, les dates
 de chaque page, l'onglet dans le jeu.

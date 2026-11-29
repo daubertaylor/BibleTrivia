@@ -21,7 +21,8 @@ Usage :
   python3 contenu/genere.py <racine du dépôt> /chemin/banque.json [AAAA-MM-JJ]
 
 On écrit : quiz-biblique/ (le sommaire et 66 pages), questions/ (les questions
-sur la Bible, v386), versets-bibliques/ (les versets par thème, v388), guide/,
+sur la Bible, v386), versets-bibliques/ (les versets par thème, v388), quiz/ (les
+quiz par thème, v389), guide/,
 a-propos/, faq/, nouveautes/, site/site.css,
 site/quiz.js, sitemap.xml et robots.txt. Les
 pages écrites à la main sont dans contenu/pages/ : on les modifie là, puis
@@ -113,6 +114,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, ICI)
 import questions_bible as QB
 import versets_themes as VT
+import quiz_themes as QT
 QV = json.loads(lire(os.path.join(ICI, "questions-versets.json")))
 LIVRE_DE_CODE = {l["code"]: l for l in LIVRES}
 LIVRE_DE_NOM = {l["nom"]: l for l in LIVRES}
@@ -222,7 +224,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
     vedette_nt = [l for l in nt if l["nom"] in ("Matthieu", "Luc", "Jean", "Actes", "Romains", "Apocalypse")]
     pied = ('<footer class="pied"><div class="pied-in">'
             '<div><b>Yada</b><p>%s</p><a class="jouer" href="%s">Jouer à Yada</a></div>' % (e("Le quiz biblique gratuit : %s questions sur les 66 livres de la Bible, à jouer seul, en famille ou entre amis." % nombre(TOTAL)), r)
-            + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%squestions/">Questions sur la Bible</a></li><li><a href="%sversets-bibliques/">Versets bibliques par thème</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li></ul></div>' % (r, r, r, r, r, r, r)
+            + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%squestions/">Questions sur la Bible</a></li><li><a href="%squiz/">Quiz bibliques par thème</a></li><li><a href="%sversets-bibliques/">Versets bibliques par thème</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li></ul></div>' % (r, r, r, r, r, r, r, r)
             + "<div><b>Ancien Testament</b><ul>%s</ul></div>" % liste(vedette_at)
             + "<div><b>Nouveau Testament</b><ul>%s</ul></div>" % liste(vedette_nt)
             + '<div><b>Contact</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li>%s</ul></div>' % (r, e("Nous écrire"), r, e("Confidentialité"), r, e("Mentions légales"), CHOIX_PUB if pub else "")
@@ -426,6 +428,40 @@ def lien_q(x, r):
     """Le lien d'une question, avec sa réponse en une ligne ; r mène au dossier questions/."""
     return '<li><a href="%s%s/"><b>%s</b><span>%s</span></a></li>' % (r, x["slug"], e(x["q"]), e(remplir(x, x["court"])))
 
+# ---------------------------------------------------------------- (v389) LES QUIZ PAR THÈME : la sélection
+# Une question est d'un thème si son ÉNONCÉ ou sa RÉPONSE en porte un des motifs
+# (quiz_themes.py) — jamais une de ses mauvaises propositions — sans porter ce qui
+# l'écarte (sans), et, s'il y a lieu, si elle est du bon livre, du bon niveau, du bon
+# testament. Les pages par niveau en prennent un nombre fixe, réparties entre les livres :
+# un tour de chaque livre à la fois, dans un ordre fixe mais mêlé.
+QZ = {t["slug"]: t for t in QT.THEMES}
+TESTAMENT_DE = {l["nom"]: SECTIONS[l["section"]]["testament"] for l in LIVRES}
+def du_quiz(t, q):
+    txt = q["q"] + " → " + q["correct"]
+    if t["motifs"] and not any(re.search(m, txt) for m in t["motifs"]): return False
+    if any(re.search(x, txt) for x in t["sans"]): return False
+    if t.get("livres") and q["book"] not in t["livres"]: return False
+    if t.get("niveau") and q["tier"] != t["niveau"]: return False
+    if t.get("testament") and TESTAMENT_DE.get(q["book"]) != t["testament"]: return False
+    return True
+def questions_quiz(t):
+    l = [q for q in QUESTIONS if du_quiz(t, q)]
+    if t.get("max") and len(l) > t["max"]:
+        par = {}
+        for q in sorted(l, key=lambda q: hashlib.sha1((t["slug"] + q["q"]).encode("utf-8")).hexdigest()):
+            par.setdefault(q["book"] or "", []).append(q)
+        livres = sorted(par, key=lambda b: ORDRE.index(b) if b in ORDRE else len(ORDRE))
+        pris = []
+        while len(pris) < t["max"]:
+            for b in livres:
+                if par[b] and len(pris) < t["max"]: pris.append(par[b].pop(0))
+        l = pris
+    assert len(l) >= 12, (t["slug"], "trop peu de questions", len(l))
+    return l
+QQ = {t["slug"]: questions_quiz(t) for t in QT.THEMES}
+def lien_quiz(t, r, n=None):
+    return '<li><a href="%s%s/"><b>%s</b><span>%s</span></a></li>' % (r, t["slug"], e(t["nom"]), e("%s questions" % nombre(n if n is not None else len(QQ[t["slug"]]))))
+
 # ---------------------------------------------------------------- les 66 livres
 def ordinal(n):
     return "1er" if n == 1 else "%de" % n
@@ -475,9 +511,14 @@ for idx, l in enumerate(LIVRES):
     versets_livre = ('<h2 class="voisins-titre">%s</h2>\n<ul class="livres">%s</ul>\n'
                      % (e("Versets de ce livre, par thème"),
                         "".join('<li><a href="../../versets-bibliques/%s/"><b>%s</b><span>%s</span></a></li>' % (t["slug"], e(VT.NOMS[t["slug"]]), e("%d passage%s de ce livre" % (n, "s" if n > 1 else ""))) for n, i, t in vth))) if vth else ""
+    # (v389) LES QUIZ PAR THÈME OÙ CE LIVRE COMPTE (trois de ses questions au moins).
+    qth = sorted(((sum(1 for q in QQ[t["slug"]] if q["book"] == l["nom"]), i, t) for i, t in enumerate(QT.THEMES) if not t.get("max")), key=lambda x: (-x[0], x[1]))
+    qth = [x for x in qth if x[0] >= 3][:6]
+    quiz_livre = ('<h2 class="voisins-titre">%s</h2>\n<ul class="livres">%s</ul>\n'
+                  % (e("Quiz par thème"), "".join(lien_quiz(t, "../../quiz/") for n, i, t in qth))) if qth else ""
     corps = (nav + COMMENT + corps_q + SCORE + lsg + parcours
              + appel("Joue à ce quiz dans Yada", "Avec un chrono, des points, ta série et tes erreurs à revoir. Gratuit, sans compte.", "Jouer à Yada", "../../")
-             + questions_livre + versets_livre + voisins + suite)
+             + questions_livre + quiz_livre + versets_livre + voisins + suite)
     # (v381) LE QUIZ EN DONNÉES STRUCTURÉES (schema.org/Quiz) : chaque question,
     # ses propositions, la bonne réponse et son explication, ce que la page
     # montre déjà — dit aussi aux moteurs dans leur langue.
@@ -521,6 +562,9 @@ methode = ('<div class="carte" id="methode"><h2>Comment ces questions sont écri
 nav_g, corps_g = bloc_questions(SANS_LIVRE, "general-")
 generales = ('<h2 id="culture-generale">%s</h2>\n<p>%s</p>\n' % (e("Culture biblique générale"), e("Quelques questions qui ne tiennent pas dans un seul livre : les langues de la Bible, le nombre de ses livres, les évangiles, les apôtres."))
              + corps_g)
+corps.append('<h2 id="themes">%s</h2>\n<p>%s</p>\n<ul class="livres">%s</ul>\n<p class="vers-quiz"><a href="../quiz/">%s</a></p>\n'
+             % (e("Les quiz par thème"), e("Les mêmes questions, rangées autrement : par personnage, par fête, par grand thème ou par niveau."),
+                "".join(lien_quiz(QZ[x], "../quiz/") for g, l in QT.GROUPES for x in l[:3]), e("Tous les quiz bibliques par thème →")))
 page("quiz-biblique/", "Quiz biblique : %s questions, livre par livre | Yada" % nombre(TOTAL),
      "%s questions de quiz biblique sur les 66 livres, de la Genèse à l'Apocalypse, avec la réponse, l'explication et la référence de chacune." % nombre(TOTAL),
      "".join(corps) + methode + generales + SCORE
@@ -695,6 +739,8 @@ for t in VT.THEMES:
               + "".join(question_html(q, k + 1) for k, q in enumerate(trois)) + SCORE)
     corps += appel("Joue à Yada, le quiz biblique", "%s questions sur les 66 livres, un Parcours, des parties entre amis. Gratuit, sans compte." % nombre(TOTAL), "Jouer à Yada", "../../")
     corps += '<h2>%s</h2>\n<ul class="q-liste">%s</ul>\n' % (e("D'autres versets bibliques"), "".join(lien_theme(VTH[v], "../") for v in t["voisins"]))
+    for qt in [x for x in QT.THEMES if t["slug"] in x["versets"] and not x.get("max")][:2]:
+        corps += '<p class="vers-quiz"><a href="../../quiz/%s/">%s</a></p>\n' % (qt["slug"], e("Joue au %s →" % (qt["titre"][0].lower() + qt["titre"][1:])))
     corps += '<p class="vers-quiz"><a href="../">%s</a></p>\n' % e("Tous les versets bibliques par thème →")
     corps += '<p class="vers-quiz"><a href="../../questions/">%s</a></p>\n' % e("Les questions sur la Bible, et leurs réponses →")
     titre = titre_court(["%s (Louis Segond 1910) | Yada" % t["titre"], "%s | Yada" % t["titre"], t["titre"]])
@@ -733,6 +779,69 @@ page("versets-bibliques/", "Versets bibliques par thème (Louis Segond 1910) | Y
               '<ul class="chiffres"><li>%d <span>thèmes</span></li><li>%s <span>passages</span></li><li>%s <span>versets cités</span></li></ul>' % (len(VT.THEMES), nombre(nb_passages), nombre(nb_vth))
               + '<div class="actions"><a class="jouer grand" href="../">Jouer à Yada</a><a class="bouton-clair" href="#methode">Comment c\'est fait</a></div>'),
      miettes=[("", "Yada"), ("versets-bibliques/", "Versets bibliques")])
+
+# ---------------------------------------------------------------- (v389) LES QUIZ BIBLIQUES PAR THÈME
+# « Quiz biblique sur Moïse », « quiz biblique de Noël », « quiz biblique pour enfants »,
+# « quiz biblique facile » : ce qu'on tape pour trouver un quiz sur un sujet. Une page par
+# thème (quiz_themes.py), faite des questions DU JEU, les mêmes que sur les pages des
+# livres, jouables dans la page, de la plus facile à la plus difficile ; le nom compté dans
+# la Louis Segond 1910 quand c'est un nom ; les versets du thème, les autres quiz du groupe.
+QQC = QV.get("quiz", {})
+GROUPE_DE = {x: g for g, l in QT.GROUPES for x in l}
+for t in QT.THEMES:
+    chemin = "quiz/%s/" % t["slug"]
+    qs = QQ[t["slug"]]
+    n = len(qs)
+    niv = {k: sum(1 for q in qs if q["tier"] == k) for k, lab, pts in NIVEAUX}
+    nav, corps_q = bloc_questions(qs)
+    corps = "".join("<p>%s</p>\n" % e(x) for x in t["intro"])
+    corps += "<p>%s</p>\n" % e(("Les %s questions de ce quiz sont celles du jeu Yada : chacune a sa réponse, son explication et sa référence, et se joue dans la page." % nombre(n))
+                                 if not t.get("max") else
+                                 ("Ces %s questions sont prises parmi celles du jeu Yada : chacune a sa réponse, son explication et sa référence, et se joue dans la page. Le jeu en a bien d'autres." % nombre(n)))
+    corps += nav + COMMENT + corps_q + SCORE
+    if t.get("compte") and t["slug"] in QQC:
+        d = QQC[t["slug"]]
+        corps += '<h2>%s</h2>\n<p>%s</p>\n' % (e("« %s » dans la Bible" % t["compte"][0]), e(phrase_compte(t, d)))
+    corps += appel("Joue à ce quiz dans Yada", "Avec un chrono, des points, ta série et tes erreurs à revoir. Gratuit, sans compte.", "Jouer à Yada", "../../")
+    corps += '<h2>%s</h2>\n<ul class="q-liste">%s</ul>\n' % (e("Des versets sur le même sujet"), "".join(lien_theme(VTH[v], "../../versets-bibliques/") for v in t["versets"]))
+    autres = [x for x in dict(QT.GROUPES)[GROUPE_DE[t["slug"]]] if x != t["slug"]][:6]
+    corps += '<h2 class="voisins-titre">%s</h2>\n<ul class="livres">%s</ul>\n' % (e("D'autres quiz"), "".join(lien_quiz(QZ[x], "../") for x in autres))
+    corps += '<p class="vers-quiz"><a href="../">%s</a></p>\n' % e("Tous les quiz bibliques par thème →")
+    corps += '<p class="vers-quiz"><a href="../../quiz-biblique/">%s</a></p>\n' % e("Le quiz biblique, livre par livre →")
+    titre = titre_court(["%s : %s questions et réponses | Yada" % (t["titre"], nombre(n)), "%s : %s questions | Yada" % (t["titre"], nombre(n)), "%s | Yada" % t["titre"], t["titre"]])
+    desc = desc_courte("%s questions de quiz biblique %s, avec la réponse, l'explication et la référence de chacune. %s" % (nombre(n), t["sur"], t["intro"][0]))
+    chiffres = ('<ul class="chiffres"><li>%s <span>questions</span></li>' % nombre(n)
+                + "".join('<li>%d <span>%s</span></li>' % (niv[k], e(lab.lower())) for k, lab, pts in NIVEAUX if niv[k]) + "</ul>")
+    ld_quiz = {"@context": "https://schema.org", "@type": "Quiz", "name": t["titre"], "url": SITE + chemin,
+               "inLanguage": "fr", "isAccessibleForFree": True, "educationalUse": "Quiz biblique",
+               "about": {"@type": "Thing", "name": t["nom"]},
+               "isPartOf": {"@type": "WebSite", "name": "Yada", "url": SITE},
+               "hasPart": [{"@type": "Question", "eduQuestionType": "Multiple choice", "position": i + 1, "text": q["q"],
+                            "suggestedAnswer": [{"@type": "Answer", "text": o} for o in q["options"] if o != q["correct"]],
+                            "acceptedAnswer": {"@type": "Answer", "text": q["correct"], "answerExplanation": {"@type": "Comment", "text": q["fact"]}}}
+                           for i, q in enumerate(qs)]}
+    page(chemin, titre, desc, corps, rubrique="quiz-biblique/", script_quiz=True, priorite="0.7", jsonld=[ld_quiz],
+         bandeau=("Quiz biblique · " + GROUPE_DE[t["slug"]], t["titre"], "%s questions %s, de la plus facile à la plus difficile, chacune avec sa réponse expliquée." % (nombre(n), t["sur"]), chiffres),
+         miettes=[("", "Yada"), ("quiz/", "Quiz par thème"), (chemin, t["nom"])])
+
+corps = '<ul class="niveaux" aria-label="Groupes">%s</ul>\n' % "".join(
+    '<li><a href="#%s">%s · %d</a></li>' % (re.sub(r"[^a-z]+", "-", g.lower().translate(str.maketrans("àâéèêîôû'", "aaeeeiou-"))).strip("-"), e(g), len(l)) for g, l in QT.GROUPES)
+for g, l in QT.GROUPES:
+    gid = re.sub(r"[^a-z]+", "-", g.lower().translate(str.maketrans("àâéèêîôû'", "aaeeeiou-"))).strip("-")
+    corps += '<h2 id="%s">%s <span class="note">(%d)</span></h2>\n<ul class="livres">%s</ul>\n' % (gid, e(g), len(l), "".join(lien_quiz(QZ[x], "") for x in l))
+corps += ('<div class="carte" id="methode"><h2>%s</h2>' % e("Comment ces quiz sont faits")
+          + "<p>%s</p>" % e("Ce sont les questions du jeu Yada, les mêmes que sur les pages des livres : chacune a quatre propositions, une seule juste, son niveau, son explication et sa référence. Une question est rangée sous un thème par ce qu'elle demande ou par sa réponse, jamais par une de ses mauvaises propositions ; chaque thème a été relu, question par question.")
+          + "<p>%s</p>" % e("Les quiz par niveau, par testament et pour les enfants en prennent un nombre fixe, réparties entre les livres de la Bible.")
+          + '<p>%s <a href="../contact/">%s</a></p></div>\n' % (e("Un thème manque, ou une question te semble mal rangée ?"), e("Écris-nous.")))
+corps += appel("Toutes les questions, dans le jeu", "%s questions dans Yada, le quiz biblique : un Parcours, des jeux, des parties entre amis. Gratuit, sans compte." % nombre(TOTAL), "Jouer à Yada", "../")
+page("quiz/", "Quiz bibliques par thème, avec réponses | Yada",
+     desc_courte("Quiz biblique sur Jésus, Moïse, David, Noël, Pâques, les miracles, les paraboles, pour enfants, facile ou difficile : %d quiz, avec réponses et explications." % len(QT.THEMES)),
+     corps, rubrique="quiz-biblique/", priorite="0.8",
+     bandeau=("Le quiz biblique", "Quiz bibliques par thème",
+              "Un personnage, une fête, un grand thème de la Bible, un niveau : choisis ton quiz. Chaque réponse est expliquée, avec sa référence.",
+              '<ul class="chiffres"><li>%d <span>quiz</span></li><li>%s <span>questions</span></li></ul>' % (len(QT.THEMES), nombre(TOTAL))
+              + '<div class="actions"><a class="jouer grand" href="../">Jouer à Yada</a><a class="bouton-clair" href="../quiz-biblique/">Quiz par livre</a></div>'),
+     miettes=[("", "Yada"), ("quiz/", "Quiz par thème")])
 
 # ---------------------------------------------------------------- les pages écrites à la main
 def entete(fragment):
@@ -793,6 +902,10 @@ L += ["", "## Versets bibliques par thème", "",
       "- [Versets bibliques par thème](%sversets-bibliques/) : %d thèmes, chaque passage cité en entier (Louis Segond 1910)." % (SITE, len(VT.THEMES))]
 for t in VT.THEMES:
     L.append("- [%s](%sversets-bibliques/%s/) : %d passages, dont %s." % (t["titre"], SITE, t["slug"], len(t["refs"]), ref_lisible(t["refs"][0])))
+L += ["", "## Quiz bibliques par thème", "",
+      "- [Quiz bibliques par thème](%squiz/) : %d quiz, par personnage, par fête, par grand thème ou par niveau." % (SITE, len(QT.THEMES))]
+for t in QT.THEMES:
+    L.append("- [%s](%squiz/%s/) : %d questions, avec la réponse et l'explication de chacune." % (t["titre"], SITE, t["slug"], len(QQ[t["slug"]])))
 L += ["", "## Le quiz biblique, livre par livre", "", "- [Les 66 quiz bibliques](%squiz-biblique/) : %s questions, avec la réponse, l'explication et la référence de chacune." % (SITE, nombre(TOTAL).replace(NB, " "))]
 for l in LIVRES:
     L.append("- [Quiz %s](%squiz-biblique/%s/) : %d questions." % (l["sur"], SITE, l["slug"], len(PAR_LIVRE[l["nom"]])))

@@ -12,7 +12,8 @@
         d'autre (si la banque change sans que le site soit régénéré, ce banc
         le dit) ; 66 pages de livres, chacune avec ses questions ; (v386) les
         pages des questions sur la Bible en reprennent trois chacune — (v388)
-        et celles des versets par thème aussi : elles ne comptent pas dans
+        et celles des versets par thème aussi ; (v389) les quiz par thème en
+        reprennent bien davantage : elles ne comptent pas dans
         « une seule fois », mais ce sont bien des questions du jeu, entières
         et justes ;
      3. chaque page : servie, titrée, décrite, une adresse de référence en
@@ -107,7 +108,7 @@ function existe(rel){
       pages[a] = await lirePage(a);
       for (const q of pages[a].qs) {
         const k = net(q.q);
-        if (a.startsWith('questions/') || a.startsWith('versets-bibliques/')) { reprises.push(k); if (q.n !== 4 || net(q.bonne) !== net(q.rep)) maladroites.push(k); continue; }
+        if (a.startsWith('questions/') || a.startsWith('versets-bibliques/') || a.startsWith('quiz/')) { reprises.push(k); if (q.n !== 4 || net(q.bonne) !== net(q.rep)) maladroites.push(k); continue; }
         vues.set(k, (vues.get(k) || 0) + 1);
         if (q.n !== 4 || net(q.bonne) !== net(q.rep)) maladroites.push(k);
       }
@@ -142,7 +143,7 @@ function existe(rel){
       }
     }
     const robots = fs.readFileSync(path.join(RACINE, 'robots.txt'), 'utf8');
-    const attendues = ['', 'quiz-biblique/', 'questions/', 'versets-bibliques/', 'guide/', 'a-propos/', 'faq/', 'nouveautes/', 'confidentialite'];
+    const attendues = ['', 'quiz-biblique/', 'quiz/', 'questions/', 'versets-bibliques/', 'guide/', 'a-propos/', 'faq/', 'nouveautes/', 'confidentialite'];
     dit('3. chaque page : servie, titrée, décrite, son adresse de référence en yadaquiz.app, un seul h1, en français, à la française ; aucun lien mort ; le plan les liste toutes, robots.txt l\'annonce',
       malTenues.length === 0 && morts.size === 0 && attendues.every(x => adresses.includes(x)) && adresses.length >= 72
       && /^Sitemap: https:\/\/yadaquiz\.app\/sitemap\.xml$/m.test(robots) && !/^Disallow: \/\s*$/m.test(robots),
