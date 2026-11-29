@@ -19,6 +19,9 @@
      7. les pages légales s'ouvrent seules, sans rangée ;
      8. en anglais, les onglets se disent en anglais ;
      9. aucune erreur.
+   (v385) Une page ouverte par un lien garde la page d'où l'on vient, cachée
+   dessous, pour le retour (voir site-retour.js) : le banc lit la page
+   VISIBLE et attend qu'une seule page soit visible.
    Usage : node banc-essai/site-onglets.js [url du jeu] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
@@ -44,13 +47,13 @@ async function ouvrir(nav, lg) {
   await p.waitForTimeout(500);
   return { ctx, p, errs };
 }
-const pret = (p) => p.waitForFunction(() => { const v = document.getElementById('siteVeil'); return v && v.classList.contains('site-pret') && document.querySelectorAll('#siteVeil .site-couche').length === 1; }, null, { timeout: 8000 });
+const pret = (p) => p.waitForFunction(() => { const v = document.getElementById('siteVeil'); return v && v.classList.contains('site-pret') && document.querySelectorAll('#siteVeil .site-couche:not(.gardee)').length === 1; }, null, { timeout: 8000 });
 const lire = (p) => p.evaluate(() => {
   const v = document.getElementById('siteVeil');
   const nav = v.querySelector('.site-onglets');
   const act = nav && nav.querySelector('.so-onglet.actif');
   const pa = nav && nav.querySelector('.so-pastille');
-  const f = v.querySelector('.site-couche .site-cadre');
+  const f = [...v.querySelectorAll('.site-couche:not(.gardee) .site-cadre')].pop();
   let url = '', entete = null, onglets = false;
   try { url = f.contentWindow.location.href; const d = f.contentDocument; const en = d.querySelector('.entete'); entete = en ? getComputedStyle(en).display : 'absente'; onglets = d.documentElement.classList.contains('onglets-jeu'); } catch (e) { url = 'illisible'; }
   const ra = act && act.getBoundingClientRect(), rp = pa && pa.getBoundingClientRect();
@@ -116,12 +119,12 @@ const monotone = (xs, sens) => xs.every((x, i) => i === 0 || (sens > 0 ? x >= xs
 
     /* 4. un lien du site : Quiz par livre, puis un livre ; une ancre */
     await p.evaluate(() => allerSite(0)); await pret(p); await p.waitForTimeout(700);
-    const f4 = await filmer(p, "document.querySelector('#siteVeil .site-cadre').contentDocument.querySelector('a[href=\"genese/\"]').click()");
+    const f4 = await filmer(p, "[...document.querySelectorAll('#siteVeil .site-couche:not(.gardee) .site-cadre')].pop().contentDocument.querySelector('a[href=\"genese/\"]').click()");
     await pret(p); await p.waitForTimeout(300);
     const r4 = await lire(p);
     const neu4 = f4.filter(i => i.cs.length === 2).map(i => i.cs[1]);
     const ancre = await p.evaluate(async () => {
-      const f = document.querySelector('#siteVeil .site-cadre'), d = f.contentDocument;
+      const f = [...document.querySelectorAll('#siteVeil .site-couche:not(.gardee) .site-cadre')].pop(), d = f.contentDocument;
       const a = d.querySelector('a[href="#moyen"]'); const avant = f.contentWindow.scrollY; a.click();
       await new Promise(r => setTimeout(r, 900));
       return { avant, apres: Math.round(f.contentWindow.scrollY), hash: f.contentWindow.location.hash };
@@ -132,19 +135,19 @@ const monotone = (xs, sens) => xs.every((x, i) => i === 0 || (sens > 0 ? x >= xs
 
     /* 5. l'onglet où l'on est */
     const r5 = await p.evaluate(async () => {
-      const f = document.querySelector('#siteVeil .site-cadre');
+      const f = [...document.querySelectorAll('#siteVeil .site-couche:not(.gardee) .site-cadre')].pop();
       allerSite(0);
       await new Promise(r => setTimeout(r, 120));
-      return { couches: document.querySelectorAll('#siteVeil .site-couche').length, meme: document.querySelector('#siteVeil .site-cadre') === f };
+      return { couches: document.querySelectorAll('#siteVeil .site-couche').length, meme: [...document.querySelectorAll('#siteVeil .site-couche:not(.gardee) .site-cadre')].pop() === f };
     });
     await p.evaluate(() => allerSite(0)); await pret(p);
     const r5b = await p.evaluate(async () => {
-      const f = document.querySelector('#siteVeil .site-cadre');
+      const f = [...document.querySelectorAll('#siteVeil .site-couche:not(.gardee) .site-cadre')].pop();
       f.contentWindow.scrollTo(0, 900);
       await new Promise(r => setTimeout(r, 100));
       allerSite(0);
       await new Promise(r => setTimeout(r, 900));
-      return { couches: document.querySelectorAll('#siteVeil .site-couche').length, meme: document.querySelector('#siteVeil .site-cadre') === f, haut: Math.round(f.contentWindow.scrollY) };
+      return { couches: document.querySelectorAll('#siteVeil .site-couche').length, meme: [...document.querySelectorAll('#siteVeil .site-couche:not(.gardee) .site-cadre')].pop() === f, haut: Math.round(f.contentWindow.scrollY) };
     });
     dit('5. toucher l\'onglet où l\'on est ne recharge rien (et remonte la page en haut)', r5b.couches === 1 && r5b.meme && r5b.haut < 40, JSON.stringify({ r5, r5b }));
 

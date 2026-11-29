@@ -51,8 +51,9 @@ async function jouerSeance(p, faux) {
   for (let i = 0; i < 20 && (await p.evaluate(() => state.screen)) === 'play'; i++) {
     await p.evaluate(([rater]) => { const q = state.questions[state.currentIndex];
       const btns = [...document.querySelectorAll('.options-grid .option-btn')];
-      const net = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[A-D]\s*/, '');
-      const bonne = btns.find(b => net(b.innerText) === net(T(q.correct)) || net(b.innerText) === net(q.correct));
+      const net = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
+      const texte = (b) => net((b.querySelector('.opt-text') || b).innerText);
+      const bonne = btns.find(b => texte(b) === net(T(q.correct)) || texte(b) === net(q.correct));
       const t = rater ? btns.find(b => b !== bonne) : bonne;
       (t || btns[0]).click(); }, [faux.includes(i)]);
     await p.waitForTimeout(350);

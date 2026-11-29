@@ -170,7 +170,17 @@ const GUET = () => {
           if (!a) { if (++essais < 30) return requestAnimationFrame(voir); return res({ erreur: 'pas de montée' }); }
           const gs = [...f.querySelectorAll('.gs')].map(el => [el, el.getAnimations().find(x => x.animationName === 'contreMonte')]).filter(x => x[1]);
           const N = 1 - (1 + K) * Math.exp(-K), R = (t) => (1 - (1 + K * t) * Math.exp(-K * t)) / N;
-          const ty = (el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42;
+          /* (v385) La montée d'un menu passe par « translate » (voir LE MENU NE SE
+             ROUVRE PLUS), dont la valeur calculée garde son pourcentage
+             (« calc(49.11% - 108.04px) ») : on la résout sur la hauteur de
+             l'élément, et on l'ajoute à son transform — au centième de pixel,
+             comme avant. */
+          const tyTranslate = (el) => { const v = getComputedStyle(el).translate; if (!v || v === 'none') return 0;
+            const y = (v.match(/^\S+\s+(.+)$/) || [])[1]; if (!y) return 0;
+            const h = el.getBoundingClientRect().height; let tot = 0;
+            String(y).replace(/^calc\((.*)\)$/, '$1').replace(/\s+-\s+/g, ' + -').split(/\s+\+\s+/).forEach(t => { t = t.trim(); const n = parseFloat(t); if (isNaN(n)) return; tot += /%$/.test(t) ? n / 100 * h : n; });
+            return tot; };
+          const ty = (el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42 + tyTranslate(el);
           const tout = [a].concat(gs.map(x => x[1])); tout.forEach(x => x.pause());
           const H = f.getBoundingClientRect().height;
           a.currentTime = 0; const h0 = ty(f);

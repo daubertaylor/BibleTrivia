@@ -332,7 +332,7 @@ const MEME_DANS_LES_DEUX = [
 /* (v380) L'adresse d'une page du site (« yadaquiz.app/confidentialite », la
    carte de la Confidentialité et des Mentions légales) : une adresse, la même
    dans toutes les langues. */
-const LIEUX_LIBRES = /avatar|grp-av|code-big|rank-pts|scorebar|q-counter|timer|logo|st-ico|ficon|ico\b|opt-text|q-text|rev-q|rev-a|rev-fact|ftext|fact-|hero-verse|jx-mot|jx-pose|jx-cref|jx-ref|pa-url/;
+const LIEUX_LIBRES = /avatar|grp-av|code-big|rank-pts|scorebar|q-counter|timer|logo|st-ico|ficon|ico\b|opt-text|q-text|rev-q|rev-a|rev-fact|ftext|fact-|hero-verse|jx-mot|jx-pose|jx-cref|jx-ref|pa-url|jx-point/;
 
 /* ===== UNE LANGUE PAS ENCORE OUVERTE SE RELIT QUAND MÊME =====
    Le jeu refuse une langue déclarée « dispo:false » : elle s'affiche grisée
@@ -1075,7 +1075,7 @@ const ouvrirLaLangue = async (p, lg) => {
        qui demandent confirmation. La file vient du serveur : on répond à sa
        place, pour que les cartes soient posées par le chemin du jeu. */
     ['Modération · rien',  async () => { __fermerTout(); __grpDecor(); const l = listeGroupe; listeGroupe = async () => [];
-      ouvrirModeration(); await new Promise(r => setTimeout(r, 60)); listeGroupe = l; }],
+      ouvrirModeration(); for(let t = 0; t < 50 && (state.screen !== 'moderation' || passage); t++) await new Promise(r => setTimeout(r, 60)); listeGroupe = l; }],
     ['Modération · signalements', async () => { __fermerTout(); __grpDecor(); const l = listeGroupe;
       /* (v346) Et une photo signalée : la carte dit « Photo inappropriée »
          (la raison telle que la Modération la lit). */
@@ -1083,7 +1083,7 @@ const ouvrirLaLangue = async (p, lg) => {
                                    message:7, texte:'Amen', cible:'u-2', cible_nom:'Sam', par_nom:'Kim', nb:2 },
                                  { id:2, raison:'photo', details:'', le:new Date().toISOString(), groupe:null, groupe_nom:null,
                                    message:null, texte:null, cible:'u-3', cible_nom:'Lee', par_nom:'Kim', nb:1 }];
-      ouvrirModeration(); await new Promise(r => setTimeout(r, 60)); listeGroupe = l; }],
+      ouvrirModeration(); for(let t = 0; t < 50 && (state.screen !== 'moderation' || passage); t++) await new Promise(r => setTimeout(r, 60)); listeGroupe = l; }],
     ['Modération · bannir', () => { traiterSignalement(1, 'bannir'); }],
     ['Modération · fermer', () => { __fermerTout(); traiterSignalement(1, 'fermer_groupe'); }],
     /* LA MODÉRATION REGARDE (v311) : la liste de tous les groupes, vide puis
