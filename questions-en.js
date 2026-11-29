@@ -20,7 +20,7 @@
    Les options sont dans le MÊME ORDRE que les françaises.
    ============================================================================ */
 self.BANQUE_EN = [
-["Which is the shortest verse in the Bible?", ["“Jesus wept”", "“Pray without ceasing”", "“God is love”", "“Rejoice”"], "Before the tomb of Lazarus (John 11:35).", 0],
+["Which is the shortest verse in the Bible?", ["“Jesus wept”", "“Pray without ceasing”", "“God is love”", "“Rejoice”"], "On the way to the tomb of Lazarus (John 11:35).", 0],
 ["Which man was taken up to heaven, letting his mantle fall?", ["Elijah", "Enoch", "Elisha", "Moses"], "Elisha picked it up and parted the Jordan (2 Kings 2).", 0],
 ["How many sons, ancestors of the tribes, did Jacob have in all?", ["Twelve", "Ten", "Thirteen", "Seven"], "By four different women (Genesis 35).", 0],
 ["What dream did Jacob have at Bethel?", ["A ladder up to heaven", "A statue", "Dry bones", "Four beasts"], "Angels were going up and down on it (Genesis 28).", 0],

@@ -16,7 +16,7 @@
    bibles/es-questions/, un fichier par lot de 45.
    ============================================================================ */
 self.BANQUE_ES = [
-["¿Cuál es el versículo más corto de la Biblia?", ["“Jesús lloró”", "“Orad sin cesar”", "“Dios es amor”", "“Regocijaos”"], "Ante la tumba de Lázaro (Juan 11:35).", 0],
+["¿Cuál es el versículo más corto de la Biblia?", ["“Jesús lloró”", "“Orad sin cesar”", "“Dios es amor”", "“Regocijaos”"], "Camino de la tumba de Lázaro (Juan 11:35).", 0],
 ["¿Qué hombre fue arrebatado al cielo, dejando caer su manto?", ["Elías", "Enoc", "Eliseo", "Moisés"], "Eliseo lo recogió y dividió el Jordán (2 Reyes 2).", 0],
 ["¿Cuántos hijos, antepasados de las tribus, tuvo Jacob en total?", ["Doce", "Diez", "Trece", "Siete"], "De cuatro mujeres distintas (Génesis 35).", 0],
 ["¿Qué sueño tuvo Jacob en Betel?", ["Una escalera hacia el cielo", "Una estatua", "Huesos secos", "Cuatro bestias"], "Ángeles subían y bajaban por ella (Génesis 28).", 0],

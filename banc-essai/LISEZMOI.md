@@ -74,6 +74,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node reseau-faible.js       # un réseau qui pend ou qui traîne : le jeu se lance quand même, et le dit
     node decor-tenu.js          # le décor vu à travers une feuille tient pendant la montée, même page en retard
     node groupes.js             # les groupes de bout en bout, à deux téléphones, sur le vrai SQL (PostgreSQL 16)
+    node bloques.js             # (v386) les joueurs bloqués : la liste, « Débloquer », leurs messages qui reviennent (vrai SQL)
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -825,3 +826,45 @@ comme sur la v319 : la barre du bas arrivait avec la réponse du serveur, avant
 la mesure d'un côté, après de l'autre. Il reçoit maintenant cette réponse en
 mémoire, comme il recevait déjà celle des comptes. Un banc qui compare deux
 téléphones doit leur donner le même monde ; sinon il compare le réseau.
+
+## v386 : ce que les bancs ont appris
+
+**(v385) Un banc qui lisait pendant le glissement.** `langues-ecrans.js` ouvrait la
+Modération sur une file changée, attendait l'écran, puis relevait ses textes
+450 ms plus tard. Depuis la v385, une file relue pendant que l'écran glisse ne
+se peint qu'une fois l'écran posé (rien ne bouge pendant le mouvement) : le
+banc lisait l'ancienne. Il attend maintenant l'écran POSÉ. En cherchant, le
+jeu a montré son propre défaut : une file déjà en mémoire n'était pas relue
+du tout quand l'écran attendait encore les rappels — c'est corrigé, et quand
+l'écran attend de toute façon, la file fraîche arrive avec lui.
+
+**Les joueurs bloqués, sur le vrai SQL.** `bloques.js` monte le PostgreSQL de
+`groupes.js` et joue tout au doigt : bloquer depuis le profil, relancer le
+jeu (la liste revient du serveur, le nom d'un joueur parti de nos groupes de
+la mémoire du compte), débloquer depuis la liste puis depuis le profil, les
+messages qui reviennent, la page en anglais et en espagnol, la mémoire
+effacée à la déconnexion. Le serveur ne montre pas le profil d'un joueur
+qu'on ne croise plus : le banc le vérifie avant de croire le nom affiché.
+
+**Le plein écran d'Android est retiré, ses bancs disent maintenant
+l'inverse.** `plein-ecran.js` vérifiait que le plein écran s'installait au
+bon moment ; il vérifie qu'il ne s'installe plus jamais, et que le jeu
+installé tient entre les barres d'Android (« standalone »).
+`plein-ecran-passage.js` filme la barre du bas image par image, processeur
+ralenti six fois, de vrais touchers sur les onglets : elle ne doit pas bouger
+d'un pixel, et la fenêtre ne doit pas changer de taille.
+
+**Ce que la suite complète a dit de plus.** Trois bancs ont parlé à la
+première passe, et aucun pour une faute du jeu. `langues-ecrans.js` refusait
+sept phrases par langue « jamais vues » : la page des joueurs bloqués et sa
+rangée des Réglages n'étaient ouvertes par aucune de ses étapes — elles le
+sont (personne, un joueur, « Débloquer ? », c'est fait), avec un joueur
+bloqué à l'identifiant au format du serveur : le jeu refuse de débloquer
+autre chose, et un « u-4 » s'arrêtait avant la question. `traductions.js`
+prenait `select("bloque,le")` pour du français (la table des blocages a une
+colonne « le ») : une liste d'identifiants collés par des virgules ne
+s'affiche jamais, il la laisse passer. `site-passage.js` posait la rangée des
+rubriques à 70 px avant d'aller sur « Nouveautés » ; la rubrique de plus l'a
+poussée hors de vue à cet endroit, et la page, à raison, recentrait la
+rangée sur elle : le banc la pose maintenant là où la rubrique visée est
+entière.

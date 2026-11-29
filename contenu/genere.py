@@ -20,8 +20,9 @@ Usage :
   node contenu/extraire-banque.js http://127.0.0.1:8099/index.html /chemin/banque.json
   python3 contenu/genere.py <racine du dépôt> /chemin/banque.json [AAAA-MM-JJ]
 
-On écrit : quiz-biblique/ (le sommaire et 66 pages), guide/, a-propos/, faq/,
-nouveautes/, site/site.css, site/quiz.js, sitemap.xml et robots.txt. Les
+On écrit : quiz-biblique/ (le sommaire et 66 pages), questions/ (les questions
+sur la Bible, v386), guide/, a-propos/, faq/, nouveautes/, site/site.css,
+site/quiz.js, sitemap.xml et robots.txt. Les
 pages écrites à la main sont dans contenu/pages/ : on les modifie là, puis
 on relance ce programme. Toujours relancer après un ajout de questions. """
 import io, os, re, sys, json, html, random, hashlib, datetime
@@ -104,10 +105,27 @@ for i, (nom, livres) in enumerate(UNITES):
     for l in livres: UNITE_DE[l] = (i + 1, nom)
 assert len(UNITE_DE) == 66
 
+# (v386) LES QUESTIONS SUR LA BIBLE : les questions et leurs réponses
+# (questions_bible.py), les versets qu'elles citent et la Bible en chiffres,
+# lus dans le texte (questions-versets.json, écrit par extraire-versets.py).
+sys.dont_write_bytecode = True
+sys.path.insert(0, ICI)
+import questions_bible as QB
+QV = json.loads(lire(os.path.join(ICI, "questions-versets.json")))
+LIVRE_DE_CODE = {l["code"]: l for l in LIVRES}
+LIVRE_DE_NOM = {l["nom"]: l for l in LIVRES}
+THEMES = {t[0]: t for t in QB.THEMES}
+assert len({x["slug"] for x in QB.QUESTIONS}) == len(QB.QUESTIONS), "deux questions à la même adresse"
+for x in QB.QUESTIONS:
+    assert x["theme"] in THEMES and (x["livre"] is None or x["livre"] in LIVRE_DE_NOM), x["slug"]
+QPAR_LIVRE = {}
+for x in QB.QUESTIONS:
+    if x["livre"]: QPAR_LIVRE.setdefault(x["livre"], []).append(x)
+
 LIVRE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.4 5.3 8.2 4.8 5 4.8a1 1 0 0 0-1 1V17a1 1 0 0 0 1 1c3.1 0 5.3.5 7 1.8 1.7-1.3 3.9-1.8 7-1.8a1 1 0 0 0 1-1V5.8a1 1 0 0 0-1-1c-3.2 0-5.4.5-7 1.7z"/><path d="M12 6.5v13.3"/></svg>'
 
 # ---------------------------------------------------------------- la mise en page
-MENU = [("quiz-biblique/", "Quiz par livre"), ("guide/", "Guide"), ("nouveautes/", "Nouveautés"), ("faq/", "FAQ"), ("a-propos/", "À propos")]
+MENU = [("quiz-biblique/", "Quiz par livre"), ("questions/", "Questions bibliques"), ("guide/", "Guide"), ("nouveautes/", "Nouveautés"), ("faq/", "FAQ"), ("a-propos/", "À propos")]
 
 # (v380) LE CODE DES ANNONCES, LÀ OÙ IL Y A À LIRE. AdSense refusait le site pour
 # « annonces sur des écrans sans contenu » : le seul code d'annonce était dans le
@@ -187,7 +205,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
     vedette_nt = [l for l in nt if l["nom"] in ("Matthieu", "Luc", "Jean", "Actes", "Romains", "Apocalypse")]
     pied = ('<footer class="pied"><div class="pied-in">'
             '<div><b>Yada</b><p>%s</p><a class="jouer" href="%s">Jouer à Yada</a></div>' % (e("Le quiz biblique gratuit : %s questions sur les 66 livres de la Bible, à jouer seul, en famille ou entre amis." % nombre(TOTAL)), r)
-            + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li></ul></div>' % (r, r, r, r, r)
+            + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%squestions/">Questions sur la Bible</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li></ul></div>' % (r, r, r, r, r, r)
             + "<div><b>Ancien Testament</b><ul>%s</ul></div>" % liste(vedette_at)
             + "<div><b>Nouveau Testament</b><ul>%s</ul></div>" % liste(vedette_nt)
             + '<div><b>Contact</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li>%s</ul></div>' % (r, e("Nous écrire"), r, e("Confidentialité"), r, e("Mentions légales"), CHOIX_PUB if pub else "")
@@ -282,6 +300,114 @@ COMMENT = ('<p class="consigne">%s</p>\n'
 def appel(titre, texte, bouton, r):
     return '<div class="appel"><p><b>%s</b>%s</p><a class="jouer grand" href="%s">%s</a></div>\n' % (e(titre), e(texte), r, e(bouton))
 
+# ---------------------------------------------------------------- (v386) les questions sur la Bible
+def ref_lisible(r):
+    """« GEN 9:28-29 » → « Genèse 9:28-29 » (« Psaume 23:1-6 » pour un psaume)."""
+    code, cv = r.split(" ")
+    return ("Psaume" if code == "PSA" else LIVRE_DE_CODE[code]["nom"]) + " " + cv
+
+def cles(r):
+    """« GEN 9:28-29 » → [("GEN 9:28", 28), ("GEN 9:29", 29)]."""
+    m = re.match(r"^([0-9A-Z]{3}) (\d+):(\d+)(?:-(\d+))?$", r)
+    b, c, v1 = m.group(1), int(m.group(2)), int(m.group(3))
+    return [("%s %d:%d" % (b, c, v), v) for v in range(v1, int(m.group(4) or v1) + 1)]
+
+QS = QV["stats"]
+def arrondi(n, pas):
+    return nombre(int(round(n / pas)) * pas)
+QVAL = {k: (nombre(v) if isinstance(v, int) else v) for k, v in QS.items()}
+QVAL.update(psa_mots=arrondi(QS["psa_mots_exact"], 100), jer_mots=arrondi(QS["jer_mots_exact"], 100),
+            eze_mots=arrondi(QS["eze_mots_exact"], 100), gen_mots=arrondi(QS["gen_mots_exact"], 100),
+            jo3_mots=arrondi(QS["jo3_mots_exact"], 10), jo2_mots=arrondi(QS["jo2_mots_exact"], 10),
+            court2_ref=ref_lisible("%s %d:%d" % tuple(QS["court2_k"])))
+assert QS["jo3_mots_exact"] < QS["jo2_mots_exact"] and QS["jer_mots_exact"] < QS["psa_mots_exact"]
+def remplir(x, t):
+    """Les nombres de « La Bible en chiffres » : comptés dans le texte, jamais écrits à la main."""
+    return t.format(**QVAL) if x.get("calcule") else t
+
+def passage(r):
+    """Le passage cité en entier, tel que le donne le texte (numéros des versets s'il y en a plusieurs)."""
+    vs = cles(r)
+    if len(vs) == 1: txt = e(QV["versets"][vs[0][0]])
+    else: txt = " ".join('<sup>%d</sup>%s' % (v, e(QV["versets"][k])) for k, v in vs)
+    return ('<figure class="verset"><blockquote><p>%s</p></blockquote><figcaption><cite>%s</cite> · Louis Segond 1910</figcaption></figure>\n'
+            % (txt, e(ref_lisible(r))))
+
+def liste_q(x):
+    """Une liste numérotée (les dix plaies, les dix commandements) : chaque élément avec sa
+    référence, et son verset quand le passage cité plus bas ne le contient pas déjà."""
+    montres = {k for r in x["refs"] for k, v in cles(r)}
+    lis = []
+    for lab, r in x["liste"]:
+        ks = [k for k, v in cles(r)]
+        cite = "" if all(k in montres for k in ks) else '<span class="v">%s</span>' % e("« " + " ".join(QV["versets"][k] for k in ks) + " »")
+        lis.append('<li><b>%s</b><span class="ref">%s</span>%s</li>' % (e(lab), e(ref_lisible(r)), cite))
+    return '<ol class="q-dix">%s</ol>\n' % "".join(lis)
+
+QDEJA = {}
+NOMBRES = {"2": "deux", "3": "trois", "5": "cinq", "6": "six", "7": "sept", "10": "dix", "12": "douze", "30": "trente", "40": "quarante", "100": "cent"}
+VIDES = {"quel", "quelle", "quels", "quelles", "combien", "selon", "dans", "avec", "pour", "comment", "était", "sont", "plus", "bible", "livre", "appelle", "celui", "celle"}
+PETITS = {"le", "la", "les", "l", "un", "une", "des", "du", "de", "d", "à", "au", "aux", "en", "mont"}
+def empreinte(q):
+    """Les mots pleins d'une question et de sa réponse, réduits à leurs cinq premières lettres
+    (« envoya » et « envoyées », « plaie » et « plaies » se ressemblent), les nombres en lettres."""
+    ws = [NOMBRES.get(w, w) for w in re.findall(r"\w+", (q["q"] + " " + q["correct"]).lower())]
+    return {w[:5] for w in ws if len(w) > 3 and w not in VIDES}
+def reponse(q):
+    """La réponse sans ses petits mots : « Le mont Nébo » et « Le Nébo » disent la même chose."""
+    return {NOMBRES.get(w, w) for w in re.findall(r"\w+", q["correct"].lower())} - PETITS
+def redite(q, d):
+    """Deux questions qui demandent la même chose : même réponse (ou l'une dans l'autre :
+    « Élisabeth » et « Zacharie et Élisabeth »), le même grand nombre (950, 969, 5000), ou
+    presque les mêmes mots."""
+    a, b = reponse(q), reponse(d)
+    if a and b and (a <= b or b <= a): return True
+    # un grand nombre qui est la réponse de l'une et dans l'énoncé de l'autre (« vécut 950 ans »),
+    # pas un numéro de chapitre (« Psaume 119 », dans deux questions différentes)
+    nb = lambda t: set(re.findall(r"\d{3,}", re.sub(r"[A-ZÀ-Ý][\w-]* \d+(?::\d+)?", " ", t)))
+    if (nb(q["correct"]) & nb(d["q"] + " " + d["correct"])) or (nb(d["correct"]) & nb(q["q"] + " " + q["correct"])): return True
+    ea, eb = empreinte(q), empreinte(d)
+    return len(ea & eb) / max(1, len(ea | eb)) >= 0.4
+def trois_questions(x):
+    """Trois questions du jeu sur le même sujet, qui se jouent dans la page.
+    Une question est sur le sujet si elle en nomme un des mots (« mots » : un
+    nom propre s'écrit avec sa majuscule, un nom commun sans) dans son énoncé ou
+    sa réponse (3) ; dans son explication seulement, un nom propre ou une
+    expression compte encore (2), pas un nom commun seul (« douze » dans
+    l'explication d'une question sur les pains). Jamais par ses MAUVAISES
+    propositions (une question sur Ananias n'est pas une question sur Zacharie
+    parce que « Zacharie et Élisabeth » y est un piège). Le même livre ajoute 2 ;
+    une question du livre qui ne nomme rien du sujet ne vient qu'en dernier
+    recours. Une question déjà montrée sur une autre page perd 3 : les pages
+    voisines ne proposent pas toutes les mêmes. Jamais deux questions qui
+    demandent la même chose (redite). De la plus facile à la plus difficile."""
+    def compte(q):
+        s = 0
+        for m in x["mots"]:
+            motif, fl = r"(?<!\w)%s(?!\w)" % re.escape(m), (0 if m[:1].isupper() else re.I)
+            if re.search(motif, q["q"] + " " + q["correct"], fl): s += 3
+            elif (m[:1].isupper() or " " in m) and re.search(motif, q["fact"], fl): s += 2
+        return s
+    cand = []
+    for q in QUESTIONS:
+        s = compte(q)
+        meme = bool(x["livre"]) and q["book"] == x["livre"]
+        if (s or meme) and q["q"] not in x.get("sans", []):
+            cand.append(((0 if s else 1), -(s + (2 if meme else 0) - 3 * QDEJA.get(q["q"], 0)),
+                         hashlib.sha1((x["slug"] + q["q"]).encode("utf-8")).hexdigest(), q))
+    cand.sort(key=lambda c: c[:3])
+    choix = []
+    for c in cand:
+        if len(choix) == 3: break
+        if not any(redite(c[3], d) for d in choix): choix.append(c[3])
+    assert len(choix) == 3, (x["slug"], "pas trois questions du jeu sur ce sujet")
+    for q in choix: QDEJA[q["q"]] = QDEJA.get(q["q"], 0) + 1
+    return sorted(choix, key=lambda q: [k for k, lab, pts in NIVEAUX].index(q["tier"]))
+
+def lien_q(x, r):
+    """Le lien d'une question, avec sa réponse en une ligne ; r mène au dossier questions/."""
+    return '<li><a href="%s%s/"><b>%s</b><span>%s</span></a></li>' % (r, x["slug"], e(x["q"]), e(remplir(x, x["court"])))
+
 # ---------------------------------------------------------------- les 66 livres
 def ordinal(n):
     return "1er" if n == 1 else "%de" % n
@@ -321,9 +447,13 @@ for idx, l in enumerate(LIVRES):
     voisins = ('<h2 class="voisins-titre">%s <span class="note">(%s)</span></h2>\n<ul class="livres">%s</ul>\n'
                % (e("Les autres quiz de la section"), e(sec["nom"]),
                   "".join('<li><a href="../%s/"><b>%s</b><span>%s</span></a></li>' % (x["slug"], e(x["nom"]), e("%s questions" % nombre(len(PAR_LIVRE[x["nom"]])))) for x in autres))) if autres else ""
+    # (v386) LES QUESTIONS SUR CE LIVRE (voir LES QUESTIONS SUR LA BIBLE).
+    qlivre = QPAR_LIVRE.get(l["nom"], [])
+    questions_livre = ('<h2 class="voisins-titre">%s</h2>\n<ul class="q-liste">%s</ul>\n'
+                       % (e("Questions " + l["sur"]), "".join(lien_q(x, "../../questions/") for x in qlivre))) if qlivre else ""
     corps = (nav + COMMENT + corps_q + SCORE + lsg + parcours
              + appel("Joue à ce quiz dans Yada", "Avec un chrono, des points, ta série et tes erreurs à revoir. Gratuit, sans compte.", "Jouer à Yada", "../../")
-             + voisins + suite)
+             + questions_livre + voisins + suite)
     # (v381) LE QUIZ EN DONNÉES STRUCTURÉES (schema.org/Quiz) : chaque question,
     # ses propositions, la bonne réponse et son explication, ce que la page
     # montre déjà — dit aussi aux moteurs dans leur langue.
@@ -378,6 +508,89 @@ page("quiz-biblique/", "Quiz biblique : %s questions, livre par livre | Yada" % 
               + '<div class="actions"><a class="jouer grand" href="../">Jouer dans Yada</a><a class="bouton-clair" href="#methode">Comment c\'est fait</a></div>'),
      miettes=[("", "Yada"), ("quiz-biblique/", "Quiz biblique")])
 
+# ---------------------------------------------------------------- (v386) LES QUESTIONS SUR LA BIBLE
+# « Un utilisateur va se poser des questions, va dire par exemple à quel âge
+#   est mort Noé. Il va rechercher sur internet, il va tomber sur une page
+#   Yada qui lui donne la réponse. » (Taylor)
+# Une page par question (questions_bible.py), écrite pour celui qui la tape
+# dans un moteur de recherche :
+#   - la question est le titre (de l'onglet, du résultat, de la page) ;
+#   - la réponse vient tout de suite, en une phrase, puis un mot de plus :
+#     c'est le paragraphe qu'un moteur peut montrer tel quel ;
+#   - le passage est cité EN ENTIER, lu dans le texte publié de la Louis
+#     Segond 1910 (questions-versets.json) : on peut vérifier sans quitter la
+#     page ; puis ce qu'il faut savoir pour le comprendre ;
+#   - trois questions du jeu sur le même sujet, qui se jouent dans la page,
+#     le quiz du livre, le jeu ; d'autres questions voisines.
+# Les données structurées disent la question et sa réponse (FAQPage, une
+# seule question) et le fil d'Ariane. Le sommaire, questions/, les range par
+# thème ; chaque livre montre les siennes (voir les 66 livres) ; le menu, le
+# pied des pages et la page du jeu y mènent.
+for i, x in enumerate(QB.QUESTIONS):
+    chemin = "questions/%s/" % x["slug"]
+    th = THEMES[x["theme"]]
+    court, suite = remplir(x, x["court"]), remplir(x, x.get("suite", ""))
+    corps = ('<div class="reponse"><p class="reponse-sur">%s</p><p class="reponse-courte%s">%s</p>%s</div>\n'
+             % (e("La réponse"), " longue" if len(court) > 90 else "", e(court), ("<p>%s</p>" % e(suite)) if suite else ""))
+    if x.get("liste"): corps += liste_q(x)
+    if x["refs"]:
+        corps += '<h2>%s</h2>\n' % e("Ce que dit la Bible") + "".join(passage(r) for r in x["refs"])
+    corps += '<h2>%s</h2>\n' % e("À savoir") + "".join("<p>%s</p>\n" % e(remplir(x, p)) for p in x["contexte"])
+    trois = trois_questions(x)
+    corps += ('<h2>%s</h2>\n' % e("Teste-toi")
+              + '<p class="consigne">%s</p>\n' % e("Trois questions du jeu Yada sur le même sujet. Touche une proposition pour répondre : la bonne réponse s'allume, avec son explication.")
+              + "".join(question_html(q, n + 1) for n, q in enumerate(trois)) + SCORE)
+    livre = LIVRE_DE_NOM.get(x["livre"]) if x["livre"] else None
+    if livre:
+        corps += '<p class="vers-quiz"><a href="../../quiz-biblique/%s/">%s</a></p>\n' % (
+            livre["slug"], e("Toutes les questions du jeu %s : le quiz %s →" % (livre["sur"], livre["sur"])))
+    else:
+        corps += '<p class="vers-quiz"><a href="../../quiz-biblique/">%s</a></p>\n' % e("Toutes les questions du jeu, livre par livre : le quiz biblique →")
+    corps += appel("Joue à Yada, le quiz biblique", "%s questions sur les 66 livres, un Parcours, des parties entre amis. Gratuit, sans compte." % nombre(TOTAL), "Jouer à Yada", "../../")
+    autres = sorted((y for y in QB.QUESTIONS if y is not x),
+                    key=lambda y: (not (x["livre"] and y["livre"] == x["livre"]), y["theme"] != x["theme"], abs(QB.QUESTIONS.index(y) - i)))[:5]
+    corps += '<h2>%s</h2>\n<ul class="q-liste">%s</ul>\n' % (e("D'autres questions"), "".join(lien_q(y, "../") for y in autres))
+    corps += '<p class="vers-quiz"><a href="../">%s</a></p>\n' % e("Toutes les questions sur la Bible →")
+    base = x.get("titre", x["q"])
+    titre = titre_court(([base + " La réponse de la Bible | Yada"] if base.endswith("?") else []) + [base + " | Yada", base])
+    # La description : la réponse, sa référence, un mot de plus, et ce que la page donne en plus — ce
+    # qui tient en 155 signes, sans phrase coupée ; écrite à la main (desc) quand ce serait trop court.
+    cle = x.get("cle", [] if x.get("calcule") else x["refs"][:1] or [r for lab, r in x.get("liste", [])][:1])
+    cle_txt = cle if isinstance(cle, str) else " ; ".join(ref_lisible(r) for r in cle)
+    base = ((court[:-1] + " (%s)." % cle_txt) if court.endswith(".") else (court + " (%s)" % cle_txt)) if cle_txt else court
+    fin = "Les versets et ce qu'il faut savoir." if (x["refs"] or x.get("liste")) else "Ce qu'il faut savoir, et un quiz pour aller plus loin."
+    cands = [base + " " + suite + " " + fin, base + " " + suite, base + " " + fin, base] if suite else [base + " " + fin, base]
+    desc = x.get("desc") or next((d for d in cands if len(typo(d)) <= DESC_MAX), None)
+    assert desc and 70 <= len(typo(desc)) <= DESC_MAX, (x["slug"], desc)
+    reponse_ld = court + (" " + suite if suite else "") + ((" (%s)" % ", ".join(ref_lisible(r) for r in x["refs"])) if x["refs"] else "")
+    page(chemin, titre, desc, corps, rubrique="questions/", script_quiz=True, priorite="0.7",
+         bandeau=(th[1], x["q"], None, ""),
+         miettes=[("", "Yada"), ("questions/", "Questions sur la Bible"), (chemin, x["q"])],
+         jsonld=[{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "fr", "mainEntity": [
+             {"@type": "Question", "name": typo(x["q"]), "acceptedAnswer": {"@type": "Answer", "text": typo(reponse_ld)}}]}])
+
+nb_cites = len(QV["versets"])
+corps = '<ul class="niveaux" aria-label="Thèmes">%s</ul>\n' % "".join(
+    '<li><a href="#%s">%s · %d</a></li>' % (tid, e(nom), sum(1 for x in QB.QUESTIONS if x["theme"] == tid)) for tid, nom, d in QB.THEMES)
+for tid, nom, d in QB.THEMES:
+    qs = [x for x in QB.QUESTIONS if x["theme"] == tid]
+    corps += '<h2 id="%s">%s <span class="note">(%d)</span></h2>\n<p>%s</p>\n<ul class="q-liste">%s</ul>\n' % (
+        tid, e(nom), len(qs), e(d), "".join(lien_q(x, "") for x in qs))
+corps += ('<div class="carte" id="methode"><h2>%s</h2>' % e("Comment ces réponses sont écrites")
+          + "<p>%s</p>" % e("Chaque réponse cite son passage en entier, dans la Louis Segond 1910 : le texte est extrait par programme de l'édition publiée par eBible.org, jamais recopié de mémoire. Les références données dans les explications ont été relues dans ce même texte.")
+          + "<p>%s</p>" % e("Les nombres de « La Bible en chiffres » y sont comptés. D'une traduction à l'autre, ils peuvent changer un peu : la page le dit quand c'est le cas.")
+          + '<p>%s <a href="../contact/">%s</a></p></div>\n' % (e("Une question manque, ou une réponse te semble fausse ?"), e("Écris-nous.")))
+corps += appel("Teste-toi sur toute la Bible", "%s questions dans Yada, le quiz biblique : un Parcours, des jeux, des parties entre amis. Gratuit, sans compte." % nombre(TOTAL), "Jouer à Yada", "../")
+page("questions/", "Questions sur la Bible et leurs réponses | Yada",
+     desc_courte("À quel âge est mort Noé ? Qui a tué Goliath ? Combien de livres compte la Bible ? %d réponses, chacune avec ses versets (Louis Segond 1910)." % len(QB.QUESTIONS)),
+     corps, rubrique="questions/", priorite="0.8",
+     bandeau=("La Bible répond", "Questions sur la Bible",
+              "Les questions qu'on se pose en lisant la Bible, et leurs réponses : chacune avec ses versets, cités en entier dans la Louis Segond 1910.",
+              '<ul class="chiffres"><li>%d <span>questions</span></li><li>%d <span>thèmes</span></li><li>%s <span>versets cités</span></li></ul>'
+              % (len(QB.QUESTIONS), len(QB.THEMES), nombre(nb_cites))
+              + '<div class="actions"><a class="jouer grand" href="../">Jouer à Yada</a><a class="bouton-clair" href="#methode">Comment c\'est fait</a></div>'),
+     miettes=[("", "Yada"), ("questions/", "Questions sur la Bible")])
+
 # ---------------------------------------------------------------- les pages écrites à la main
 def entete(fragment):
     m = re.match(r"\s*<!--(\{.*?\})-->\s*", fragment, re.S)
@@ -399,8 +612,8 @@ for nom in ("guide", "a-propos", "nouveautes") + LEGALES:
 # site. Jamais indexée, jamais d'annonces ; ses liens sont absolus (elle peut
 # être servie à n'importe quelle profondeur).
 page("404/", "Page introuvable | Yada", "Cette page n'existe pas, ou plus. Retrouve le quiz biblique Yada, ses quiz par livre, son guide et ses questions fréquentes.",
-     '<p>%s</p>\n<ul class="liste-liens"><li><a href="%s">%s</a></li><li><a href="%squiz-biblique/">%s</a></li><li><a href="%sguide/">%s</a></li><li><a href="%sfaq/">%s</a></li></ul>\n'
-     % (e("L'adresse demandée ne mène à aucune page de Yada. Voici par où reprendre :"), SITE, e("Jouer à Yada"), SITE, e("Les quiz bibliques, livre par livre"), SITE, e("Le guide du jeu"), SITE, e("Les questions fréquentes")),
+     '<p>%s</p>\n<ul class="liste-liens"><li><a href="%s">%s</a></li><li><a href="%squiz-biblique/">%s</a></li><li><a href="%squestions/">%s</a></li><li><a href="%sguide/">%s</a></li><li><a href="%sfaq/">%s</a></li></ul>\n'
+     % (e("L'adresse demandée ne mène à aucune page de Yada. Voici par où reprendre :"), SITE, e("Jouer à Yada"), SITE, e("Les quiz bibliques, livre par livre"), SITE, e("Les questions sur la Bible"), SITE, e("Le guide du jeu"), SITE, e("Les questions fréquentes")),
      bandeau=("Erreur 404", "Page introuvable", None, ""), pub=False, index=False, fichier="404.html", racine=SITE)
 
 faq = json.loads(lire(os.path.join(ICI, "pages", "faq.json")))
@@ -422,6 +635,24 @@ os.makedirs(os.path.join(DEPOT, "site"), exist_ok=True)
 ecrire("site/site.css", "/* Généré par contenu/genere.py — modifier contenu/site/*.css */\n"
        + lire(os.path.join(ICI, "site", "polices.css")) + "\n" + lire(os.path.join(ICI, "site", "base.css")))
 ecrire("site/quiz.js", lire(os.path.join(ICI, "site", "quiz.js")))
+
+# (v386) LLMS.TXT : le site résumé pour les moteurs qui répondent par une IA (le format de
+# llmstxt.org : un titre, une phrase, puis des listes de liens commentés). Il ne remplace rien
+# — Google ne le lit pas —, il donne aux autres une porte d'entrée exacte : ce qu'est Yada, et
+# où se trouvent les réponses.
+L = ["# Yada, le quiz biblique gratuit", "",
+     "> %s" % typo("Yada est un quiz biblique gratuit, en français, en anglais et en espagnol : %s questions sur les 66 livres de la Bible, un Parcours de la Genèse à l'Apocalypse, cinq jeux, des parties entre amis ou en ligne. Il se joue dans le navigateur ou s'installe comme une application, sans compte. Sur ce site, les citations bibliques sont celles de la Louis Segond 1910." % nombre(TOTAL)).replace(NB, " "), "",
+     "## Jouer", "", "- [Yada](%s) : le jeu, pour jouer tout de suite." % SITE, "",
+     "## Questions sur la Bible", ""]
+for x in QB.QUESTIONS:
+    L.append("- [%s](%squestions/%s/) : %s" % (x["q"], SITE, x["slug"], remplir(x, x["court"])))
+L += ["", "## Le quiz biblique, livre par livre", "", "- [Les 66 quiz bibliques](%squiz-biblique/) : %s questions, avec la réponse, l'explication et la référence de chacune." % (SITE, nombre(TOTAL).replace(NB, " "))]
+for l in LIVRES:
+    L.append("- [Quiz %s](%squiz-biblique/%s/) : %d questions." % (l["sur"], SITE, l["slug"], len(PAR_LIVRE[l["nom"]])))
+L += ["", "## Le jeu", "", "- [Guide du jeu](%sguide/) : chaque mode, le Parcours, les jeux." % SITE,
+      "- [Questions fréquentes](%sfaq/)" % SITE, "- [Nouveautés](%snouveautes/) : le journal des versions." % SITE,
+      "- [À propos](%sa-propos/) : qui fait Yada, comment les questions sont écrites." % SITE, ""]
+ecrire("llms.txt", "\n".join(L).replace(NB, " ") + "\n")
 
 urls = [("", "1.0")] + PAGES + [("confidentialite", "0.3")]
 plan = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

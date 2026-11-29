@@ -10,6 +10,7 @@ const SORTIE = process.argv[3];
   const p = await ctx.newPage();
   await p.route('**/supabase-js@2*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   await p.route('**/pagead2.googlesyndication.com/**', r => r.abort());
+  await p.route(/\.supabase\.co\//, r => r.abort());
   await p.addInitScript(() => { localStorage.setItem('bt_profile', JSON.stringify({ name: 'Banc', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1'); });
   await p.goto(URL);
   await p.waitForFunction(() => { try { return typeof BANK === 'object' && typeof bookOf === 'function'; } catch (e) { return false; } }, null, { timeout: 30000 });
