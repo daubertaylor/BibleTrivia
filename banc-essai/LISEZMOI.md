@@ -77,6 +77,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node bloques.js             # (v386) les joueurs bloqués : la liste, « Débloquer », leurs messages qui reviennent (vrai SQL)
     node musique-fichier.js     # (v387) sur iPhone, la musique est un fichier : rendu, boucle, volume, arrière-plan, filet
     node icone-pc.js            # (v387) sur PC, l'icône de l'accueil prend la place qui reste (huit fenêtres de PC)
+    node site-versets.js        # (v388) les versets bibliques par thème : mot pour mot, comptés, joués ; la date de chaque page
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -895,3 +896,19 @@ cherche maintenant à chaque rendu ; `icone-pc.js` vérifie sur huit fenêtres
 de PC qu'elle prend la place qui reste sans rapetisser, sans faire défiler
 la page, le halo entier, les cartes à 14 px au moins l'une de l'autre et de
 la barre — et qu'un téléphone ou une tablette n'y touche pas.
+
+## v388 : ce que les bancs ont appris
+
+**Un banc de site lit ce que lit Google.** `site-versets.js` ne fait pas
+confiance au générateur : il relit chaque passage de chaque page dans le
+texte extrait de la Louis Segond (602 passages), compare le nombre de
+versets annoncé à celui que `extraire-versets.py` a compté, suit chaque lien,
+et vérifie que le plan du site, le pied de la page et `contenu/dates-pages.json`
+disent la même date pour chacune des pages. Le choix des versets, lui, a été
+relu à la main : un programme sait qu'un verset contient « paix », pas qu'il
+parle de la paix.
+
+**Un septième onglet décale les autres.** « Versets bibliques » est le
+troisième onglet du site dans le jeu : Guide, Nouveautés, FAQ et À propos
+reculent d'un rang. `site-onglets.js`, `site-retour.js` et `site-questions.js`
+les touchaient par leur rang (`allerSite(4)` était la FAQ) : ils ont suivi.

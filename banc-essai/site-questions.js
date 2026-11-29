@@ -21,7 +21,7 @@
         vers des pages qui existent ; chaque livre qui a des questions les
         montre toutes ; le plan du site les liste ; la page du jeu mène au
         sommaire ; le menu du site a sa rubrique, allumée sur ces pages ;
-     6. dans le jeu : « Questions bibliques », deuxième des six onglets du
+     6. dans le jeu : « Questions bibliques », deuxième des sept onglets du
         site, ouvre le sommaire ; une question touchée arrive ; la flèche ‹
         ramène au sommaire ; en anglais, l'onglet dit « Bible questions » ;
      7. sur un téléphone, rien ne dépasse en largeur et aucune bordure ;
@@ -244,8 +244,8 @@ function textes(ref) {
     const en = await k.evaluate(() => { const v = document.getElementById('siteVeil'); const o = v && v.querySelector('.so-onglet.actif');
       return { onglet: o ? o.textContent.trim() : '', titre: v ? (v.querySelector('.page-tete .st-mot') || {}).textContent : '' }; });
     await ctx3.close();
-    dit('6. dans le jeu : « Questions bibliques », deuxième des six onglets, ouvre le sommaire ; une question touchée arrive ; la flèche ramène au sommaire ; en anglais, « Bible questions »',
-      !e1.ferme && e1.onglets.length === 6 && e1.onglets[1] === 'Questions bibliques' && /\/questions\/$/.test(e1.ici) && e1.onglet === 'Questions bibliques' && e1.titre === 'Questions bibliques'
+    dit('6. dans le jeu : « Questions bibliques », deuxième des sept onglets, ouvre le sommaire ; une question touchée arrive ; la flèche ramène au sommaire ; en anglais, « Bible questions »',
+      !e1.ferme && e1.onglets.length === 7 && e1.onglets[1] === 'Questions bibliques' && /\/questions\/$/.test(e1.ici) && e1.onglet === 'Questions bibliques' && e1.titre === 'Questions bibliques'
       && !!touche && !e2.ferme && /\/questions\/[^/]+\/$/.test(e2.ici) && e2.onglet === 'Questions bibliques'
       && !e3.ferme && /\/questions\/$/.test(e3.ici) && en.onglet === 'Bible questions' && en.titre === 'Bible questions',
       JSON.stringify({ e1, touche, e2: e2.ici, e3: e3.ici, en }));

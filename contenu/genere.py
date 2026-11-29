@@ -21,7 +21,8 @@ Usage :
   python3 contenu/genere.py <racine du dépôt> /chemin/banque.json [AAAA-MM-JJ]
 
 On écrit : quiz-biblique/ (le sommaire et 66 pages), questions/ (les questions
-sur la Bible, v386), guide/, a-propos/, faq/, nouveautes/, site/site.css,
+sur la Bible, v386), versets-bibliques/ (les versets par thème, v388), guide/,
+a-propos/, faq/, nouveautes/, site/site.css,
 site/quiz.js, sitemap.xml et robots.txt. Les
 pages écrites à la main sont dans contenu/pages/ : on les modifie là, puis
 on relance ce programme. Toujours relancer après un ajout de questions. """
@@ -111,6 +112,7 @@ assert len(UNITE_DE) == 66
 sys.dont_write_bytecode = True
 sys.path.insert(0, ICI)
 import questions_bible as QB
+import versets_themes as VT
 QV = json.loads(lire(os.path.join(ICI, "questions-versets.json")))
 LIVRE_DE_CODE = {l["code"]: l for l in LIVRES}
 LIVRE_DE_NOM = {l["nom"]: l for l in LIVRES}
@@ -125,7 +127,7 @@ for x in QB.QUESTIONS:
 LIVRE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.4 5.3 8.2 4.8 5 4.8a1 1 0 0 0-1 1V17a1 1 0 0 0 1 1c3.1 0 5.3.5 7 1.8 1.7-1.3 3.9-1.8 7-1.8a1 1 0 0 0 1-1V5.8a1 1 0 0 0-1-1c-3.2 0-5.4.5-7 1.7z"/><path d="M12 6.5v13.3"/></svg>'
 
 # ---------------------------------------------------------------- la mise en page
-MENU = [("quiz-biblique/", "Quiz par livre"), ("questions/", "Questions bibliques"), ("guide/", "Guide"), ("nouveautes/", "Nouveautés"), ("faq/", "FAQ"), ("a-propos/", "À propos")]
+MENU = [("quiz-biblique/", "Quiz par livre"), ("questions/", "Questions bibliques"), ("versets-bibliques/", "Versets bibliques"), ("guide/", "Guide"), ("nouveautes/", "Nouveautés"), ("faq/", "FAQ"), ("a-propos/", "À propos")]
 
 # (v380) LE CODE DES ANNONCES, LÀ OÙ IL Y A À LIRE. AdSense refusait le site pour
 # « annonces sur des écrans sans contenu » : le seul code d'annonce était dans le
@@ -160,6 +162,21 @@ CHOIX_PUB = ('<li id="choix-pub" hidden><button type="button" class="choix-pub" 
 HOTE = ('<script>try{if(self===top&&/(^|\\.)github\\.io$|\\.workers\\.dev$/.test(location.hostname))'
         'location.replace("https://yadaquiz.app"+location.pathname.replace(/^\\/BibleTrivia(?=\\/|$)/,"")+location.search+location.hash)}catch(e){}</script>\n')
 TITRE_MAX, DESC_MAX = 60, 155
+# (v388) LA DATE DE CHAQUE PAGE. Toutes les pages disaient « mis à jour » le jour de
+# chaque version, et le plan du site aussi (lastmod) : pour Google, toutes changeaient
+# à chaque fois, même celles qui n'avaient pas bougé — une date à laquelle il cesse de
+# se fier. Chaque page garde maintenant la date de son dernier VRAI changement : son
+# empreinte (sans la date) est gardée dans contenu/dates-pages.json ; la même empreinte
+# garde la même date, une autre prend la date de la version.
+DATES_F = os.path.join(ICI, "dates-pages.json")
+DATES = json.loads(lire(DATES_F)) if os.path.exists(DATES_F) else {}
+DATES_NEUVES = {}
+def date_page(cle, contenu):
+    h = hashlib.sha1(contenu.encode("utf-8")).hexdigest()[:16]
+    a = DATES.get(cle)
+    d = a["date"] if a and a.get("empreinte") == h and a.get("date", "9") <= DATE else DATE
+    DATES_NEUVES[cle] = {"date": d, "empreinte": h}
+    return d
 def titre_court(candidats):
     """(v380) Le premier titre qui tient dans ce que Google montre (60 signes)."""
     for t in candidats:
@@ -205,11 +222,11 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
     vedette_nt = [l for l in nt if l["nom"] in ("Matthieu", "Luc", "Jean", "Actes", "Romains", "Apocalypse")]
     pied = ('<footer class="pied"><div class="pied-in">'
             '<div><b>Yada</b><p>%s</p><a class="jouer" href="%s">Jouer à Yada</a></div>' % (e("Le quiz biblique gratuit : %s questions sur les 66 livres de la Bible, à jouer seul, en famille ou entre amis." % nombre(TOTAL)), r)
-            + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%squestions/">Questions sur la Bible</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li></ul></div>' % (r, r, r, r, r, r)
+            + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%squestions/">Questions sur la Bible</a></li><li><a href="%sversets-bibliques/">Versets bibliques par thème</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li></ul></div>' % (r, r, r, r, r, r, r)
             + "<div><b>Ancien Testament</b><ul>%s</ul></div>" % liste(vedette_at)
             + "<div><b>Nouveau Testament</b><ul>%s</ul></div>" % liste(vedette_nt)
             + '<div><b>Contact</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li>%s</ul></div>' % (r, e("Nous écrire"), r, e("Confidentialité"), r, e("Mentions légales"), CHOIX_PUB if pub else "")
-            + '<p class="bas">%s</p>' % e("© 2026 Yada · yadaquiz.app — Les citations bibliques sont tirées de versions du domaine public (Louis Segond 1910 par défaut). Mis à jour le %s." % date_fr(DATE))
+            + '<p class="bas">%s</p>' % e("© 2026 Yada · yadaquiz.app — Les citations bibliques sont tirées de versions du domaine public (Louis Segond 1910 par défaut). Mis à jour le @@MAJ@@.")
             + "</div></footer>")
     doc = """<!DOCTYPE html>
 <html lang="fr">
@@ -254,6 +271,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
            haut=haut, fil=fil, corps=corps, pied=pied, hote=HOTE, pub=PUB if pub else "",
            robots="index, follow, max-image-preview:large" if index else "noindex, follow",
            js=('<script src="%ssite/quiz.js" defer></script>\n' % r) if script_quiz else "")
+    doc = doc.replace("@@MAJ@@", date_fr(date_page(chemin, doc)))
     ecrire(fichier or (chemin + "index.html"), doc)
     if index: PAGES.append((chemin, priorite))
 
@@ -451,9 +469,15 @@ for idx, l in enumerate(LIVRES):
     qlivre = QPAR_LIVRE.get(l["nom"], [])
     questions_livre = ('<h2 class="voisins-titre">%s</h2>\n<ul class="q-liste">%s</ul>\n'
                        % (e("Questions " + l["sur"]), "".join(lien_q(x, "../../questions/") for x in qlivre))) if qlivre else ""
+    # (v388) LES VERSETS DE CE LIVRE, PAR THÈME (voir LES VERSETS BIBLIQUES PAR THÈME).
+    vth = sorted(((sum(1 for r in t["refs"] if r.split(" ")[0] == l["code"]), i, t) for i, t in enumerate(VT.THEMES)), key=lambda x: (-x[0], x[1]))
+    vth = [x for x in vth if x[0]][:8]
+    versets_livre = ('<h2 class="voisins-titre">%s</h2>\n<ul class="livres">%s</ul>\n'
+                     % (e("Versets de ce livre, par thème"),
+                        "".join('<li><a href="../../versets-bibliques/%s/"><b>%s</b><span>%s</span></a></li>' % (t["slug"], e(VT.NOMS[t["slug"]]), e("%d passage%s de ce livre" % (n, "s" if n > 1 else ""))) for n, i, t in vth))) if vth else ""
     corps = (nav + COMMENT + corps_q + SCORE + lsg + parcours
              + appel("Joue à ce quiz dans Yada", "Avec un chrono, des points, ta série et tes erreurs à revoir. Gratuit, sans compte.", "Jouer à Yada", "../../")
-             + questions_livre + voisins + suite)
+             + questions_livre + versets_livre + voisins + suite)
     # (v381) LE QUIZ EN DONNÉES STRUCTURÉES (schema.org/Quiz) : chaque question,
     # ses propositions, la bonne réponse et son explication, ce que la page
     # montre déjà — dit aussi aux moteurs dans leur langue.
@@ -591,6 +615,125 @@ page("questions/", "Questions sur la Bible et leurs réponses | Yada",
               + '<div class="actions"><a class="jouer grand" href="../">Jouer à Yada</a><a class="bouton-clair" href="#methode">Comment c\'est fait</a></div>'),
      miettes=[("", "Yada"), ("questions/", "Questions sur la Bible")])
 
+# ---------------------------------------------------------------- (v388) LES VERSETS BIBLIQUES PAR THÈME
+# « Verset biblique sur l'amour », « verset biblique d'encouragement », « verset pour un
+# mariage » : ce qu'on tape le plus dans un moteur de recherche à propos de la Bible. Une
+# page par thème (versets_themes.py), écrite pour celui qui le cherche :
+#   - le titre est la recherche elle-même ; deux paragraphes disent le thème ;
+#   - les passages, cités EN ENTIER, lus dans le texte publié de la Louis Segond 1910
+#     (questions-versets.json, écrit par extraire-versets.py), chacun sous sa référence,
+#     avec une ancre (on peut envoyer le lien d'un verset) ;
+#   - le mot du thème compté dans toute la Bible, par le programme ;
+#   - trois questions du jeu sur le sujet, qui se jouent dans la page ; quatre thèmes
+#     voisins, le sommaire, le jeu.
+# Le sommaire, versets-bibliques/, les range en cinq groupes ; le menu, le pied des pages,
+# les pages des livres (leurs versets par thème) et le jeu y mènent.
+VTH = {t["slug"]: t for t in VT.THEMES}
+QTH = QV["themes"]
+assert sorted(QTH) == sorted(VTH) == sorted(VT.NOMS), "les thèmes ont changé : relancer extraire-versets.py"
+NUMEROTES = {"1SA": "le premier livre de Samuel", "2SA": "le deuxième livre de Samuel", "1KI": "le premier livre des Rois",
+             "2KI": "le deuxième livre des Rois", "1CH": "le premier livre des Chroniques", "2CH": "le deuxième livre des Chroniques",
+             "1CO": "la première épître aux Corinthiens", "2CO": "la deuxième épître aux Corinthiens",
+             "1TH": "la première épître aux Thessaloniciens", "2TH": "la deuxième épître aux Thessaloniciens",
+             "1TI": "la première épître à Timothée", "2TI": "la deuxième épître à Timothée", "1PE": "la première épître de Pierre",
+             "2PE": "la deuxième épître de Pierre", "1JO": "la première épître de Jean", "2JO": "la deuxième épître de Jean",
+             "3JO": "la troisième épître de Jean"}
+def le_livre(code):
+    """« les Psaumes », « le livre d'Ésaïe », « la deuxième épître aux Corinthiens »."""
+    if code in NUMEROTES: return NUMEROTES[code]
+    t = LIVRE_DE_CODE[code]["titre"]
+    if re.match(r"^(la |le |les |l')", t): return t
+    return ("le livre d'" if t[:1] in "AEIOUYÉÈÊÂÎÔ" else "le livre de ") + t
+def ancre(r):
+    """« JOH 3:16 » → « jean-3-16 » : l'adresse d'un verset dans sa page."""
+    return re.sub(r"[^a-z0-9]+", "-", ref_lisible(r).lower().translate(str.maketrans("àâäéèêëîïôöùûüç", "aaaeeeeiioouuuc"))).strip("-")
+def phrase_compte(t, d):
+    mot = t["compte"][0]
+    sorte = t["compte"][2] if len(t["compte"]) > 2 else ("nom" if mot[:1].isupper() else ("expression" if " " in mot else "mot"))
+    quoi = {"verbe": "le verbe « %s », sous toutes ses formes,", "nom": "le nom « %s »", "expression": "l'expression « %s »", "mot": "le mot « %s »"}[sorte] % mot
+    if len(t["compte"]) > 3: quoi += ", %s," % t["compte"][3]
+    s = "Dans la Louis Segond 1910, %s revient dans %s versets" % (quoi, nombre(d["compte"]))
+    if "dont" in d: s += " (dont %s dans « %s »)" % (nombre(d["dont"]), t["dont"][0])
+    s += ", répartis dans %d livres de la Bible ; " % d["livres"]
+    la = "la" if sorte == "expression" else "le"
+    if len(d["haut"]) == 1:
+        s += "c'est dans %s qu'on %s lit le plus souvent (%s versets)." % (le_livre(d["haut"][0]), la, nombre(d["haut_n"]))
+    else:
+        s += "c'est dans %s et dans %s qu'on %s lit le plus souvent (%s versets chacun)." % (le_livre(d["haut"][0]), le_livre(d["haut"][1]), la, nombre(d["haut_n"]))
+    return s.replace(",, ", ", ").replace(",,", ",")
+def passage_theme(r):
+    """Le passage cité en entier, sous sa référence, avec son ancre."""
+    return passage(r).replace('<figure class="verset">', '<figure class="verset" id="%s">' % ancre(r), 1)
+def lien_theme(t, r):
+    return '<li><a href="%s%s/"><b>%s</b><span>%s</span></a></li>' % (r, t["slug"], e(VT.NOMS[t["slug"]]), e("%d passages · %s" % (len(t["refs"]), ref_lisible(t["refs"][0]))))
+
+for t in VT.THEMES:
+    chemin = "versets-bibliques/%s/" % t["slug"]
+    d = QTH[t["slug"]]
+    n = len(t["refs"])
+    ancres = [ancre(r) for r in t["refs"]]
+    assert len(set(ancres)) == n, (t["slug"], ancres)
+    corps = "".join("<p>%s</p>\n" % e(x) for x in t["intro"])
+    corps += '<h2>%s</h2>\n' % e("Les %d passages" % n) + "".join(passage_theme(r) for r in t["refs"])
+    if t.get("compte"):
+        corps += '<h2>%s</h2>\n<p>%s</p>\n' % (e("« %s » dans la Bible" % t["compte"][0]), e(phrase_compte(t, d)))
+    if t.get("quiz_q"):
+        # Les trois questions choisies à la main (versets_themes.py, quiz_q) : chacune une seule fois dans la banque.
+        sp = lambda x: re.sub(r"[  ]", " ", x)
+        trois = []
+        for c in t["quiz_q"]:
+            m = [q for q in QUESTIONS if sp(c) in sp(q["q"])]
+            assert len(m) == 1, (t["slug"], c, len(m))
+            trois.append(m[0]); QDEJA[m[0]["q"]] = QDEJA.get(m[0]["q"], 0) + 1
+        assert len({q["q"] for q in trois}) == 3, t["slug"]
+        trois.sort(key=lambda q: [k for k, lab, pts in NIVEAUX].index(q["tier"]))
+    else:
+        sans = [q["q"] for q in QUESTIONS if any(x in q["q"] or x in q["correct"] for x in t.get("quiz_sans", []))]
+        trois = trois_questions({"slug": chemin, "mots": t["quiz"], "livre": None, "sans": sans})
+    corps += ('<h2>%s</h2>\n' % e("Teste-toi")
+              + '<p class="consigne">%s</p>\n' % e("Trois questions du jeu Yada sur le sujet. Touche une proposition pour répondre : la bonne réponse s'allume, avec son explication.")
+              + "".join(question_html(q, k + 1) for k, q in enumerate(trois)) + SCORE)
+    corps += appel("Joue à Yada, le quiz biblique", "%s questions sur les 66 livres, un Parcours, des parties entre amis. Gratuit, sans compte." % nombre(TOTAL), "Jouer à Yada", "../../")
+    corps += '<h2>%s</h2>\n<ul class="q-liste">%s</ul>\n' % (e("D'autres versets bibliques"), "".join(lien_theme(VTH[v], "../") for v in t["voisins"]))
+    corps += '<p class="vers-quiz"><a href="../">%s</a></p>\n' % e("Tous les versets bibliques par thème →")
+    corps += '<p class="vers-quiz"><a href="../../questions/">%s</a></p>\n' % e("Les questions sur la Bible, et leurs réponses →")
+    titre = titre_court(["%s (Louis Segond 1910) | Yada" % t["titre"], "%s | Yada" % t["titre"], t["titre"]])
+    refs_desc = [ref_lisible(r) for r in t["refs"]]
+    base_d = "Les %s, cités en entier avec leur référence (Louis Segond 1910) : " % (t["titre"][0].lower() + t["titre"][1:])
+    desc = None
+    for k in range(len(refs_desc), 0, -1):
+        cand = base_d + ", ".join(refs_desc[:k]) + ("…" if k < len(refs_desc) else ".")
+        if len(typo(cand)) <= DESC_MAX: desc = cand; break
+    assert desc and len(typo(desc)) >= 100, (t["slug"], desc)
+    chiffres = '<ul class="chiffres"><li>%d <span>passages</span></li>' % n
+    if t.get("compte"): chiffres += '<li>%s <span>%s</span></li>' % (nombre(d["compte"]), e("versets avec « %s »" % t["compte"][0]))
+    chiffres += '<li>%d <span>versets cités</span></li></ul>' % sum(len(cles(r)) for r in t["refs"])
+    page(chemin, titre, desc, corps, rubrique="versets-bibliques/", script_quiz=True, priorite="0.7",
+         bandeau=("Versets bibliques", t["titre"], "%d passages %s, cités en entier dans la Louis Segond 1910, chacun avec sa référence." % (n, t["sur"]),
+                  chiffres + '<div class="actions"><a class="jouer grand" href="../../">Jouer à Yada</a><a class="bouton-clair" href="../">Tous les thèmes</a></div>'),
+         miettes=[("", "Yada"), ("versets-bibliques/", "Versets bibliques"), (chemin, VT.NOMS[t["slug"]])])
+
+nb_passages = sum(len(t["refs"]) for t in VT.THEMES)
+nb_vth = len({k for t in VT.THEMES for r in t["refs"] for k, v in cles(r)})
+corps = '<ul class="niveaux" aria-label="Groupes">%s</ul>\n' % "".join(
+    '<li><a href="#%s">%s · %d</a></li>' % (re.sub(r"[^a-z]+", "-", g.lower().translate(str.maketrans("àâéèêîôû'", "aaeeeiou-"))).strip("-"), e(g), len(l)) for g, l in VT.GROUPES)
+for g, l in VT.GROUPES:
+    gid = re.sub(r"[^a-z]+", "-", g.lower().translate(str.maketrans("àâéèêîôû'", "aaeeeiou-"))).strip("-")
+    corps += '<h2 id="%s">%s <span class="note">(%d)</span></h2>\n<ul class="livres">%s</ul>\n' % (gid, e(g), len(l), "".join(lien_theme(VTH[x], "") for x in l))
+corps += ('<div class="carte" id="methode"><h2>%s</h2>' % e("Comment ces pages sont faites")
+          + "<p>%s</p>" % e("Chaque passage est extrait par programme du texte de la Louis Segond 1910 publié par eBible.org, jamais recopié de mémoire, et chacun a été relu pour vérifier qu'il parle bien de son thème. Les nombres (combien de versets de la Bible contiennent tel mot) sont comptés dans ce même texte.")
+          + "<p>%s</p>" % e("La numérotation est celle des Bibles Segond : dans les Psaumes, le titre compte comme premier verset. Une autre traduction peut donc numéroter un psaume un verset plus haut.")
+          + '<p>%s <a href="../contact/">%s</a></p></div>\n' % (e("Un thème manque, ou un verset te semble mal choisi ?"), e("Écris-nous.")))
+corps += appel("Les versets, puis le jeu", "%s questions dans Yada, le quiz biblique : un Parcours, des jeux, des parties entre amis. Gratuit, sans compte." % nombre(TOTAL), "Jouer à Yada", "../")
+page("versets-bibliques/", "Versets bibliques par thème (Louis Segond 1910) | Yada",
+     desc_courte("Versets bibliques sur l'amour, la paix, l'encouragement, pour un mariage, une naissance ou un deuil : %d thèmes, %s passages cités en entier (Louis Segond 1910)." % (len(VT.THEMES), nombre(nb_passages))),
+     corps, rubrique="versets-bibliques/", priorite="0.8",
+     bandeau=("La Bible par thème", "Versets bibliques par thème",
+              "Pour un mariage, un deuil, une naissance, un moment difficile ou pour tous les jours : les versets de la Bible rangés par thème, chacun cité en entier avec sa référence.",
+              '<ul class="chiffres"><li>%d <span>thèmes</span></li><li>%s <span>passages</span></li><li>%s <span>versets cités</span></li></ul>' % (len(VT.THEMES), nombre(nb_passages), nombre(nb_vth))
+              + '<div class="actions"><a class="jouer grand" href="../">Jouer à Yada</a><a class="bouton-clair" href="#methode">Comment c\'est fait</a></div>'),
+     miettes=[("", "Yada"), ("versets-bibliques/", "Versets bibliques")])
+
 # ---------------------------------------------------------------- les pages écrites à la main
 def entete(fragment):
     m = re.match(r"\s*<!--(\{.*?\})-->\s*", fragment, re.S)
@@ -646,6 +789,10 @@ L = ["# Yada, le quiz biblique gratuit", "",
      "## Questions sur la Bible", ""]
 for x in QB.QUESTIONS:
     L.append("- [%s](%squestions/%s/) : %s" % (x["q"], SITE, x["slug"], remplir(x, x["court"])))
+L += ["", "## Versets bibliques par thème", "",
+      "- [Versets bibliques par thème](%sversets-bibliques/) : %d thèmes, chaque passage cité en entier (Louis Segond 1910)." % (SITE, len(VT.THEMES))]
+for t in VT.THEMES:
+    L.append("- [%s](%sversets-bibliques/%s/) : %d passages, dont %s." % (t["titre"], SITE, t["slug"], len(t["refs"]), ref_lisible(t["refs"][0])))
 L += ["", "## Le quiz biblique, livre par livre", "", "- [Les 66 quiz bibliques](%squiz-biblique/) : %s questions, avec la réponse, l'explication et la référence de chacune." % (SITE, nombre(TOTAL).replace(NB, " "))]
 for l in LIVRES:
     L.append("- [Quiz %s](%squiz-biblique/%s/) : %d questions." % (l["sur"], SITE, l["slug"], len(PAR_LIVRE[l["nom"]])))
@@ -656,8 +803,9 @@ ecrire("llms.txt", "\n".join(L).replace(NB, " ") + "\n")
 
 urls = [("", "1.0")] + PAGES + [("confidentialite", "0.3")]
 plan = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+date_page("confidentialite", lire(os.path.join(DEPOT, "confidentialite.html")))
 for ch, prio in urls:
-    plan.append("  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>" % (SITE, ch, DATE, prio))
+    plan.append("  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>" % (SITE, ch, DATES_NEUVES[ch]["date"] if ch in DATES_NEUVES else DATE, prio))
 plan.append("</urlset>")
 ecrire("sitemap.xml", "\n".join(plan) + "\n")
 # (v380) Les dossiers de travail (bancs, SQL, sources du site, scripts des
@@ -668,4 +816,7 @@ ecrire("sitemap.xml", "\n".join(plan) + "\n")
 ecrire("robots.txt", "# Yada — yadaquiz.app\nUser-agent: *\nAllow: /\n"
        + "".join("Disallow: /%s/\n" % d for d in ("banc-essai", "comptes", "groupes", "erreurs", "contenu", "bibles", "notifications"))
        + "\nSitemap: %ssitemap.xml\n" % SITE)
+# Une page par ligne : un changement se lit d'un coup d'œil dans l'historique.
+io.open(DATES_F, "w", encoding="utf-8", newline="\n").write("{\n" + ",\n".join(
+    "%s: %s" % (json.dumps(k, ensure_ascii=False), json.dumps(DATES_NEUVES[k], ensure_ascii=False, sort_keys=True)) for k in sorted(DATES_NEUVES)) + "\n}\n")
 print("pages :", len(PAGES), "· questions :", TOTAL, "· sans livre :", len(SANS_LIVRE), "· plan :", len(urls), "adresses")

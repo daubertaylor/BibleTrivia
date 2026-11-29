@@ -1,7 +1,7 @@
 /* ====== À PROPOS : LES ONGLETS AU JEU, LES PAGES QUI GLISSENT (v381) ======
    « Je veux que tu améliores les transitions dans À propos. »
    Sur un iPhone, le site ouvert dans le jeu :
-     1. À propos s'ouvre avec la rangée des onglets du JEU (six, À propos
+     1. À propos s'ouvre avec la rangée des onglets du JEU (sept, À propos
         actif, la pastille sombre dessous) ; la page du site ne montre plus
         la sienne (une seule rangée) ;
      2. toucher « Guide » (à gauche) : la nouvelle page se prépare hors de la
@@ -91,10 +91,10 @@ const monotone = (xs, sens) => xs.every((x, i) => i === 0 || (sens > 0 ? x >= xs
     await pret(p); await p.waitForTimeout(700);
     const r1 = await lire(p);
     dit('1. À propos s\'ouvre avec la rangée du jeu (6 onglets, À propos actif, la pastille dessous) ; la page ne montre plus la sienne',
-      r1.rangee && r1.n === 6 && r1.actif === 'À propos' && r1.aria === 'page' && r1.pastille !== null && r1.pastille <= 2 && r1.onglets && r1.entete === 'none' && /a-propos\/$/.test(r1.url) && r1.titre === 'À propos', JSON.stringify(r1));
+      r1.rangee && r1.n === 7 && r1.actif === 'À propos' && r1.aria === 'page' && r1.pastille !== null && r1.pastille <= 2 && r1.onglets && r1.entete === 'none' && /a-propos\/$/.test(r1.url) && r1.titre === 'À propos', JSON.stringify(r1));
 
     /* 2. vers la gauche : Guide */
-    const f2 = await filmer(p, "allerSite(2)");
+    const f2 = await filmer(p, "allerSite(3)");      // (v388) Guide est le quatrième onglet
     await pret(p); await p.waitForTimeout(300);
     const r2 = await lire(p);
     const mouv2 = f2.filter(i => i.cs.length === 2);
@@ -106,7 +106,7 @@ const monotone = (xs, sens) => xs.every((x, i) => i === 0 || (sens > 0 ? x >= xs
       JSON.stringify({ images: mouv2.length, anc: anc2.filter((x, i) => i % 4 === 0), neu: neu2.filter((x, i) => i % 4 === 0), r2 }));
 
     /* 3. vers la droite : FAQ */
-    const f3 = await filmer(p, "allerSite(4)");
+    const f3 = await filmer(p, "allerSite(5)");      // (v388) FAQ, le sixième
     await pret(p); await p.waitForTimeout(300);
     const r3 = await lire(p);
     const mouv3 = f3.filter(i => i.cs.length === 2);
@@ -170,7 +170,7 @@ const monotone = (xs, sens) => xs.every((x, i) => i === 0 || (sens > 0 ? x >= xs
     await o.p.evaluate(() => { ouvrirSite('guide/'); });
     await pret(o.p); await o.p.waitForTimeout(500);
     const r8 = await o.p.evaluate(() => [...document.querySelectorAll('#siteVeil .so-onglet')].map(b => b.textContent));
-    dit('8. en anglais, les onglets se disent en anglais', r8.join('|') === 'Quiz by book|Bible questions|Guide|What\'s new|FAQ|About', JSON.stringify(r8));
+    dit('8. en anglais, les onglets se disent en anglais', r8.join('|') === 'Quiz by book|Bible questions|Bible verses|Guide|What\'s new|FAQ|About', JSON.stringify(r8));
     o.errs.forEach(x => errs.push(x));
     await o.ctx.close();
   } catch (e) { ko++; console.log('  KO  le banc a échoué : ' + e.message); }
