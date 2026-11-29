@@ -115,7 +115,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
 
     /* ---- 4 : un onglet repart de zéro ---- */
     await versConfidentialite(p);
-    await p.evaluate(() => allerSite(4));   // FAQ (v386 : « Questions bibliques » est le deuxième onglet)
+    await p.evaluate(() => allerSite(5));   // FAQ (v386 : « Questions bibliques » est le deuxième onglet ; v388 : « Versets bibliques » le troisième)
     await p.waitForTimeout(400); await charge(p); await p.waitForTimeout(900);
     const e5 = await etat(p);
     await p.evaluate(() => document.querySelector('#siteVeil .page-tete .sheet-grab').click());

@@ -379,6 +379,9 @@ const PAS_DU_TEXTE = new Map([
      l'autre — on veut pouvoir les regrouper. */
   ['promesse rejetée :',    'une étiquette de rapport d\'erreur, jamais affichée'],
   ['ressource absente :',   'idem'],
+  /* (v388) L'adresse d'une rubrique du site, première case de SITE_ONGLETS ;
+     le nom affiché, « Versets bibliques », est la seconde, et passe par T(). */
+  ['versets-bibliques/',    'l\'adresse d\'une rubrique du site (SITE_ONGLETS), jamais affichée'],
 ]);
 
 const trainent = new Map();

@@ -8,7 +8,8 @@ https://ebible.org/Scriptures/fraLSG_vpl.zip, une ligne par verset,
 « GEN 9:29 Tous les jours de Noé… »).
 
 Écrit contenu/questions-versets.json, que lit genere.py :
-  - le texte de chaque verset que citent les pages (contenu/questions_bible.py) ;
+  - le texte de chaque verset que citent les pages (contenu/questions_bible.py,
+    et depuis la v388 les versets par thème, contenu/versets_themes.py) ;
   - la Bible en chiffres, COMPTÉE dans ce texte : versets, chapitres et mots
     de chaque livre, le chapitre du milieu, les plus longs et les plus courts ;
   - la vérification de chaque citation : tout ce qui est écrit entre « » dans
@@ -27,6 +28,7 @@ SOURCE = sys.argv[1]
 sys.dont_write_bytecode = True       # rien à ranger dans contenu/ (__pycache__)
 sys.path.insert(0, ICI)
 import questions_bible as QB
+import versets_themes as VT
 
 # ------------------------------------------------------------ le texte
 V, ORDRE = {}, []
@@ -134,6 +136,28 @@ for q in QB.QUESTIONS:
         for k in ref_cles(r):
             CITES["%s %d:%d" % k] = propre(V[k])
 
+# ------------------------------------------------------------ (v388) les versets par thème
+# Chaque passage d'un thème est lu ici, comme ceux des questions. Il doit porter un des
+# mots du thème (« paix », « repos »…) — une référence fausse d'un verset montre un
+# autre texte, qui ne les porte pas — ou être admis pour une raison dite (hors) ; les
+# versets pour les enfants, eux, doivent être courts.
+SLUGS = [t["slug"] for t in VT.THEMES]
+assert len(SLUGS) == len(set(SLUGS)), "deux thèmes à la même adresse"
+assert sorted(x for g, l in VT.GROUPES for x in l) == sorted(SLUGS), "un thème hors du sommaire, ou deux fois"
+for t in VT.THEMES:
+    assert len(t["refs"]) == len(set(t["refs"])) and 12 <= len(t["refs"]) <= 16, (t["slug"], len(t["refs"]))
+    assert len(t["voisins"]) == 4 and all(v in SLUGS and v != t["slug"] for v in t["voisins"]), t["slug"]
+    assert all(r in t["refs"] for r in t.get("hors", {})), t["slug"]
+    assert len(t["intro"]) == 2 and t["quiz"], t["slug"]
+    for r in t["refs"]:
+        ks = ref_cles(r)
+        for k in ks: CITES["%s %d:%d" % k] = propre(V[k])
+        txt = propre(" ".join(V[k] for k in ks))
+        if t.get("court"):
+            assert mots(txt) <= t["court"], ("verset trop long pour un enfant", t["slug"], r, mots(txt))
+        else:
+            assert any(m.lower() in txt.lower() for m in t["mots"]) or r in t.get("hors", {}), ("verset sans un mot du thème", t["slug"], r, txt[:80])
+
 # ------------------------------------------------------------ chaque citation, mot pour mot
 # Ce qui est entre « » sur une page est une citation de la Bible, sauf ces
 # expressions (un proverbe, un nom d'usage, un mot expliqué) :
@@ -165,13 +189,45 @@ for q in QB.QUESTIONS:
         manque = [w for w in mots_lab if w not in txt]
         assert len(manque) <= 1, ("élément de liste loin de son verset", q["slug"], lab, r, manque)
 
+# (v388) Les thèmes : leurs citations, leurs mots absents, leurs comptes.
+THEMES = {}
+for t in VT.THEMES:
+    absents = t.get("absents", [])
+    for a in absents:
+        assert not re.search(r"(?<!\w)%s" % re.escape(norm(a)[:-2] if a.endswith("er") else norm(a)), TOUT), ("un mot dit absent est dans le texte", t["slug"], a)
+    for par in t["intro"]:
+        for cit in re.findall(r"«\s*([^»]+?)\s*»", par):
+            if cit in absents: continue
+            assert norm(cit) in TOUT, ("citation introuvable dans la Louis Segond 1910", t["slug"], cit)
+    d = {"passages": len(t["refs"])}
+    if t.get("compte"):
+        mot, motif = t["compte"][:2]
+        rx = re.compile(motif, 0 if mot[:1].isupper() else re.I)
+        par_l = {}
+        for k in ORDRE:
+            if rx.search(propre(V[k])): par_l[k[0]] = par_l.get(k[0], 0) + 1
+        n = sum(par_l.values())
+        assert n >= 10, ("trop peu de versets pour le dire", t["slug"], mot, n)
+        # Le livre où on le lit le plus souvent — ou les deux, à égalité (« foi » : Romains et Hébreux).
+        m = max(par_l.values())
+        haut = [b for b in CODES if par_l.get(b) == m]
+        assert len(haut) <= 2, ("trop de livres à égalité", t["slug"], haut)
+        d.update(compte=n, livres=len(par_l), haut=haut, haut_n=m)
+        if t.get("dont"):
+            rd = re.compile(t["dont"][1], re.I)
+            d["dont"] = sum(1 for k in ORDRE if rx.search(propre(V[k])) and rd.search(propre(V[k])))
+            assert 0 < d["dont"] < n, (t["slug"], d["dont"])
+    THEMES[t["slug"]] = d
+
 sortie = {
     "source": "Louis Segond 1910, texte publié par eBible.org (fraLSG_vpl.txt)",
     "versets": CITES,
     "stats": S,
     "livres": {b: par_livre[b] for b in CODES},
+    "themes": THEMES,
 }
 io.open(os.path.join(ICI, "questions-versets.json"), "w", encoding="utf-8", newline="\n").write(
     json.dumps(sortie, ensure_ascii=False, indent=1, sort_keys=False) + "\n")
+print("thèmes :", len(THEMES), "· passages :", sum(d["passages"] for d in THEMES.values()))
 print("versets cités :", len(CITES), "· versets :", S["versets"], "· chapitres :", S["chapitres"],
       "· milieu :", S["milieu_rang"], "· verset suivant le plus court :", S["court2"], S["court2_k"])
