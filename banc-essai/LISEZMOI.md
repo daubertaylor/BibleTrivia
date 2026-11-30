@@ -82,6 +82,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node site-langues.js        # (v390) le quiz par livre en anglais et en espagnol : traduit par le jeu, relié au français (hreflang), « Play » dans la langue
     node finitions.js           # (v391) Réglages pleins, volume sur une ligne, « Joueurs bloqués » à sa place, l'onglet Parcours retouché, plus de vibration, l'accueil en deux colonnes sur PC, les icônes d'une seule main, le décor quand le champ part avant le clavier
     node objectifs.js           # (v392) les seize objectifs au trait et au même carré, une couleur par famille, la même ombre, le même dessin dans la fiche et le bandeau
+    node logos-groupe.js        # (v393) les quinze logos des groupes au trait et au même carré, numéros et noms gardés, la même main que le jeu, le même dessin dans la liste et le menu
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -1002,3 +1003,16 @@ vraie pastille, avec sa classe.
 petits prophètes, levée de 18°, mesurait 22,5 sur 24 dans sa boîte, plus
 que tous les autres dessins ; elle est réduite à 93 %, et son trait
 compensé (2,15) pour rester de 2 à l'écran.
+
+## v393 : ce que les bancs ont appris
+
+**Un dessin juste peut être mal placé.** La colombe redessinée se lisait
+bien, mais son centre était 1,6 plus haut que celui des autres logos :
+dans une liste, une pastille sur quinze avait l'air de flotter.
+`logos-groupe.js` tient chaque dessin au centre à 1,5 près, et le rameau
+d'olivier, trop petit (14,1 sur 24), a été agrandi de 15 %, trait compensé.
+
+**Un numéro gardé par le serveur ne se déplace jamais.** Le banc relit les
+seize places de `LOGOS_GROUPE` et leurs noms dans l'ordre : redessiner est
+permis, renuméroter ne l'est pas (un groupe changerait de logo sans que
+personne ne l'ait choisi).
