@@ -175,6 +175,14 @@ du serveur, l'essai de chaque rappel), `rappels` (la fonction : `moi`,
 
 ## La prière et la lecture, à l'heure choisie (v326)
 
+> **(v391) La lecture est retirée du jeu.** Seule la prière reste dans les
+> Réglages. Un téléphone qui l'avait allumée l'éteint au lancement, comme
+> sous le doigt du joueur : le serveur reçoit `p_lecture = -1`, et si c'était
+> son seul rappel, le téléphone se désinscrit (`push_oublier`). La fonction
+> `rappels.ts` et la table gardent la colonne `lecture` : un téléphone pas
+> encore mis à jour continue d'être servi, et rien n'est à recoller dans
+> Supabase.
+
 « Dans les réglages, un bouton qui rappelle de prier à une certaine heure de
 la journée, et la lecture aussi. » Deux rangées sous « Rappels », dans le jeu
 installé : **Prière** et **Lecture de la Bible**, chacune avec son heure (le

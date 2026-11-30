@@ -33,7 +33,7 @@ const SORTES = [
   ['revoir',     'pourpre', 'ICONS.cible'],
   ['absence',    'vert',    'ICONS.trophy'],
   ['verset',     'or',      'ACH_ICONS.scroll'],
-  ['priere',     'indigo',  'LOGOS_GROUPE[11].svg'],
+  ['priere',     'indigo',  'ICONS.priere'],          // (v391) la bougie au trait, celle des Réglages
   ['lecture',    'rose',    'ICONS.book'],
   ['rappels',    'jade',    'ICONS.bell'],
   ['message',    'corail',  'ICONS.bulles'],

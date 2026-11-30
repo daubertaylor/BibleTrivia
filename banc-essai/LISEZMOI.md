@@ -80,6 +80,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node site-versets.js        # (v388) les versets bibliques par thème : mot pour mot, comptés, joués ; la date de chaque page
     node site-quiz.js           # (v389) les quiz par thème : des questions du jeu entières, jouées ; les sept énoncés corrigés
     node site-langues.js        # (v390) le quiz par livre en anglais et en espagnol : traduit par le jeu, relié au français (hreflang), « Play » dans la langue
+    node finitions.js           # (v391) Réglages pleins, volume sur une ligne, « Joueurs bloqués » à sa place, l'onglet Parcours retouché, plus de vibration, l'accueil en deux colonnes sur PC, les icônes d'une seule main, le décor quand le champ part avant le clavier
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -951,3 +952,39 @@ lien « En français : le quiz biblique », dans le pied des pages anglaises,
 était écrit avec une espace ordinaire devant les deux-points : `site.js` l'a
 vu. Il prend maintenant l'espace insécable du français ; le texte anglais et
 espagnol n'en a aucune (`site-langues.js`).
+
+## v391 : ce que les bancs ont appris
+
+**Un geste se vérifie dans les deux ordres où un doigt peut le faire.**
+`decor-clavier.js` rangeait le clavier PUIS quittait le champ ; dans la vraie
+vie, on touche souvent ailleurs, et le champ part d'abord. Dans cet ordre-là,
+sur un navigateur dont la fenêtre rétrécit avec le clavier, la hauteur du
+décor était relevée pendant la descente (915, 667, 750, 832, 915 px) : la
+photo se recadrait à chaque pas. `finitions.js` rejoue l'autre ordre.
+
+**Une place réservée (content-visibility) se mesure dans l'état réel du
+jeu, pas dans celui du banc.** La hauteur d'une unité fermée du Parcours
+dépend de la taille du texte (rem), donc de la hauteur de l'écran : réglée
+sur un seul écran, elle était fausse de 25 px ailleurs. Et même juste à un
+pixel près, l'arrondi des pierres se cumule : `parcours-arrivee.js` a vu le
+verre du bas du chemin bouger de 0,84 px entre le glissement et l'arrivée.
+Les deux unités fermées qui peuvent paraître à l'arrivée sont donc
+calculées comme avant ; seules les suivantes, toujours loin de l'écran,
+sont sautées.
+
+**Une règle CSS qui ne vise rien ne dit rien.** `.set-groupe:last-of-type`
+ne désignait pas le dernier groupe des Réglages : le dernier `div` de la
+feuille, ce sont les liens. Personne ne l'aurait vu sans mesurer la page
+bord à bord.
+
+**Un banc doit être rouge sur la version d'avant.** `finitions.js` a été
+lancé sur la v390 : il y échoue sur tout ce qu'il protège ; son premier
+contrôle du relief de la flèche y passait encore (un reflet intérieur
+suffisait) — il exige maintenant le bord épaissi du bas.
+
+**Une couleur changée à sa source change aussi ce qu'on a photographié
+d'elle.** Les vignettes des notifications Android sont des photos des
+pastilles du jeu (`notifications/icones/fabriquer.js`). L'ardoise devenue
+pierre, `notifs-android.js` a trouvé la vignette de la Modération à 44
+d'écart de la palette. On relance `fabriquer.js` après tout changement de
+palette ou d'une icône qu'une notification porte.
