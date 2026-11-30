@@ -8263,7 +8263,7 @@
      au coin, hors du jeu, quand la barre du bas est là (l'accueil et les
      onglets, jamais pendant une partie) ; sur un téléphone,
      ils ne prennent aucune place (« À propos », dans les Réglages, y mène). -->
-<nav id="liens-site" aria-label="Le site de Yada" data-nosnippet><a href="quiz-biblique/">Quiz biblique par livre</a><a href="questions/">Questions sur la Bible</a><a href="versets-bibliques/">Versets bibliques par thème</a><a href="guide/">Guide du jeu</a><a href="nouveautes/">Nouveautés</a><a href="faq/">Questions fréquentes</a><a href="a-propos/">À propos</a><a href="confidentialite">Confidentialité</a><a href="mentions-legales/">Mentions légales</a><a href="contact/">Contact</a></nav>
+<nav id="liens-site" aria-label="Le site de Yada" data-nosnippet><a href="quiz-biblique/">Quiz biblique par livre</a><a href="en/bible-quiz/" hreflang="en" lang="en">Bible quiz in English</a><a href="es/quiz-biblico/" hreflang="es" lang="es">Quiz bíblico en español</a><a href="quiz/">Quiz bibliques par thème</a><a href="questions/">Questions sur la Bible</a><a href="versets-bibliques/">Versets bibliques par thème</a><a href="guide/">Guide du jeu</a><a href="nouveautes/">Nouveautés</a><a href="faq/">Questions fréquentes</a><a href="a-propos/">À propos</a><a href="confidentialite">Confidentialité</a><a href="mentions-legales/">Mentions légales</a><a href="contact/">Contact</a></nav>
 <!-- (v381) LA VITRINE DU SITE, À CÔTÉ DU JEU, SUR UN GRAND ÉCRAN. AdSense
      refusait le site pour « contenu à faible valeur » : l'accueil est le jeu,
      et un examinateur, sur son ordinateur, n'y lisait que le menu du jeu et
@@ -10631,6 +10631,20 @@ function langueSuivante(){
   try{ render(); }catch(e){}
 }
 try{
+  /* (v390) LA LANGUE DEMANDÉE PAR L'ADRESSE. Les pages du site en anglais et en
+     espagnol ouvrent le jeu avec « ?lang=en » ou « ?lang=es » : le visiteur qui
+     lisait en anglais arrive dans un jeu en anglais. C'est un choix explicite (il
+     a touché « Play ») : il est retenu comme celui des Réglages. Puis l'adresse
+     redevient celle du jeu, sans paramètre (rien à partager de travers). */
+  try{
+    const u = new URLSearchParams(location.search), d = u.get("lang");
+    if(d && LANGUES.some(x => x.cle === d && x.dispo)){
+      localStorage.setItem("bt_langue", d);
+      u.delete("lang");
+      const q = u.toString();
+      history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + location.hash);
+    }
+  }catch(e){}
   const l = localStorage.getItem("bt_langue");
   if(l && LANGUES.some(x => x.cle === l && x.dispo)) LANGUE = l;
   /* ===== APRÈS LE CORPS DU SCRIPT, PAS PENDANT =====
@@ -11329,7 +11343,7 @@ const BANK = {
     { q:"Qui a été enfermé avec des lions toute la nuit ?", options:["Daniel","Ézéchiel","Néhémie","Mardochée"], correct:"Daniel", fact:"La gueule des lions resta close toute la nuit près de Daniel (Daniel 6)." },
     { q:"Quel disciple tenait la bourse commune des douze ?", options:["Judas","Pierre","Matthieu","Philippe"], correct:"Judas", fact:"« Il était voleur, et, tenant la bourse, il prenait ce qu'on y mettait » (Jean 12:6)." },
     { q:"Quel peuple a marché quarante ans dans le désert ?", options:["Les Hébreux","Les Philistins","Les Égyptiens","Les Cananéens"], correct:"Les Hébreux", fact:"À cause de leur incrédulité, ils errèrent quarante ans au désert (Nombres 14)." },
-    { q:"Quel apôtre était médecin et écrivit un évangile ?", options:["Marc","Luc","Matthieu","Jean"], correct:"Luc", fact:"Paul appelle Luc « le médecin bien-aimé » (Colossiens 4:14)." },
+    { q:"Quel compagnon de Paul était médecin et écrivit un évangile ?", options:["Marc","Luc","Matthieu","Jean"], correct:"Luc", fact:"Paul appelle Luc « le médecin bien-aimé » (Colossiens 4:14)." },
     { q:"Qui a été la mère de Jean-Baptiste ?", options:["Marie","Élisabeth","Anne","Marthe"], correct:"Élisabeth", fact:"Âgée et sans enfant, Élisabeth enfanta Jean-Baptiste (Luc 1)." },
     { q:"Qui a offert son fils Isaac en sacrifice, arrêté par un ange ?", options:["Abraham","Jacob","Noé","Loth"], correct:"Abraham", fact:"Un ange arrêta le bras d'Abraham : un bélier fut offert à la place (Genèse 22)." },
     { q:"Quelle ville a été détruite avec Gomorrhe ?", options:["Ninive","Babylone","Sodome","Jéricho"], correct:"Sodome", fact:"Par le feu (Genèse 19)." },
@@ -11705,7 +11719,7 @@ const BANK = {
     { q:"Quel prophète pressa le peuple d'achever la reconstruction du Temple ?", options:["Aggée","Joël","Amos","Abdias"], correct:"Aggée", fact:"« Est-ce le temps d'habiter vos maisons lambrissées ? » (Aggée 1)." },
     { q:"Quel prophète, appelé enfant, servit sous le prêtre Éli ?", options:["Samuel","David","Élie","Nathan"], correct:"Samuel", fact:"Il oignit plus tard Saül, puis David (1 Samuel 3)." },
     { q:"Quel prophète courut se cacher sous un genêt, épuisé ?", options:["Élie","Élisée","Jonas","Jérémie"], correct:"Élie", fact:"Un ange le nourrit pour le voyage jusqu'à l'Horeb (1 Rois 19)." },
-    { q:"Quel apôtre fut lapidé, premier martyr de l'Église ?", options:["Étienne","Jacques","Pierre","Barnabas"], correct:"Étienne", fact:"Il vit « le ciel ouvert » avant de mourir (Actes 7)." },
+    { q:"Quel disciple fut lapidé, premier martyr de l'Église ?", options:["Étienne","Jacques","Pierre","Barnabas"], correct:"Étienne", fact:"Il vit « le ciel ouvert » avant de mourir (Actes 7)." },
     { q:"Quel diacre baptisa un haut fonctionnaire éthiopien ?", options:["Philippe","Étienne","Corneille","Barnabas"], correct:"Philippe", fact:"L'Éthiopien lisait le prophète Ésaïe sur son char (Actes 8)." },
     { q:"Quel compagnon de Paul était surnommé « fils d'encouragement » ?", options:["Barnabas","Silas","Tite","Timothée"], correct:"Barnabas", fact:"Il introduisit Saul auprès des apôtres méfiants (Actes 9)." },
     { q:"Sur quelle place d'Athènes Paul parla-t-il du « Dieu inconnu » ?", options:["L'Aréopage","Le Forum","L'agora seule","Le stade"], correct:"L'Aréopage", fact:"Certains crurent, dont Denys l'Aréopagite (Actes 17)." },
@@ -12335,13 +12349,13 @@ const BANK = {
     { q:"Quel arbre, aux feuilles guérissant les nations, est dans la cité céleste ?", options:["L'arbre de vie","L'olivier","Le figuier","Le cèdre"], correct:"L'arbre de vie", fact:"Il borde le fleuve de la vie (Apocalypse 22)." },
     { q:"Quel roi assyrien déporta les dix tribus du royaume du Nord ?", options:["Salmanasar","Nebucadnetsar","Sanchérib","Neco"], correct:"Salmanasar", fact:"Samarie tomba après trois ans de siège (2 Rois 17)." },
     { q:"Quel gouverneur romain, à Corinthe, refusa de juger Paul ?", options:["Gallion","Félix","Festus","Pilate"], correct:"Gallion", fact:"« Je ne veux pas être juge de ces choses » (Actes 18)." },
-    { q:"Quel apôtre baptisa Saul de Tarse à Damas ?", options:["Ananias","Barnabas","Pierre","Étienne"], correct:"Ananias", fact:"Des écailles tombèrent des yeux de Saul (Actes 9:17)." },
+    { q:"Quel disciple baptisa Saul de Tarse à Damas ?", options:["Ananias","Barnabas","Pierre","Étienne"], correct:"Ananias", fact:"Des écailles tombèrent des yeux de Saul (Actes 9:17)." },
     { q:"Quel roi de Juda, encore enfant, fut caché six ans par le prêtre Jehojada ?", options:["Joas","Josias","Ozias","Achaz"], correct:"Joas", fact:"Il fut couronné à sept ans (2 Rois 11)." },
     { q:"Quelle femme, mère de Moïse, appartenait à la tribu de Lévi ?", options:["Jokébed","Séphora","Miriam","Élischéba"], correct:"Jokébed", fact:"Épouse d'Amram (Exode 6:20)." },
     { q:"Quel homme, à Lystre, fut d'abord pris pour le dieu Hermès avec Paul ?", options:["Barnabas","Silas","Timothée","Tite"], correct:"Barnabas", fact:"On prit Barnabas pour Zeus et Paul pour Hermès (Actes 14)." },
     { q:"Quelle mesure d'huile et de farine ne s'épuisa pas chez la veuve de Sarepta ?", options:["Un pot et une cruche","Un panier et une jarre","Un sac et une outre","Un vase et un tonneau"], correct:"Un pot et une cruche", fact:"« La farine ne manqua pas, l'huile ne diminua pas » (1 Rois 17)." },
     { q:"Quel juge conduisit Israël avant Samuel, aveugle à la fin de sa vie ?", options:["Éli","Othniel","Samson","Ehud"], correct:"Éli", fact:"Il tomba de son siège en apprenant la prise de l'arche (1 Samuel 4)." },
-    { q:"Quel roi vit son armée assyrienne décimée par l'ange de l'Éternel ?", options:["Ézéchias","Josias","Achaz","Manassé"], correct:"Ézéchias", fact:"185 000 hommes périrent en une nuit (2 Rois 19:35)." },
+    { q:"Quel roi vit l'armée assyrienne venue contre lui décimée par l'ange de l'Éternel ?", options:["Ézéchias","Josias","Achaz","Manassé"], correct:"Ézéchias", fact:"185 000 hommes périrent en une nuit (2 Rois 19:35)." },
     { q:"Quel roi d'Israël se fit passer pour un simple soldat et fut tué à Ramoth ?", options:["Achab","Josaphat","Jéhu","Omri"], correct:"Achab", fact:"Une flèche « tirée au hasard » l'atteignit (1 Rois 22)." },
     { q:"Quel gendre de Saül fut privé du trône au profit de David ?", options:["Isch-Boscheth","Jonathan","Abner","Mephiboscheth"], correct:"Isch-Boscheth", fact:"Un fils de Saül, roi rival un temps (2 Samuel 2)." },
     { q:"Quel fils boiteux de Jonathan David traita-t-il avec bonté ?", options:["Mephiboscheth","Isch-Boscheth","Kileab","Absalom"], correct:"Mephiboscheth", fact:"Il mangea à la table du roi (2 Samuel 9)." },
@@ -12475,7 +12489,7 @@ const BANK = {
     { q:"Quel prophète vit un homme vêtu de lin près du Tigre ?", options:["Daniel","Ézéchiel","Zacharie","Amos"], correct:"Daniel", fact:"Daniel vit près du Tigre un homme vêtu de lin, éblouissant (Daniel 10)." },
     { q:"Quel roi ordonna de compter le peuple contre l'avis de Joab ?", options:["David","Salomon","Saül","Roboam"], correct:"David", fact:"Malgré l'avis de Joab, David ordonna un recensement du peuple (2 Samuel 24)." },
     { q:"Quel roi a fait alliance avec Hiram de Tyr ?", options:["Salomon","David","Achab","Ézéchias"], correct:"Salomon", fact:"Salomon s'allia à Hiram de Tyr pour bâtir le Temple (1 Rois 5)." },
-    { q:"Quel roi a été enterré à Sichem, ses os rapportés d'Égypte ?", options:["Joseph","Jacob","Moïse","Josué"], correct:"Joseph", fact:"Les os de Joseph, rapportés d'Égypte, reposent à Sichem (Josué 24:32)." },
+    { q:"Les os de quel homme, rapportés d'Égypte, furent enterrés à Sichem ?", options:["Joseph","Jacob","Moïse","Josué"], correct:"Joseph", fact:"Les os de Joseph, rapportés d'Égypte, reposent à Sichem (Josué 24:32)." },
     { q:"Quel homme conduisit le premier retour d'exil ?", options:["Zorobabel","Esdras","Néhémie","Aggée"], correct:"Zorobabel", fact:"Zorobabel conduisit le premier retour des exilés à Jérusalem (Esdras 2)." },
     { q:"Quel roi vit trois hommes marcher dans la fournaise ?", options:["Nebucadnetsar","Belschatsar","Darius","Cyrus"], correct:"Nebucadnetsar", fact:"Un quatrième homme apparut avec les trois dans la fournaise (Daniel 3)." },
     { q:"Quel apôtre fut aveuglé, puis guéri par Ananias ?", options:["Paul","Pierre","Barnabas","Étienne"], correct:"Paul", fact:"Ananias imposa les mains à Saul, qui recouvra aussitôt la vue (Actes 9)." },
@@ -12516,7 +12530,7 @@ const BANK = {
     { q:"Quel roi fut enterré avec les honneurs après avoir cherché Dieu jeune ?", options:["Josias","Ézéchias","Ozias","Joas"], correct:"Josias", fact:"Josias, qui chercha Dieu dès sa jeunesse, fut pleuré de tout Juda (2 Chroniques 35)." },
     { q:"Quel prophète maria une prophétesse qui enfanta Maher-Schalal ?", options:["Ésaïe","Osée","Jérémie","Ézéchiel"], correct:"Ésaïe", fact:"Le fils d'Ésaïe reçut le nom-signe Maher-Schalal-Chash-Baz (Ésaïe 8:3)." },
     { q:"Quel homme survécut à un serpent sans mal, à Malte ?", options:["Paul","Pierre","Jean","Barnabas"], correct:"Paul", fact:"À Malte, Paul secoua dans le feu un serpent sans en souffrir (Actes 28:5)." },
-    { q:"Quel roi fit un veau d'or au désert ?", options:["Aaron","Moïse","Josué","Coré"], correct:"Aaron", fact:"En l'absence de Moïse, Aaron céda et fondit un veau d'or (Exode 32)." },
+    { q:"Qui fit un veau d'or au désert ?", options:["Aaron","Moïse","Josué","Coré"], correct:"Aaron", fact:"En l'absence de Moïse, Aaron céda et fondit un veau d'or (Exode 32)." },
     { q:"Quel frère de Moïse fut appelé au sacerdoce ?", options:["Aaron","Coré","Nadab","Éléazar"], correct:"Aaron", fact:"Aaron, frère de Moïse, fut établi premier grand prêtre d'Israël (Exode 28)." },
     { q:"Quel roi mourut lépreux, isolé dans une maison ?", options:["Ozias","Achaz","Joas","Manassé"], correct:"Ozias", fact:"Lépreux, le roi Ozias finit ses jours à l'écart de tous (2 Chroniques 26:21)." },
     { q:"Quel homme reçut la promesse d'une descendance comme les étoiles ?", options:["Abraham","Isaac","Jacob","Moïse"], correct:"Abraham", fact:"« Compte les étoiles… telle sera ta descendance », dit Dieu à Abraham (Genèse 15:5)." },
@@ -12762,7 +12776,7 @@ const BANK = {
     { q:"Quelle mesure de blé se vendait pour un denier au troisième sceau ?", options:["Une mesure","Trois mesures","Sept mesures","Dix mesures"], correct:"Une mesure", fact:"Apocalypse 6:6, signe de famine." },
     { q:"Qui fut le père de Booz selon Matthieu 1 ?", options:["Salmon","Obed","Nachschon","Jessé"], correct:"Salmon", fact:"Matthieu 1:5 ; sa mère était Rahab." },
     { q:"Combien de générations sépare Matthieu de David à la déportation ?", options:["Quatorze","Douze","Dix","Vingt"], correct:"Quatorze", fact:"Matthieu 1:17, structure en trois séries de quatorze." },
-    { q:"Quel apôtre Paul laissa-t-il malade à Milet ?", options:["Trophime","Tychique","Éraste","Onésiphore"], correct:"Trophime", fact:"2 Timothée 4:20." },
+    { q:"Quel compagnon Paul laissa-t-il malade à Milet ?", options:["Trophime","Tychique","Éraste","Onésiphore"], correct:"Trophime", fact:"2 Timothée 4:20." },
     { q:"Qui, selon 2 Timothée, abandonna Paul par amour du siècle présent ?", options:["Démas","Alexandre","Hyménée","Philète"], correct:"Démas", fact:"2 Timothée 4:10 ; il partit à Thessalonique." },
     { q:"Quel animal mordit Paul sans lui faire de mal, après le naufrage ?", options:["Une vipère","Un scorpion","Un chien","Un serpent d'eau"], correct:"Une vipère", fact:"Il la secoua dans le feu ; les habitants le crurent d'abord meurtrier, puis dieu (Actes 28:3-6)." },
     { q:"Quel autre nom le livre des Actes donne-t-il au magicien Élymas ?", options:["Bar-Jésus","Barnabas","Bartimée","Barsabbas"], correct:"Bar-Jésus", fact:"« Un faux prophète juif, nommé Bar-Jésus » (Actes 13:6)." },
@@ -12968,7 +12982,58 @@ let rangParEnonce = null;
    version anglaise. */
 const ENONCES_CORRIGES = {
   "Combien de personnes ont été sauvées dans l'arche de Noé, selon 2 Pierre 3:20 ?":
-    "Combien de personnes ont été sauvées dans l'arche de Noé, selon 1 Pierre 3:20 ?"
+    "Combien de personnes ont été sauvées dans l'arche de Noé, selon 1 Pierre 3:20 ?",
+  /* (v389) LES QUINZE DE LA v370 ET LES SEPT DE LA v389. Ces énoncés ont été
+     récrits (une note de correction restée visible, « Quel roi » pour Josué,
+     Aaron ou Joseph, « Quel apôtre » pour Étienne ou Luc) sans laisser leur
+     ancien texte ici : une erreur notée avant la correction revenait dans
+     « À revoir » avec l'énoncé fautif, en français même pour qui joue en
+     anglais ou en espagnol. Mêmes propositions, même réponse, même place
+     dans la banque : seul l'énoncé change. */
+  "Combien de jours Jonas a-t-il prêché à Ninive ? (marche)":
+    "Ninive, où prêcha Jonas, était une ville de combien de jours de marche ?",
+  "Quel roi a fait tomber les murs de Jéricho ? (chef)":
+    "Quel chef a fait tomber les murs de Jéricho ?",
+  "Qui a marché quarante ans dans le désert ? (peuple)":
+    "Quel peuple a marché quarante ans dans le désert ?",
+  "Quel roi a vaincu Goliath ? (son adversaire)":
+    "Qui a vaincu Goliath ?",
+  "Quel roi a vaincu les Amalécites du temps de Moïse ? (chef)":
+    "Quel chef a vaincu les Amalécites du temps de Moïse ?",
+  "Quel roi a fait bâtir le second Temple ? (dirigeant du retour)":
+    "Quel chef du retour d'exil posa les fondations du second Temple ?",
+  "Quel disciple a demandé à s'asseoir à la droite de Jésus ? (avec son frère)":
+    "Quel disciple, avec son frère, demanda à s'asseoir à la droite de Jésus ?",
+  "Quel roi a partagé son royaume entre Israël et Juda ? (après lui)":
+    "Après quel roi le royaume se divisa-t-il entre Israël et Juda ?",
+  "Quel prophète a résisté au roi Achab avec Élie ? (successeur)":
+    "Quel prophète poursuivit l'œuvre d'Élie face aux rois d'Israël ?",
+  "Quel homme fut ressuscité par Pierre à Jaffa ? (une femme)":
+    "Quelle femme Pierre ressuscita-t-il à Joppé ?",
+  "Quel homme vit une échelle atteignant le ciel ? (patriarche)":
+    "Quel patriarche vit une échelle atteignant le ciel ?",
+  "Comment furent renommés Daniel et ses amis à Babylone ? (Daniel)":
+    "Quel nom Daniel reçut-il à Babylone ?",
+  "Quel roi de Juda fit une réforme à huit ans de règne ? (monté enfant)":
+    "Quel roi de Juda, monté sur le trône à huit ans, mena une grande réforme ?",
+  "Quel roi mit fin au culte des veaux d'or ? (réformateur du Nord)":
+    "Quel roi mit fin au culte de Baal en Israël ?",
+  "Quel homme fut lévite, aïeul lointain, appelé au sacerdoce ? (frère de Moïse)":
+    "Quel frère de Moïse fut appelé au sacerdoce ?",
+  "Quel roi a été enterré à Sichem, ses os rapportés d'Égypte ?":
+    "Les os de quel homme, rapportés d'Égypte, furent enterrés à Sichem ?",
+  "Quel roi fit un veau d'or au désert ?":
+    "Qui fit un veau d'or au désert ?",
+  "Quel roi vit son armée assyrienne décimée par l'ange de l'Éternel ?":
+    "Quel roi vit l'armée assyrienne venue contre lui décimée par l'ange de l'Éternel ?",
+  "Quel apôtre fut lapidé, premier martyr de l'Église ?":
+    "Quel disciple fut lapidé, premier martyr de l'Église ?",
+  "Quel apôtre baptisa Saul de Tarse à Damas ?":
+    "Quel disciple baptisa Saul de Tarse à Damas ?",
+  "Quel apôtre Paul laissa-t-il malade à Milet ?":
+    "Quel compagnon Paul laissa-t-il malade à Milet ?",
+  "Quel apôtre était médecin et écrivit un évangile ?":
+    "Quel compagnon de Paul était médecin et écrivit un évangile ?"
 };
 function enonceActuel(e){
   return (typeof e === "string" && Object.prototype.hasOwnProperty.call(ENONCES_CORRIGES, e)) ? ENONCES_CORRIGES[e] : e;
@@ -13207,7 +13272,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v388";
+const VERSION_JEU = "v390";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -32269,6 +32334,8 @@ function cheminSite(url){
 function ongletDuSite(url){
   const c = cheminSite(url).replace(/index\.html$/, "");
   for(let k = 0; k < SITE_ONGLETS.length; k++) if(c.indexOf(SITE_ONGLETS[k][0]) === 0) return k;
+  /* (v389) Les quiz par thème (quiz/…) sont des quiz : leur onglet est « Quiz par livre ». */
+  if(c.indexOf("quiz/") === 0) return 0;
   return -1;
 }
 function cadreSite(chemin){

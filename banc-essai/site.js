@@ -12,11 +12,15 @@
         d'autre (si la banque change sans que le site soit régénéré, ce banc
         le dit) ; 66 pages de livres, chacune avec ses questions ; (v386) les
         pages des questions sur la Bible en reprennent trois chacune — (v388)
-        et celles des versets par thème aussi : elles ne comptent pas dans
+        et celles des versets par thème aussi ; (v389) les quiz par thème en
+        reprennent bien davantage : elles ne comptent pas dans
         « une seule fois », mais ce sont bien des questions du jeu, entières
         et justes ;
+        (v390) Les pages en anglais (en/) et en espagnol (es/) sont faites
+        des mêmes questions, traduites : site-langues.js les vérifie ;
      3. chaque page : servie, titrée, décrite, une adresse de référence en
-        yadaquiz.app, un seul titre h1, en français — (v367) à la française :
+        yadaquiz.app, un seul titre h1, en français — (v390) ou dans sa langue
+        sous en/ et es/ — ; (v367) à la française :
         aucune espace ordinaire devant « : ; ? ! » », après « « », ni dans un
         nombre (1 796) — ; aucun lien mort (tous
         les liens internes mènent à un fichier du dépôt) ; le plan du site
@@ -105,9 +109,9 @@ function existe(rel){
     for (const a of adresses) {
       if (a === '' || a === 'confidentialite') continue;
       pages[a] = await lirePage(a);
-      for (const q of pages[a].qs) {
+      for (const q of (/^(en|es)\//.test(a) ? [] : pages[a].qs)) {
         const k = net(q.q);
-        if (a.startsWith('questions/') || a.startsWith('versets-bibliques/')) { reprises.push(k); if (q.n !== 4 || net(q.bonne) !== net(q.rep)) maladroites.push(k); continue; }
+        if (a.startsWith('questions/') || a.startsWith('versets-bibliques/') || a.startsWith('quiz/')) { reprises.push(k); if (q.n !== 4 || net(q.bonne) !== net(q.rep)) maladroites.push(k); continue; }
         vues.set(k, (vues.get(k) || 0) + 1);
         if (q.n !== 4 || net(q.bonne) !== net(q.rep)) maladroites.push(k);
       }
@@ -134,7 +138,7 @@ function existe(rel){
     for (const a in pages) {
       const g = pages[a];
       if (g.typo.length) malTenues.push(a + ' typographie : ' + JSON.stringify(g.typo.slice(0, 3)) + ' (' + g.typo.length + ')');
-      if (g.statut !== 200 || g.titre.length < 15 || g.desc.length < 70 || g.canon !== 'https://yadaquiz.app/' + a || g.h1 !== 1 || g.lang !== 'fr') malTenues.push(a + ' ' + JSON.stringify({ s: g.statut, t: g.titre.length, d: g.desc.length, c: g.canon, h1: g.h1, l: g.lang }));
+      if (g.statut !== 200 || g.titre.length < 15 || g.desc.length < 70 || g.canon !== 'https://yadaquiz.app/' + a || g.h1 !== 1 || g.lang !== ((a.match(/^(en|es)\//) || [])[1] || 'fr')) malTenues.push(a + ' ' + JSON.stringify({ s: g.statut, t: g.titre.length, d: g.desc.length, c: g.canon, h1: g.h1, l: g.lang }));
       for (const h of g.liens) {
         if (/^(https?:|mailto:|tel:|#)/.test(h)) continue;
         const rel = path.posix.normalize(path.posix.join(a, h));
@@ -142,8 +146,8 @@ function existe(rel){
       }
     }
     const robots = fs.readFileSync(path.join(RACINE, 'robots.txt'), 'utf8');
-    const attendues = ['', 'quiz-biblique/', 'questions/', 'versets-bibliques/', 'guide/', 'a-propos/', 'faq/', 'nouveautes/', 'confidentialite'];
-    dit('3. chaque page : servie, titrée, décrite, son adresse de référence en yadaquiz.app, un seul h1, en français, à la française ; aucun lien mort ; le plan les liste toutes, robots.txt l\'annonce',
+    const attendues = ['', 'quiz-biblique/', 'en/bible-quiz/', 'es/quiz-biblico/', 'quiz/', 'questions/', 'versets-bibliques/', 'guide/', 'a-propos/', 'faq/', 'nouveautes/', 'confidentialite'];
+    dit('3. chaque page : servie, titrée, décrite, son adresse de référence en yadaquiz.app, un seul h1, dans sa langue, à la française ; aucun lien mort ; le plan les liste toutes, robots.txt l\'annonce',
       malTenues.length === 0 && morts.size === 0 && attendues.every(x => adresses.includes(x)) && adresses.length >= 72
       && /^Sitemap: https:\/\/yadaquiz\.app\/sitemap\.xml$/m.test(robots) && !/^Disallow: \/\s*$/m.test(robots),
       JSON.stringify({ malTenues: malTenues.slice(0, 3), morts: [...morts].slice(0, 5), adresses: adresses.length }));
