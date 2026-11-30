@@ -81,6 +81,10 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node site-quiz.js           # (v389) les quiz par thème : des questions du jeu entières, jouées ; les sept énoncés corrigés
     node site-langues.js        # (v390) le quiz par livre en anglais et en espagnol : traduit par le jeu, relié au français (hreflang), « Play » dans la langue
     node finitions.js           # (v391) Réglages pleins, volume sur une ligne, « Joueurs bloqués » à sa place, l'onglet Parcours retouché, plus de vibration, l'accueil en deux colonnes sur PC, les icônes d'une seule main, le décor quand le champ part avant le clavier
+    node objectifs.js           # (v392) les seize objectifs au trait et au même carré, une couleur par famille, la même ombre, le même dessin dans la fiche et le bandeau
+    node logos-groupe.js        # (v393) les quinze logos des groupes au trait et au même carré, numéros et noms gardés, la même main que le jeu, le même dessin dans la liste et le menu
+    node jeux-icones.js         # (v394) les icônes des cinq jeux au trait de 2 écrit dans le dessin, au même carré, une couleur par jeu, le jeu du jour dans la sienne
+    node icones-da.js           # (v395) toutes les icônes de ICONS rangées en trois familles : pictogrammes au trait de 2 et au même carré, signes d'interface, illustrations
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -988,3 +992,49 @@ pastilles du jeu (`notifications/icones/fabriquer.js`). L'ardoise devenue
 pierre, `notifs-android.js` a trouvé la vignette de la Modération à 44
 d'écart de la palette. On relance `fabriquer.js` après tout changement de
 palette ou d'une icône qu'une notification porte.
+
+## v392 : ce que les bancs ont appris
+
+**On compare à la vraie chose, pas à son squelette.** Pour l'ombre des
+objectifs, `objectifs.js` prenait pour modèle une pastille des Réglages
+sans couleur : elle a une autre ombre que toutes celles qu'on voit (aucune
+pastille des Réglages n'est sans couleur). Le modèle est maintenant une
+vraie pastille, avec sa classe.
+
+**Un dessin tourné prend plus de place qu'on ne croit.** La trompette des
+petits prophètes, levée de 18°, mesurait 22,5 sur 24 dans sa boîte, plus
+que tous les autres dessins ; elle est réduite à 93 %, et son trait
+compensé (2,15) pour rester de 2 à l'écran.
+
+## v393 : ce que les bancs ont appris
+
+**Un dessin juste peut être mal placé.** La colombe redessinée se lisait
+bien, mais son centre était 1,6 plus haut que celui des autres logos :
+dans une liste, une pastille sur quinze avait l'air de flotter.
+`logos-groupe.js` tient chaque dessin au centre à 1,5 près, et le rameau
+d'olivier, trop petit (14,1 sur 24), a été agrandi de 15 %, trait compensé.
+
+**Un numéro gardé par le serveur ne se déplace jamais.** Le banc relit les
+seize places de `LOGOS_GROUPE` et leurs noms dans l'ordre : redessiner est
+permis, renuméroter ne l'est pas (un groupe changerait de logo sans que
+personne ne l'ait choisi).
+
+## v394 : ce que les bancs ont appris
+
+**Une règle de feuille de style ne corrige que là où elle passe.** Depuis la
+v391, une règle force le trait de 2 dans les pastilles ; les icônes des jeux
+étaient écrites à 1,9 et paraissaient justes dans l'onglet Jeux. Ailleurs (la
+tuile du Parcours, la puce d'une partie), la règle ne passe pas : elles
+gardaient 1,9. `jeux-icones.js` regarde le dessin hors de toute pastille.
+
+**Un dessin relu par le navigateur ne s'écrit plus comme sa source.** Le
+premier jet du banc comparait le texte de `ICONS` à celui de la page : un
+`<path/>` relu devient `<path></path>`. On compare deux relectures.
+
+## v395 : ce que les bancs ont appris
+
+**Un banc qui range par défaut garde la règle pour demain.** `icones-da.js`
+ne liste pas les pictogrammes : il liste les exceptions (cinq illustrations,
+sept signes d'interface). Toute icône ajoutée plus tard est un pictogramme
+d'office, et doit être au trait de 2, sans forme pleine, au même carré —
+ou être déclarée, à voix haute, dans l'une des deux autres familles.

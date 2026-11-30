@@ -29,10 +29,10 @@ const PART = 0.64, PX = 168;
    de lecture (Réglages), la cloche des Notifications, les bulles de l'onglet
    des groupes, la manette d'une partie, le bouclier de la modération. */
 const SORTES = [
-  ['flamme',     'feu',     'LOGOS_GROUPE[5].svg'],
+  ['flamme',     'feu',     'LOGOS_GROUPE[5].svg'],   // (v393) la flamme au trait, celle des objectifs
   ['revoir',     'pourpre', 'ICONS.cible'],
   ['absence',    'vert',    'ICONS.trophy'],
-  ['verset',     'or',      'ACH_ICONS.scroll'],
+  ['verset',     'or',      'ACH_ICONS.scroll'],      // (v392) le rouleau de la Torah, au trait
   ['priere',     'indigo',  'ICONS.priere'],          // (v391) la bougie au trait, celle des Réglages
   ['lecture',    'rose',    'ICONS.book'],
   ['rappels',    'jade',    'ICONS.bell'],
