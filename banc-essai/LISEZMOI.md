@@ -85,6 +85,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node logos-groupe.js        # (v393) les quinze logos des groupes au trait et au même carré, numéros et noms gardés, la même main que le jeu, le même dessin dans la liste et le menu
     node jeux-icones.js         # (v394) les icônes des cinq jeux au trait de 2 écrit dans le dessin, au même carré, une couleur par jeu, le jeu du jour dans la sienne
     node icones-da.js           # (v395) toutes les icônes de ICONS rangées en trois familles : pictogrammes au trait de 2 et au même carré, signes d'interface, illustrations
+    node tailles.js             # (v396) un rôle, une taille : titres d'éléments, choix, sous-titres et plus petit texte pareils sur dix écrans ; barres d'écriture et codes identiques ; la page des versions à la mesure des Réglages
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -1038,3 +1039,20 @@ ne liste pas les pictogrammes : il liste les exceptions (cinq illustrations,
 sept signes d'interface). Toute icône ajoutée plus tard est un pictogramme
 d'office, et doit être au trait de 2, sans forme pleine, au même carré —
 ou être déclarée, à voix haute, dans l'une des deux autres familles.
+
+## v396 : ce que les bancs ont appris
+
+**Une taille se juge par rôle, pas par écran.** `tailles.js` ne compare pas
+deux captures : il range chaque texte par ce qu'il EST (le titre d'un
+élément, un choix, la ligne du dessous) et exige une seule taille par rôle,
+d'un écran à l'autre. C'est ce que Taylor voyait sans le mesurer : un Mode
+Groupe « beaucoup plus petit », parce que ses choix et ses noms de joueurs
+étaient à 13,5 et 12,8 px quand l'accueil était à 16,1.
+
+**Un verset se relit jusqu'au dernier signe.** `versets-propres.js` cherchait
+des débris de pages web et des crochets ; il laissait passer une croix (✝,
+U+271D) que l'iPhone peignait en emoji violet au milieu de Proverbes 30:5,
+en Darby. Le signe est du Darby et reste — imprimé †, comme dans les Bibles.
+Le banc refuse désormais tout caractère pictographique dans un texte
+biblique : ce que le téléphone choisit de peindre en couleur, l'Écriture ne
+doit pas le contenir.

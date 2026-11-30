@@ -37,7 +37,16 @@
         française du même verset. Deux traductions fidèles se ressemblent
         toujours un peu ; un verset voisin ne ressemble à aucune. C'est un
         garde-fou grossier — le contrôle exact, source par source, est le
-        témoin de bibles/ajoute_versets.py.
+        témoin de bibles/ajoute_versets.py ;
+     8. (v396) AUCUN CARACTÈRE QU'UN TÉLÉPHONE PEINT EN EMOJI. « Sur le
+        verset, là, il y a un emoji : corrige ça. » (Taylor, 30/11/2026 —
+        l'accueil en Darby : « Toute parole de ✝️Dieu est affinée »,
+        Proverbes 30:5, une croix violette.) Le signe est du Darby et reste ;
+        mais la croix latine U+271D est un emoji pour l'iPhone. « Juste une
+        croix classique, comme dans la Bible » : le jeu imprime †. Ce banc
+        refuse tout caractère pictographique (\p{Extended_Pictographic}) dans
+        un texte biblique — la croix, l'étoile de David, le cœur… Les étoiles
+        du Darby (✶) n'en sont pas : elles restent, comme tout le texte.
    Usage : node banc-essai/versets-propres.js [url]
 */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -72,6 +81,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
       ['« œ » perdu dans la source', /\b(?:de|ton|mon|son|votre|notre|leur) cour\b|\b(?:bonnes|ses|vos|nos|leurs|tes|mes) ouvres\b/],
       ['trait d\'union perdu dans la source', /\baimons nous les uns\b/],
       ['ponctuation collée au mot suivant', /[:;!?…][A-Za-zÀ-ÖØ-öø-ÿ]/],
+      ['caractère peint en emoji', /\p{Extended_Pictographic}/u],
     ];
     const FR = ['Segond (recueil)', 'martin1744', 'darby', 'ostervald', 'ba'];
     const LETTRE = /^(?:Aleph|Beth|Guimel|Daleth|Vau|Zaïn|Heth|Teth|Jod|Caph|Lamed|Nun|Samech|Hajin|Tsadé|Koph|Resch|Scin|Schin|Thau)\.?\s+(?=[A-ZÀ-Ý])/;
@@ -111,7 +121,8 @@ const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
   for (const nom of ['débris de page web', 'crochet d\'appareil critique', 'césure mal recollée', 'mot collé déjà relevé', '« œ » perdu dans la source',
                      'trait d\'union perdu dans la source',
                      'ponctuation collée au mot suivant', 'texte vide',
-                     'lettre d\'acrostiche en tête', 'verset voisin sous l\'étiquette']) {
+                     'lettre d\'acrostiche en tête', 'verset voisin sous l\'étiquette',
+                     'caractère peint en emoji']) {
     const l = parRegle[nom] || [];
     if (l.length) ko++;
     console.log('  ' + (l.length ? 'KO ' : 'OK ') + nom.padEnd(30) + l.length);
