@@ -83,6 +83,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node finitions.js           # (v391) Réglages pleins, volume sur une ligne, « Joueurs bloqués » à sa place, l'onglet Parcours retouché, plus de vibration, l'accueil en deux colonnes sur PC, les icônes d'une seule main, le décor quand le champ part avant le clavier
     node objectifs.js           # (v392) les seize objectifs au trait et au même carré, une couleur par famille, la même ombre, le même dessin dans la fiche et le bandeau
     node logos-groupe.js        # (v393) les quinze logos des groupes au trait et au même carré, numéros et noms gardés, la même main que le jeu, le même dessin dans la liste et le menu
+    node jeux-icones.js         # (v394) les icônes des cinq jeux au trait de 2 écrit dans le dessin, au même carré, une couleur par jeu, le jeu du jour dans la sienne
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -1016,3 +1017,15 @@ d'olivier, trop petit (14,1 sur 24), a été agrandi de 15 %, trait compensé.
 seize places de `LOGOS_GROUPE` et leurs noms dans l'ordre : redessiner est
 permis, renuméroter ne l'est pas (un groupe changerait de logo sans que
 personne ne l'ait choisi).
+
+## v394 : ce que les bancs ont appris
+
+**Une règle de feuille de style ne corrige que là où elle passe.** Depuis la
+v391, une règle force le trait de 2 dans les pastilles ; les icônes des jeux
+étaient écrites à 1,9 et paraissaient justes dans l'onglet Jeux. Ailleurs (la
+tuile du Parcours, la puce d'une partie), la règle ne passe pas : elles
+gardaient 1,9. `jeux-icones.js` regarde le dessin hors de toute pastille.
+
+**Un dessin relu par le navigateur ne s'écrit plus comme sa source.** Le
+premier jet du banc comparait le texte de `ICONS` à celui de la page : un
+`<path/>` relu devient `<path></path>`. On compare deux relectures.
