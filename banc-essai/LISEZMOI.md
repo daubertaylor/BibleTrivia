@@ -84,6 +84,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node objectifs.js           # (v392) les seize objectifs au trait et au même carré, une couleur par famille, la même ombre, le même dessin dans la fiche et le bandeau
     node logos-groupe.js        # (v393) les quinze logos des groupes au trait et au même carré, numéros et noms gardés, la même main que le jeu, le même dessin dans la liste et le menu
     node jeux-icones.js         # (v394) les icônes des cinq jeux au trait de 2 écrit dans le dessin, au même carré, une couleur par jeu, le jeu du jour dans la sienne
+    node icones-da.js           # (v395) toutes les icônes de ICONS rangées en trois familles : pictogrammes au trait de 2 et au même carré, signes d'interface, illustrations
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -1029,3 +1030,11 @@ gardaient 1,9. `jeux-icones.js` regarde le dessin hors de toute pastille.
 **Un dessin relu par le navigateur ne s'écrit plus comme sa source.** Le
 premier jet du banc comparait le texte de `ICONS` à celui de la page : un
 `<path/>` relu devient `<path></path>`. On compare deux relectures.
+
+## v395 : ce que les bancs ont appris
+
+**Un banc qui range par défaut garde la règle pour demain.** `icones-da.js`
+ne liste pas les pictogrammes : il liste les exceptions (cinq illustrations,
+sept signes d'interface). Toute icône ajoutée plus tard est un pictogramme
+d'office, et doit être au trait de 2, sans forme pleine, au même carré —
+ou être déclarée, à voix haute, dans l'une des deux autres familles.
