@@ -172,6 +172,26 @@
     --surface-alt:#F4EFE7;
     --ink:#2A241E;
     --ink-soft:#6E665B;
+    /* ===== (v396) L'ÉCHELLE DES TEXTES : UN RÔLE, UNE TAILLE =====
+       « Vérifie la taille des barres d'écriture pour avoir une cohérence dans
+       le jeu, et aussi au niveau des affichages : lorsque je vais dans le Mode
+       Groupe, l'affichage est beaucoup plus petit, et à certains endroits
+       beaucoup plus gros. Fais en sorte d'avoir une très bonne cohérence
+       générale. » Relevé sur dix écrans : le titre d'un élément mesurait de
+       12,8 px (les noms des joueurs du Mode Groupe) à 16,1 px (l'accueil, les
+       Jeux), en passant par 13,5 (les puces de choix), 14,8 (En ligne), 15,3
+       en gras appuyé (les Réglages) ; la ligne du dessous de 12,8 à 13,6 ; le
+       plus petit texte descendait à 9,9 px (les objectifs). Chaque texte prend
+       maintenant la taille de son RÔLE, la même partout : */
+    --t-page:1.05rem;      /* le titre d'une page, dans son en-tête */
+    --t-element:0.98rem;   /* le titre d'une carte, d'une ligne, d'une tuile (celui de l'accueil) */
+    --t-choix:0.9rem;      /* une puce de choix, le nom d'un joueur */
+    --t-sous:0.8rem;       /* la ligne sous un titre */
+    --t-mini:0.68rem;      /* le plus petit texte du jeu : celui de la barre du bas */
+    /* Ce qu'on écrit, dans TOUTES les barres d'écriture — champs, codes mis à
+       part, et la barre des discussions : 16 px au moins (sous 16 px, Safari
+       agrandit la page au toucher), et la taille du jeu au-delà. */
+    --t-saisie:max(16px, 0.97rem);
     /* Cet anneau ne dessine plus rien (voir « LES BORDS »). Il reste
        déclaré parce que 5 règles s'en servent encore pour leur géométrie :
        box-sizing:border-box, donc un bord transparent occupe la même place
@@ -704,7 +724,9 @@
 
   svg{ width:100%; height:100%; display:block; }
   ::selection{ background:rgba(241,80,47,0.22); }
-  input::placeholder{ color:rgba(42,36,30,0.32); }
+  /* (v396) Et l'exemple des champs de plusieurs lignes (description d'un
+     groupe, précision d'un signalement) avait le gris du navigateur. */
+  input::placeholder, textarea.text-input::placeholder{ color:rgba(42,36,30,0.32); }
   :root{ accent-color:var(--primary); }
   /* ===== (v335) LE JEU NE SUIT PAS LE MODE SOMBRE DU TÉLÉPHONE =====
      « Sur Android, le jeu ne doit pas être en mode sombre en fonction du
@@ -851,7 +873,7 @@
 
   /* ---------- Header ---------- */
   .app-header{ display:flex; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:var(--e-3); border-radius:var(--r-l); padding:calc(0.5rem + 1px) calc(0.55rem + 1px); }
-  .header-title{ font-family:'Poppins',sans-serif; font-weight:600; font-size:1.05rem; letter-spacing:-0.01em; }
+  .header-title{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-page); letter-spacing:-0.01em; }
   .icon-btn{
     width:2.4rem; height:2.4rem; border-radius:50%;
     border:0; background:rgba(255,255,255,0.5);
@@ -1015,7 +1037,7 @@
      devenu la seule ligne de l'accueil qui dise quoi faire aujourd'hui : elle
      a le droit de se lire sans effort. La petite capitale reste, elle, parce
      que c'est la langue des en-têtes du jeu. */
-  .sem-t{ font-family:'Poppins',sans-serif; font-size:0.66rem; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.72); text-shadow:0 1px 8px rgba(0,0,0,0.5); }
+  .sem-t{ font-family:'Poppins',sans-serif; font-size:var(--t-mini); font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.72); text-shadow:0 1px 8px rgba(0,0,0,0.5); }
   /* IL RESTE QUELQUE CHOSE À FAIRE : la ligne se redresse. Pas une couleur,
      pas un rebord — le jeu n'en a nulle part : juste du blanc franc et une
      graisse de plus, comme un titre qu'on lit au lieu d'une légende qu'on
@@ -1142,8 +1164,8 @@
   .mode-icon.chemin{ background:var(--pal-jade); box-shadow:inset 0 1px 0 rgba(255,255,255,0.26), 0 2px 7px var(--pal-jade-o); }
   .mode-icon.solo{ background:var(--pal-or); box-shadow:inset 0 1px 0 rgba(255,255,255,0.26), 0 2px 7px var(--pal-or-o); }
   .mode-text{ display:flex; flex-direction:column; gap:0.16rem; min-width:0; }
-  .mode-title{ font-family:'Poppins',sans-serif; font-weight:600; font-size:0.98rem; color:var(--ink); }
-  .mode-desc{ font-size:0.8rem; color:var(--ink-soft); line-height:1.35; }
+  .mode-title{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-element); color:var(--ink); }
+  .mode-desc{ font-size:var(--t-sous); color:var(--ink-soft); line-height:1.35; }
 
   /* ---------- Cards / setup ---------- */
   .card{ background:var(--surface); border:0; border-radius:var(--r-l); padding:calc(1.1rem + 1px) calc(1rem + 1px); margin-bottom:var(--e-3); }
@@ -1213,7 +1235,7 @@
   /* Le nom tient sur deux lignes avant de se couper : vingt signes au plus
      (« Les Apôtres de Jean ») se lisent en entier. */
   .pl-nom{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; max-width:100%;
-    font-size:0.78rem; font-weight:600; line-height:1.2; overflow-wrap:anywhere; }
+    font-size:var(--t-choix); font-weight:600; line-height:1.2; overflow-wrap:anywhere; }
   .pl-ajout{ color:var(--primary); }
   .pl-plus{ width:2.15rem; height:2.15rem; display:flex; align-items:center; justify-content:center; }
   .pl-plus svg{ width:1.6rem; height:1.6rem; }
@@ -1248,7 +1270,7 @@
   .jp-retirer{ margin-top:0.6rem; }
 
   .chip-row{ display:flex; gap:0.5rem; flex-wrap:wrap; }
-  .chip{ flex:1; min-width:30%; text-align:center; --glass-tint: rgb(252,248,241); background:rgb(252,248,241); backdrop-filter:none; -webkit-backdrop-filter:none; border:0; color:var(--ink); padding:calc(0.62rem + 1px) calc(0.5rem + 1px); border-radius:var(--r-m); font-size:0.82rem; font-weight:600; }
+  .chip{ flex:1; min-width:30%; text-align:center; --glass-tint: rgb(252,248,241); background:rgb(252,248,241); backdrop-filter:none; -webkit-backdrop-filter:none; border:0; color:var(--ink); padding:calc(0.62rem + 1px) calc(0.5rem + 1px); border-radius:var(--r-m); font-size:var(--t-choix); font-weight:600; }
   /* Une puce choisie ne change QUE de couleur. Son bord, lui, ne lui
      appartient pas : il est décidé par le bloc des rôles, à la fin de la
      feuille — voir « LE REBORD DES SURFACES ». */
@@ -1304,7 +1326,7 @@
      portent le corail dans leur --glass-tint, comme depuis toujours. Ce qui
      est SÉLECTIONNÉ est rouge ; ce qu'on TOUCHE rosit. Deux choses
      différentes, que j'avais fini par confondre.) */
-  .chip .sub{ display:block; font-weight:400; font-size:0.78rem; margin-top:0.15rem; opacity:0.85; }
+  .chip .sub{ display:block; font-weight:400; font-size:var(--t-sous); margin-top:0.15rem; opacity:0.85; }
 
   .rules{ font-size:0.85rem; color:var(--ink-soft); line-height:1.6; background:rgba(244,239,231,0.78); backdrop-filter:blur(14px) saturate(180%); -webkit-backdrop-filter:blur(14px) saturate(180%); border:0; border-radius:var(--r-m); padding:calc(0.9rem + 1px) calc(1rem + 1px); margin-bottom:var(--e-3); }
   .rules b{ color:var(--ink); }
@@ -3024,7 +3046,15 @@
   .profile-name{ font-family:'Poppins',sans-serif; font-weight:700; font-size:1.15rem; margin-top:0.65rem; color:#fff; text-shadow:0 1px 12px rgba(0,0,0,0.5); }
   .profile-sub{ color:var(--ink-soft); font-size:0.8rem; margin-top:0.3rem; }
   .field-label{ display:block; font-size:0.81rem; font-weight:600; color:rgba(255,255,255,0.9); margin:0 0 var(--e-1); text-shadow:0 1px 6px rgba(0,0,0,0.4); }
-  .text-input,.code-input{ width:100%; background:rgba(255,255,255,0.68); backdrop-filter:blur(14px) saturate(180%); -webkit-backdrop-filter:blur(14px) saturate(180%); border:1px solid var(--bord); border-radius:var(--r-s); padding:0.78rem 0.9rem; font-size:0.95rem; color:var(--ink); font-family:'Inter',sans-serif; }
+  .text-input,.code-input{ width:100%; background:rgba(255,255,255,0.68); backdrop-filter:blur(14px) saturate(180%); -webkit-backdrop-filter:blur(14px) saturate(180%); border:1px solid var(--bord); border-radius:var(--r-s); padding:0.78rem 0.9rem; font-size:var(--t-saisie); color:var(--ink); font-family:'Inter',sans-serif; }
+  /* (v396) UNE BARRE D'ÉCRITURE A UNE SEULE HAUTEUR : 2,9 rem, celle des
+     champs du Mode Groupe et de la création d'un groupe. Les autres faisaient
+     un pixel de moins (46,6 contre 47,6) : la hauteur venait de l'interligne
+     de la police, pas d'une décision. :where() garde la règle sans poids — un
+     champ qui a sa propre hauteur (la précision d'un signalement, sur trois
+     lignes) la garde. */
+  :where(input.text-input){ height:2.9rem; }
+  :where(textarea.text-input){ min-height:2.9rem; }
   .text-input:focus,.code-input:focus{ outline:none; }
   .code-input{ text-align:center; font-family:'Poppins',sans-serif; font-weight:700; font-size:1.7rem; letter-spacing:0.42rem; text-transform:uppercase; }
   /* Champ centré et vide : iOS pose le curseur AU MILIEU, donc au milieu du
@@ -3104,7 +3134,8 @@
      pas : seul ce qu'il y a dessus. */
   .compte-carte.carte-arrive > :not(.gs):not(.glass-rim){ animation:carteArrive 0.32s cubic-bezier(0.33,1,0.68,1) both; }
   @keyframes carteArrive{ from{ opacity:0; } to{ opacity:1; } }
-  .compte-code{ font-size:1.4rem; letter-spacing:0.36rem; }
+  /* (v396) Le code reçu par e-mail a la taille de tous les codes du jeu (.code-input) :
+     il était plus petit (23 px contre 28) — dix chiffres y tiennent toujours. */
   .compte-google, .compte-sortir{ background:rgb(252,248,241); --glass-tint: rgb(252,248,241); }
   /* ===== AU REPOS, LA CARTE EST UN BOUTON : « SE CONNECTER » =====
      « Regarde comment ça se superpose mal. Un bouton se connecter serait
@@ -3190,7 +3221,7 @@
      déplace quand le nombre change de tranche (1 <-> 2+). */
   .presence-lbl{ font-size:0.8rem; color:var(--ink-soft); display:inline-block; min-width:4.7em; text-align:left; }
   .me-row{ display:flex; align-items:center; gap:0.6rem; width:100%; background:rgba(255,255,255,0.5); backdrop-filter:blur(16px) saturate(180%); -webkit-backdrop-filter:blur(16px) saturate(180%); border:0; border-radius:var(--r-m); padding:calc(0.5rem + 1px) calc(0.75rem + 1px); margin-bottom:0.85rem; }
-  .me-name{ font-weight:600; font-size:0.9rem; color:var(--ink); }
+  .me-name{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-element); color:var(--ink); }
   .me-edit{ margin-left:auto; font-size:0.82rem; color:var(--primary); font-weight:600; }
 
   .online-action{ display:flex; align-items:center; gap:0.7rem; width:100%; background:rgba(255,255,255,0.55); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border:0; border-radius:var(--r-l); padding:calc(0.72rem + 1px) calc(0.85rem + 1px); margin-bottom:0.55rem; text-align:left; }
@@ -3208,8 +3239,8 @@
   .online-action.primary .oa-ico{ background:var(--pal-or); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,0.26), 0 2px 7px var(--pal-or-o); }
   .online-action.primary .chev{ color:rgba(255,255,255,0.8); }
   .oa-txt{ display:flex; flex-direction:column; gap:0.15rem; flex:1; }
-  .oa-txt b{ font-family:'Poppins',sans-serif; font-weight:600; font-size:0.9rem; color:var(--ink); }
-  .oa-txt small{ font-size:0.83rem; color:var(--ink-soft); }
+  .oa-txt b{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-element); color:var(--ink); }
+  .oa-txt small{ font-size:var(--t-sous); color:var(--ink-soft); }
 
   .searching-card, .waiting-card{ text-align:center; background:rgba(255,255,255,0.55); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border:0; border-radius:var(--r-l); padding:calc(1.35rem + 1px) calc(1.1rem + 1px); }
   /* L'ANNEAU DE CHARGEMENT N'EST PAS UNE BORDURE. Il était dessiné par un
@@ -3275,7 +3306,7 @@
   .grp-feuille-corps > .alea-liste{ margin:0; }
   .alea-note{ margin:0.1rem 0.1rem 0; font-size:0.8rem; line-height:1.4; color:var(--ink-soft); }
   .opp-testament{ margin-top:0.35rem; font-size:0.85rem; font-weight:600; color:var(--primary); }
-  .len-chip{ flex:1; display:flex; align-items:center; justify-content:center; min-height:2.75rem; --glass-tint: rgb(252,248,241); background:rgb(252,248,241); backdrop-filter:none; -webkit-backdrop-filter:none; border:0; border-radius:var(--r-m); padding:calc(0.58rem + 1px) calc(0.4rem + 1px); font-weight:600; font-size:0.84rem; color:var(--ink); }
+  .len-chip{ flex:1; display:flex; align-items:center; justify-content:center; min-height:2.75rem; --glass-tint: rgb(252,248,241); background:rgb(252,248,241); backdrop-filter:none; -webkit-backdrop-filter:none; border:0; border-radius:var(--r-m); padding:calc(0.58rem + 1px) calc(0.4rem + 1px); font-weight:600; font-size:var(--t-choix); color:var(--ink); }
   /* Même chose pour les puces du salon : aucun bord à elles. */
   .len-chip.sel{ --glass-tint: rgb(236,60,26); color:#fff; }
   .waiting-note{ text-align:center; color:var(--ink-soft); font-weight:700; font-size:0.92rem; padding:calc(1.05rem + 1px) calc(1rem + 1px); margin-top:0.4rem; border-radius:var(--r-l); border:0; }
@@ -4183,7 +4214,7 @@
      redit « livres maîtrisés » avec un seuil plus bas, alors que le détail
      par testament et par livre est tracé juste en dessous. Il part. À trois,
      chaque légende a la place de tenir sur une ligne, sur tous les téléphones. */
-  .ps-cells small{ font-size:0.66rem; color:var(--ink-soft); font-weight:600; line-height:1.3; white-space:nowrap; display:block; }
+  .ps-cells small{ font-size:var(--t-mini); color:var(--ink-soft); font-weight:600; line-height:1.3; white-space:nowrap; display:block; }
 
   /* Le titre « Objectifs » se tient PRÈS de ce qu'il annonce : plus d'air
      au-dessus (il sépare des testaments) qu'en dessous (il présente sa
@@ -4257,9 +4288,9 @@
      rangée de noms courts reste serrée, une rangée où un nom passe sur deux
      lignes s'agrandit, et dans les deux cas les chiffres d'une même rangée
      restent alignés en bas. */
-  .ach-nm{ font-family:'Poppins',sans-serif; font-weight:600; font-size:0.66rem; color:var(--ink); line-height:1.16; display:flex; align-items:center; justify-content:center; flex:1 0 auto; }
+  .ach-nm{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-mini); color:var(--ink); line-height:1.16; display:flex; align-items:center; justify-content:center; flex:1 0 auto; }
   .ach-nm > span{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .ach-prog{ font-size:0.6rem; font-weight:700; color:var(--ink-soft); font-variant-numeric:tabular-nums; letter-spacing:0.01em; }
+  .ach-prog{ font-size:var(--t-mini); font-weight:700; color:var(--ink-soft); font-variant-numeric:tabular-nums; letter-spacing:0.01em; }
   .ach.on .ach-prog{ color:#1f7a4d; }
   /* Popup d'un objectif (au tap) : tuile + titre + description + progression. */
   .modal-card.ach-info{ text-align:center; display:flex; flex-direction:column; align-items:center; gap:0.5rem; }
@@ -4372,7 +4403,7 @@
   .tst-head.done{ --glass-tint: rgb(198,242,216); border-color:transparent; }
   .tst-head.done .tst-name, .tst-head.done .tst-count{ color:#1f7a4d; }
   .tst-head.done .tst-chev{ color:rgba(31,122,77,0.75); }
-  .tst-name{ font-family:'Poppins',sans-serif; font-size:0.94rem; font-weight:700; color:var(--ink); white-space:nowrap; flex-shrink:0; }
+  .tst-name{ font-family:'Poppins',sans-serif; font-size:var(--t-element); font-weight:600; color:var(--ink); white-space:nowrap; flex-shrink:0; }
   .tst-bar{ flex:1; height:6px; border-radius:var(--r-full); background:rgba(120,90,50,0.18); overflow:hidden; }
   .tst-bar i{ display:block; height:100%; border-radius:var(--r-full); background:linear-gradient(90deg, var(--pal-or-a), var(--pal-vert-a)); }
   .tst-count{ font-family:'Poppins',sans-serif; font-size:0.8rem; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; flex-shrink:0; }
@@ -5067,6 +5098,18 @@
      les évangéliques connaissent déjà n'ont pas besoin d'être présentées —
      leur sigle et leur année suffisent. */
   .bible-list{ display:flex; flex-direction:column; gap:0.55rem; margin:0.9rem 0 0.2rem; }
+  /* ===== (v396) LA PAGE DES VERSIONS, À LA MESURE DES RÉGLAGES =====
+     « Vérifie aussi l'écran Version de la Bible : s'il doit être modifié pour
+     correspondre plus au reste. » Il le devait. Ouverte depuis les Réglages,
+     la page n'en avait pas la mesure : des lignes de 46 px sous des cartes de
+     57 à 73, un sigle de 1,6 rem de haut là où chaque ligne des Réglages pose
+     une pastille de 2,05 rem, un arrondi de bouton au lieu de l'arrondi des
+     cartes, et un livre ouvert corail en tête alors que la ligne qui y mène
+     montre les livres rangés. Chaque version est maintenant une carte des
+     Réglages : même arrondi, même marge intérieure, le sigle à la hauteur des
+     pastilles, le nom à la taille de tout titre d'élément, et en tête l'icône
+     de la ligne qu'on vient de toucher. Le sigle reste un sigle, neutre, et la
+     version lue garde sa teinte, son sigle corail et sa coche. */
   /* La feuille des versions n'a AUCUN bouton : la poignée ferme, une ligne
      choisit. C'est tout ce qu'on vient y faire. */
   .bibles-sheet .bible-list{ margin-top:0.75rem; }
@@ -5106,7 +5149,7 @@
      La feuille, elle, reste du verre : le décor passe toujours entre les
      lignes, autour d'elles, et derrière le titre. C'est exactement
      l'architecture des 66 puces de livres posées sur leur carte. */
-  .bible-item{ display:flex; align-items:center; gap:0.75rem; width:100%; text-align:left; background:rgb(252,248,241); border:0; border-radius:var(--r-m); padding:calc(0.55rem + 1px) calc(0.65rem + 1px); color:var(--ink);
+  .bible-item{ display:flex; align-items:center; gap:0.75rem; width:100%; text-align:left; background:rgb(252,248,241); border:0; border-radius:var(--r-l); padding:calc(0.66rem + 1px) calc(0.95rem + 1px); color:var(--ink);
     /* Le rebord de verre du jeu, posé directement sur la ligne (il n'y a plus
        d'enfant .glass-rim pour le porter) : même lèvre de lumière en haut, même
        anneau blanc interne — au pixel.
@@ -5168,7 +5211,7 @@
      chrono et de testament.
      Un seul traitement, sept versions, deux langues : rien ne change d'allure
      parce qu'on a changé de langue. */
-  .bible-sig{ min-width:2.6rem; height:1.6rem; padding:0 0.34rem; border-radius:var(--r-s);
+  .bible-sig{ min-width:2.6rem; height:2.05rem; padding:0 0.34rem; border-radius:var(--r-s);
     display:flex; align-items:center; justify-content:center;
     font-family:'Poppins',sans-serif; font-weight:700; font-size:0.68rem; letter-spacing:0.045em;
     color:var(--ink-soft); background:rgba(42,36,30,0.08); flex-shrink:0;
@@ -5181,8 +5224,8 @@
     transition:background-color var(--tr-onde), color var(--tr-onde); }
   .bible-item.sel .bible-sig{ color:#fff; background:var(--primary); }
   .bible-txt{ flex:1; min-width:0; }
-  .bible-txt b{ font-family:'Poppins',sans-serif; font-weight:600; font-size:0.95rem; }
-  .bible-txt b i{ font-style:normal; font-weight:500; color:var(--ink-soft); font-size:0.78rem; }
+  .bible-txt b{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-element); }
+  .bible-txt b i{ font-style:normal; font-weight:500; color:var(--ink-soft); font-size:var(--t-sous); }
   /* La coche grandit avec la MÊME courbe que tout ce qui s'ouvre dans le jeu
      (--tr-ouvre). Elle occupe sa place même invisible : rien ne se décale au
      moment du choix, il n'y a qu'elle qui apparaît. */
@@ -5305,8 +5348,8 @@
   .set-lien:active{ background:rgba(42,36,30,0.06); }
   .set-chev{ width:1.15rem; height:1.15rem; display:inline-flex; flex-shrink:0; color:var(--ink-soft); margin-right:0.15rem; }
   .set-chev svg{ width:100%; height:100%; }
-  .set-txt b{ font-size:0.93rem; color:var(--ink); }
-  .set-txt small{ font-size:0.82rem; color:var(--ink-soft); }
+  .set-txt b{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-element); color:var(--ink); }
+  .set-txt small{ font-size:var(--t-sous); color:var(--ink-soft); }
   /* INTERRUPTEURS : ils étaient les seuls éléments du jeu sans le moindre
      contour — un aplat posé là. Ils prennent le rebord de verre commun, avec
      leur propre liseré : neutre à l'arrêt, VERT allumé, comme toute surface
@@ -6455,7 +6498,7 @@
      l'image — le même « bord » que sur les photos de profil. */
   .grp-av.a-photo{ box-shadow:0 2px 7px rgba(24,16,10,0.16); }
   .grp-txt{ display:flex; flex-direction:column; gap:0.14rem; min-width:0; flex:1; }
-  .grp-txt b{ font-family:'Poppins',sans-serif; font-weight:600; font-size:0.96rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .grp-txt b{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-element); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .grp-txt small{ font-size:0.8rem; color:var(--ink-soft); line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .grp-txt small.grp-nb{ font-size:0.74rem; }
   /* (v379) « À la une » : la vitrine du jour (voir LA VITRINE TOURNE). */
@@ -6536,7 +6579,7 @@
   .regles li::before{ content:""; position:absolute; left:0.2rem; top:0.55em; width:0.38rem; height:0.38rem; border-radius:50%; background:var(--primary); }
   .gb-tol{ margin:0 0 0.5rem; font-size:0.84rem; line-height:1.45; color:var(--ink-soft); font-weight:600; }
   .gb-ok{ padding:0.55rem 0.1rem; }
-  .gb-ok .set-txt b{ font-size:0.95rem; }
+  .gb-ok .set-txt b{ font-size:var(--t-element); }
   .grp-bienvenue .btn-primary{ margin-top:0.4rem; }
 
   /* ---------- LES FEUILLES DES GROUPES ---------- */
@@ -6581,7 +6624,7 @@
      instant que lui, quand l'encre l'a recouvert. */
   .len-chip.grp-type{ flex-direction:column; gap:0.12rem; padding:calc(0.66rem + 1px) calc(0.5rem + 1px);
     font-family:'Poppins',sans-serif; font-weight:600; font-size:0.95rem; }
-  .len-chip.grp-type small{ font-family:'Inter',sans-serif; font-weight:500; font-size:0.78rem; color:inherit; opacity:0.74; }
+  .len-chip.grp-type small{ font-family:'Inter',sans-serif; font-weight:500; font-size:var(--t-sous); color:inherit; opacity:0.74; }
   /* Les deux phrases d'aide dans la même case : elle a la hauteur de la plus
      longue, et rien en dessous ne bouge quand on change de type. */
   .grp-aide-type{ display:grid; }
@@ -7153,7 +7196,7 @@
   html.ecran-discussion:not(.kb) .mini-toast{ bottom:var(--toast-bas, calc(var(--sab) + 2.2rem)); }
   .compo-in{ display:flex; align-items:flex-end; gap:0.45rem; width:100%; }
   .compo-texte{ flex:1; min-width:0; min-height:2.6rem; max-height:7.5rem; resize:none; border:0; outline:none; background:transparent;
-    font-family:'Inter',sans-serif; font-size:16px; line-height:1.35; color:var(--ink); padding:0.62rem 0.3rem; }
+    font-family:'Inter',sans-serif; font-size:var(--t-saisie); line-height:1.35; color:var(--ink); padding:0.62rem 0.3rem; }
   /* (v334) L'invite tient sur sa ligne : « Au nom de la modération… » passait
      sur deux lignes sur un écran de 320 px, et la seconde était coupée. */
   .compo-texte::placeholder{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -7710,8 +7753,8 @@
   .bq-ligne .ico{ width:0.9rem; height:0.9rem; display:flex; color:#2F8FD8; }
   .end-actions.lecon-fin .btn-replay{ flex:1; }
   .jx-ico.pourpre, .jx-pastille.pourpre{ background:var(--pal-pourpre); box-shadow:inset 0 1px 0 rgba(255,255,255,0.26), 0 2px 7px var(--pal-pourpre-o); }
-  .jx-nom{ font-family:'Poppins',sans-serif; font-weight:600; font-size:0.98rem; color:var(--ink); line-height:1.25; }
-  .jx-desc{ font-size:0.8rem; color:var(--ink-soft); line-height:1.35; }
+  .jx-nom{ font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--t-element); color:var(--ink); line-height:1.25; }
+  .jx-desc{ font-size:var(--t-sous); color:var(--ink-soft); line-height:1.35; }
   /* Le jeu du jour : la carte de tête, plus grande, un vrai bouton « Jouer ». */
   .mode-card.jx-une{ gap:0.85rem; padding-top:calc(1rem + 1px); padding-bottom:calc(1rem + 1px); margin-bottom:var(--e-3); }
   .jx-une-txt{ display:flex; flex-direction:column; gap:0.14rem; min-width:0; flex:1; }
@@ -8132,7 +8175,7 @@
   #siteVeil.site-pret .site-attente{ display:none; }
   #siteVeil.site-pret.site-charge .site-attente{ display:block; z-index:3; top:40%; }
   .site-bord{ position:absolute; left:0; top:0; bottom:0; width:18px; z-index:2; }
-  .page-tete .sheet-title{ margin:0; min-width:0; justify-content:center; font-size:1.02rem; gap:0.45rem; }
+  .page-tete .sheet-title{ margin:0; min-width:0; justify-content:center; font-size:var(--t-page); font-weight:600; gap:0.45rem; }
   .page-tete .sheet-title .st-ico{ width:1.3rem; height:1.3rem; }
   .page-tete .sheet-title.sans-ico .st-ico{ display:none; }
   .page-tete .sheet-title .st-mot{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.4; }
@@ -13427,7 +13470,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v395";
+const VERSION_JEU = "v396";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -16246,7 +16289,7 @@ function openBibles(){
   veil.className = "sheet-veil page"; veil.id = "biblesVeil";
   veil.innerHTML = `
     <div class="settings-sheet bibles-sheet" role="dialog" aria-label="${T("Version de la Bible")}">
-      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeBibles()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.bookOpen}</span>${T("Version de la Bible")}</div></div>
+      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeBibles()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.bibliotheque}</span>${T("Version de la Bible")}</div></div>
       <div class="bible-list">${biblesDeLaLangue().map(ligneBible).join("")}</div>
     </div>`;
   document.body.appendChild(veil);
@@ -19981,6 +20024,18 @@ function biblesDeLaLangue(){
 /* Le texte d'une autre version se dépose ici, référence par référence. Ce qui
    n'y figure pas retombe sur la traduction par défaut : une version incomplète
    fonctionne donc dès le premier verset déposé, sans jamais laisser de trou. */
+/* (v396) LA CROIX DES BIBLES, PAS L'EMOJI. « Sur le verset, là, il y a un
+   emoji : corrige ça. » (Taylor, l'accueil en Darby : « Toute parole de
+   ✝️Dieu est affinée », Proverbes 30:5, une croix violette.) Le Darby marque
+   d'un signe le mot hébreu ou grec qu'il traduit ; c'est son texte, il reste.
+   Mais la source numérique l'écrit avec la croix latine U+271D, un caractère
+   que l'iPhone peint en emoji. « Juste une croix classique, comme dans la
+   Bible. » Elle est donc imprimée comme dans les Bibles : †, la croix des
+   typographes, que la police du verset dessine elle-même (Fraunces, en
+   italique). Les étoiles du Darby (✶) ne sont pas des emoji : rien d'autre
+   ne bouge. versets-propres.js refuse désormais tout caractère qu'un
+   téléphone peut peindre en emoji, et bibles/typo.py fait la même
+   substitution pour les versets à venir. */
 const VERSETS_ALT = {
   martin1744: {
     "1 Chroniques 16:11":"Recherchez l’Eternel et sa force, cherchez continuellement sa face.",
@@ -20684,7 +20739,7 @@ const VERSETS_ALT = {
     "Proverbes 3:6":"dans toutes tes voies connais-le, et il dirigera tes sentiers.",
     "Proverbes 17:22":"Le cœur joyeux fait du bien à la santé, mais un esprit abattu dessèche les os.",
     "Proverbes 19:21":"Il y a beaucoup de pensées dans le cœur d'un homme ; mais le conseil de l'Éternel, c'est là ce qui s'accomplit.",
-    "Proverbes 30:5":"Toute parole de ✝Dieu est affinée ; il est un bouclier pour ceux qui s'attendent à lui.",
+    "Proverbes 30:5":"Toute parole de †Dieu est affinée ; il est un bouclier pour ceux qui s'attendent à lui.",
     "Ésaïe 12:2":"Voici, ✶Dieu est mon salut ; j'aurai confiance, et je ne craindrai pas ; car Jah, Jéhovah, est ma force et mon cantique, et il a été mon salut.",
     "Ésaïe 26:3":"Tu garderas dans une paix parfaite l'esprit qui s'appuie sur toi, car il se confie en toi.",
     "Ésaïe 40:8":"L'herbe est desséchée, la fleur est fanée, mais la parole de notre Dieu demeure à toujours.",

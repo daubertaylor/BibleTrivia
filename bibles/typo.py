@@ -72,6 +72,11 @@ def normalise(t):
     # une coquille. On garde les mots, on retire les crochets.
     t = re.sub(r"\[\s*([^\]]*?)\s*\]", r"\1", t)
     t = re.sub(r"\s*\.\.\.", "…", t)                    # points de suspension
+    # (v396) LA CROIX DU DARBY. Sa source numérique écrit la croix latine
+    # U+271D, que l'iPhone peint en emoji violet (Proverbes 30:5, « Toute
+    # parole de ✝️Dieu »). Le signe est du Darby : il reste, imprimé comme dans
+    # les Bibles, avec la croix des typographes.
+    t = re.sub("\u271d\ufe0f?", "\u2020", t)
     # l'intertitre de strophe part avec son point
     t = re.sub(r"^(?:" + LETTRES_HEBREUX + r")\s*\.\s+", "", t)
     for faux, vrai in ERRATA.items():
