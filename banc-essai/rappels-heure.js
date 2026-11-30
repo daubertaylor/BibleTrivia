@@ -1,19 +1,25 @@
-/* ====== BANC « PRIÈRE ET LECTURE, À L'HEURE CHOISIE » (v326) ======
+/* ====== BANC « LA PRIÈRE, À L'HEURE CHOISIE » (v326, v391) ======
    « Dans les réglages, un bouton qui rappelle de prier à une certaine heure
-     de la journée, et la lecture aussi. »
-   Deux rangées sous « Rappels », dans le jeu INSTALLÉ : Prière, Lecture de la
-   Bible — chacune son heure (le vrai sélecteur du téléphone) et son
-   interrupteur. Le banc joue un joueur, jeu installé, notifications
-   accordées, et lit ce qui part vers le serveur (la fonction
-   push_enregistrer) :
-     1. les rangées sont là, éteintes, avec leur heure par défaut ;
+     de la journée, et la lecture aussi. » (v326) — puis : « vérifie s'il est
+     bien de retirer le mode lecture et de laisser juste le mode prière »
+   (v391 : la lecture est retirée, voir LE RAPPEL DE LECTURE EST RETIRÉ).
+   Une rangée sous « Rappels », dans le jeu INSTALLÉ : Prière — son heure (le
+   vrai sélecteur du téléphone) et son interrupteur. Le banc joue un joueur,
+   jeu installé, notifications accordées, et lit ce qui part vers le serveur
+   (la fonction push_enregistrer) :
+     1. la rangée de la prière est là, éteinte, à 7 h, avec sa bougie au trait
+        (ICONS.priere) ; celle de la lecture n'y est plus ;
      2. allumer la prière : abonnement, puis p_priere = l'heure en minutes,
         p_lecture = -1, p_jeu = false (les rappels du jeu restent éteints) ;
      3. changer l'heure : le serveur l'apprend tout de suite ;
-     4. allumer la lecture : les deux partent ;
-     5. le miroir du service worker porte les deux heures et la langue ;
-     6. éteindre la prière : -1, et l'abonnement RESTE (la lecture sonne) ;
-     7. éteindre la lecture, dernier rappel allumé : désinscription ;
+     4. (v391) un joueur qui avait allumé la lecture ET la prière : au
+        lancement, la lecture s'éteint, le serveur l'apprend (-1), la prière
+        reste, l'abonnement aussi ;
+     5. le miroir du service worker porte l'heure de la prière, la lecture
+        éteinte, et la langue ;
+     6. (v391) un joueur qui n'avait QUE la lecture : au lancement, le
+        téléphone se désinscrit et le serveur l'oublie ;
+     7. éteindre la prière, dernier rappel allumé : désinscription ;
      8. rappels du jeu + prière, puis rappels du jeu éteints : p_jeu = false,
         l'abonnement reste ;
      9. un serveur d'avant la v326 : « Pas encore disponible », et
@@ -38,8 +44,9 @@ async function telephone(nav, opts) {
     await route.fulfill({ response: rep, body: /const VAPID_PUBLIC = "[A-Za-z0-9_-]{80,}"/.test(corps) ? corps : corps.replace('const VAPID_PUBLIC = "";', 'const VAPID_PUBLIC = "' + CLE + '";') });
   });
   await p.route('**/supabase-js@2*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
-  await p.addInitScript((ancien) => {
+  await p.addInitScript(([ancien, avant]) => {
     localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' }));
+    if (avant) localStorage.setItem('bt_settings', JSON.stringify(avant));
     localStorage.setItem('bt_fs_hint', '1');
     localStorage.setItem('bt_groupes_sonde', JSON.stringify({ installe: false, ouverts: false, version: 1, modo: false, quand: Date.now() }));
     const vraiMM = window.matchMedia ? window.matchMedia.bind(window) : null;
@@ -47,13 +54,13 @@ async function telephone(nav, opts) {
       ? { matches: true, media: q, onchange: null, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}, dispatchEvent(){ return false; } }
       : (vraiMM ? vraiMM(q) : { matches: false, media: q, addEventListener(){}, removeEventListener(){} });
     window.Notification = function(){};
-    window.Notification.permission = 'default';
+    window.Notification.permission = avant ? 'granted' : 'default';
     window.Notification.requestPermission = () => { window.Notification.permission = 'granted'; return Promise.resolve('granted'); };
     window.__banc = { rpc: [], table: [], desabonne: 0, abonne: 0 };
     const abo = { endpoint: 'https://exemple.push/appareil-de-taylor-0002',
       toJSON(){ return { endpoint: this.endpoint, keys: { p256dh: 'p', auth: 'a' } }; },
       unsubscribe(){ window.__banc.desabonne++; pose = null; return Promise.resolve(true); } };
-    let pose = null;
+    let pose = avant ? abo : null;
     const reg = { pushManager: { getSubscription: () => Promise.resolve(pose), subscribe: () => { window.__banc.abonne++; pose = abo; return Promise.resolve(abo); } }, update(){} };
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve(reg), register: () => Promise.resolve(reg),
       getRegistration: () => Promise.resolve(reg), addEventListener(){}, controller: null } });
@@ -76,10 +83,10 @@ async function telephone(nav, opts) {
           send(){ return Promise.resolve('ok'); }, presenceState(){ return {}; }, unsubscribe(){ return Promise.resolve('ok'); } }; return a; },
         removeChannel(){ return Promise.resolve('ok'); } };
     } };
-  }, !!opts.ancien);
+  }, [!!opts.ancien, opts.avant || null]);
   await p.goto(URL);
   await p.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 25000 });
-  await p.waitForTimeout(500);
+  await p.waitForTimeout(opts.attente || 500);
   await p.evaluate(() => openSettings());
   await p.waitForTimeout(800);
   return { ctx, p, errs };
@@ -94,20 +101,19 @@ const regler = async (p, sel, v) => { await p.evaluate(([s, v]) => { const i = d
   /* ---- 1 à 7 ---- */
   let { ctx, p, errs } = await telephone(nav);
   const r1 = await p.evaluate(() => ({
-    rangees: !!document.getElementById('rowPriere') && !!document.getElementById('rowLecture'),
-    heures: [document.getElementById('hPriere') && document.getElementById('hPriere').value, document.getElementById('hLecture') && document.getElementById('hLecture').value],
-    allumes: ['swPriere', 'swLecture'].map(id => document.getElementById(id) && document.getElementById(id).classList.contains('on')),
+    priere: !!document.getElementById('rowPriere'), lecture: !!document.getElementById('rowLecture'),
+    heure: document.getElementById('hPriere') && document.getElementById('hPriere').value,
+    allume: !!(document.getElementById('swPriere') && document.getElementById('swPriere').classList.contains('on')),
     noms: [...document.querySelectorAll('.rh-row .set-txt b')].map(b => b.textContent),
-    /* L'icône se vérifie par le NOM du logo, pas par son numéro : la prière
-       avait reçu la note de musique (n° 10) au lieu de la bougie (n° 11). */
-    icones: ['rowPriere', 'rowLecture'].map(id => { const html = document.querySelector('#' + id + ' .set-ico').innerHTML;
-      /* comparés tels que le navigateur les écrit, pas tels que la source les tape */
-      const rendu = (svg) => { const d = document.createElement('span'); d.innerHTML = svg; return d.innerHTML; };
-      const l = LOGOS_GROUPE.find(x => x && rendu(x.svg) === html); return l ? l.nom() : (html === rendu(ICONS.book) ? 'livre' : '?'); }),
+    /* (v391) La bougie au trait (ICONS.priere), comparée telle que le
+       navigateur l'écrit, pas telle que la source la tape. Elle remplace le
+       logo plein des groupes (« Bougie »), qui avait lui-même remplacé, par
+       erreur, la note de musique. */
+    bougie: (() => { const d = document.createElement('span'); d.innerHTML = ICONS.priere; const ico = document.querySelector('#rowPriere .set-ico'); return !!ico && ico.innerHTML === d.innerHTML; })(),
   }));
-  dire(r1.rangees, '1. les deux rangées sont dans les Réglages : ' + r1.noms.join(', '));
-  dire(r1.icones[0] === 'Bougie' && r1.icones[1] === 'livre', '   la prière a la bougie, la lecture le livre (' + r1.icones.join(', ') + ')');
-  dire(r1.heures[0] === '07:00' && r1.heures[1] === '21:00' && !r1.allumes[0] && !r1.allumes[1], '   éteintes, heures par défaut ' + r1.heures.join(' / '));
+  dire(r1.priere && !r1.lecture && r1.noms.length === 1, '1. une seule rangée, la prière (la lecture est retirée) : ' + r1.noms.join(', '));
+  dire(r1.bougie, '   la prière a la bougie au trait');
+  dire(r1.heure === '07:00' && !r1.allume, '   éteinte, à son heure par défaut ' + r1.heure);
 
   await toucher(p, '#swPriere');
   let c = await dernierEnvoi(p);
@@ -124,24 +130,13 @@ const regler = async (p, sel, v) => { await p.evaluate(([s, v]) => { const i = d
   dire(!!c && c.p_priere === 405 && (await p.evaluate(() => settings.priereH)) === '06:45' && /06:45/.test(lu),
     '3. l\'heure passe à 6 h 45 : p_priere ' + (c && c.p_priere) + ', le sous-titre dit « ' + lu + ' »');
 
-  await toucher(p, '#swLecture');
-  c = await dernierEnvoi(p);
-  dire(!!c && c.p_priere === 405 && c.p_lecture === 1260, '4. lecture allumée : p_priere ' + (c && c.p_priere) + ', p_lecture ' + (c && c.p_lecture));
-
-  const miroir = await p.evaluate(() => new Promise((res) => { const r = indexedDB.open('bibletrivia', 1);
+  const miroirDe = (p) => p.evaluate(() => new Promise((res) => { const r = indexedDB.open('bibletrivia', 1);
     r.onsuccess = () => { try { const g = r.result.transaction('etat').objectStore('etat').get('serie'); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); } catch (e) { res(null); } };
     r.onerror = () => res(null); }));
-  dire(!!miroir && miroir.priere === 405 && miroir.lecture === 1260 && miroir.langue === 'fr' && miroir.actif === false,
-    '5. le miroir du service worker : ' + JSON.stringify(miroir && { priere: miroir.priere, lecture: miroir.lecture, langue: miroir.langue, actif: miroir.actif }));
 
   await toucher(p, '#swPriere');
-  c = await dernierEnvoi(p);
   let b = await p.evaluate(() => ({ desabonne: window.__banc.desabonne, oublie: window.__banc.rpc.some(x => x.nom === 'push_oublier') }));
-  dire(!!c && c.p_priere === -1 && c.p_lecture === 1260 && !b.desabonne && !b.oublie, '6. prière éteinte : p_priere ' + (c && c.p_priere) + ', la lecture reste, abonnement gardé');
-
-  await toucher(p, '#swLecture');
-  b = await p.evaluate(() => ({ desabonne: window.__banc.desabonne, oublie: window.__banc.rpc.some(x => x.nom === 'push_oublier') }));
-  dire(b.desabonne === 1 && b.oublie, '7. plus aucun rappel : désinscrit (' + b.desabonne + '), le serveur l\'oublie');
+  dire(b.desabonne === 1 && b.oublie, '7. prière éteinte, plus aucun rappel : désinscrit (' + b.desabonne + '), le serveur l\'oublie');
 
   /* ---- 8 : rappels du jeu + prière, puis rappels du jeu éteints ---- */
   await p.evaluate(() => setNotif(true)); await p.waitForTimeout(700);
@@ -151,6 +146,26 @@ const regler = async (p, sel, v) => { await p.evaluate(([s, v]) => { const i = d
   c = await dernierEnvoi(p);
   b = await p.evaluate(() => ({ desabonne: window.__banc.desabonne }));
   dire(!!c && c.p_jeu === false && c.p_priere === 405 && b.desabonne === avant8, '8. rappels du jeu éteints, prière allumée : p_jeu ' + (c && c.p_jeu) + ', p_priere ' + (c && c.p_priere) + ', abonnement gardé');
+  dire(!errs.length, '   aucune erreur' + (errs.length ? ' : ' + errs.slice(0, 2).join(' | ') : ''));
+  await ctx.close();
+
+  /* ---- 4, 5 : (v391) la lecture d'avant s'éteint au lancement, la prière reste ---- */
+  ({ ctx, p, errs } = await telephone(nav, { attente: 2600, avant: { sfx: false, music: false, notif: false, priere: true, priereH: '06:45', lecture: true, lectureH: '21:00' } }));
+  c = await dernierEnvoi(p);
+  b = await p.evaluate(() => ({ lecture: settings.lecture, priere: settings.priere, heure: settings.lectureH, desabonne: window.__banc.desabonne, oublie: window.__banc.rpc.some(x => x.nom === 'push_oublier'),
+    rangee: !!document.getElementById('rowLecture'), allumee: !!(document.getElementById('swPriere') && document.getElementById('swPriere').classList.contains('on')) }));
+  dire(!!c && c.p_lecture === -1 && c.p_priere === 405 && b.lecture === false && b.priere === true && !b.desabonne && !b.oublie && !b.rangee && b.allumee,
+    '4. la lecture et la prière allumées d\'avant : au lancement, p_lecture ' + (c && c.p_lecture) + ', p_priere ' + (c && c.p_priere) + ', la prière reste allumée, l\'abonnement aussi (l\'heure de la lecture gardée : ' + b.heure + ')');
+  const miroir = await miroirDe(p);
+  dire(!!miroir && miroir.priere === 405 && miroir.lecture === -1 && miroir.langue === 'fr' && miroir.actif === false,
+    '5. le miroir du service worker : ' + JSON.stringify(miroir && { priere: miroir.priere, lecture: miroir.lecture, langue: miroir.langue, actif: miroir.actif }));
+  dire(!errs.length, '   aucune erreur' + (errs.length ? ' : ' + errs.slice(0, 2).join(' | ') : ''));
+  await ctx.close();
+
+  /* ---- 6 : (v391) la lecture seule : le téléphone se désinscrit au lancement ---- */
+  ({ ctx, p, errs } = await telephone(nav, { attente: 2600, avant: { sfx: false, music: false, notif: false, priere: false, lecture: true, lectureH: '21:00' } }));
+  b = await p.evaluate(() => ({ lecture: settings.lecture, desabonne: window.__banc.desabonne, oublie: window.__banc.rpc.some(x => x.nom === 'push_oublier') }));
+  dire(b.lecture === false && b.desabonne === 1 && b.oublie, '6. la lecture seule, d\'avant : au lancement, le téléphone se désinscrit (' + b.desabonne + ') et le serveur l\'oublie');
   dire(!errs.length, '   aucune erreur' + (errs.length ? ' : ' + errs.slice(0, 2).join(' | ') : ''));
   await ctx.close();
 
@@ -178,11 +193,11 @@ const regler = async (p, sel, v) => { await p.evaluate(([s, v]) => { const i = d
     return { dedans: h.left >= rr.left - 0.5 && s.right <= rr.right + 0.5 && h.right <= s.left && v.right <= s.left, entier: b.scrollWidth <= b.clientWidth + 1,
              couvre, cible: Math.round(h.height), uneLigne: sous.height < 30, nom: b.textContent, h: Math.round(rr.height) };
   }));
-  dire(r10.length === 2 && r10.every(x => x.dedans && x.entier && x.couvre && x.cible >= 36 && x.uneLigne), '10. sur 320 px, les rangées tiennent : ' + r10.map(x => x.nom + ' (' + x.h + ' px, cible ' + x.cible + ' px'
+  dire(r10.length === 1 && r10.every(x => x.dedans && x.entier && x.couvre && x.cible >= 36 && x.uneLigne), '10. sur 320 px, les rangées tiennent : ' + r10.map(x => x.nom + ' (' + x.h + ' px, cible ' + x.cible + ' px'
     + (x.entier ? '' : ', nom coupé') + (x.dedans ? '' : ', déborde') + (x.couvre ? '' : ', heure hors de la cible') + (x.uneLigne ? '' : ', sous-titre sur deux lignes') + ')').join(', '));
   if (process.env.CAPTURE) await p.locator('#rowPriere').screenshot({ path: process.env.CAPTURE });
   await ctx.close();
   await nav.close();
-  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — la prière et la lecture sonnent à l\'heure choisie, et rien ne promet ce que le serveur ne tiendra pas');
+  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — la prière sonne à l\'heure choisie, la lecture d\'avant s\'éteint proprement, et rien ne promet ce que le serveur ne tiendra pas');
   process.exit(ko ? 1 : 0);
 })();

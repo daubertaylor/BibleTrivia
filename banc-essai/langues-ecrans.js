@@ -227,6 +227,12 @@ const JAMAIS_A_L_ECRAN = [
      le petit mot ne se dit qu'après cet appui long. */
   { lg:'en', quoi:'Keyboard reading copied', car:"le petit mot après un appui long sur « Rapports de bug », seulement quand on l'a fait" },
   { lg:'es', quoi:'Medición del teclado copiada', car:"le petit mot après un appui long sur « Rapports de bug », seulement quand on l'a fait" },
+  /* (v391) Le rappel de lecture n'est plus proposé dans les Réglages. Son
+     nom ne se lit plus que dans le diagnostic des rappels (Modération),
+     quand le serveur garde encore une heure de lecture pour ce téléphone,
+     et le banc n'a pas de serveur. */
+  { lg:'en', quoi:'Bible reading', car:"(v391) le rappel de lecture retiré : son nom ne se lit plus que dans le diagnostic des rappels, face à un serveur qui garde une heure de lecture" },
+  { lg:'es', quoi:'Lectura de la Biblia', car:"(v391) le rappel de lecture retiré : son nom ne se lit plus que dans le diagnostic des rappels, face à un serveur qui garde une heure de lecture" },
 ];
 
 const MEME_DANS_LES_DEUX = [
@@ -234,6 +240,10 @@ const MEME_DANS_LES_DEUX = [
      sous leur chiffre, s'écrivent pareil en anglais (l'espagnol dit
      « Puesto » et « Puntos »). Ici, et seulement ici. */
   { lg:'en', quoi:/^(Place|Points)$/, ou:/solo-stat/, car:"(v374) « Place » et « Points » sous leur chiffre, le même mot en anglais" },
+  /* (v391) Le numéro de version, en bas des Réglages : « Version 391 »
+     s'écrit pareil en anglais (l'espagnol dit « Versión »). Ici, et
+     seulement ici. */
+  { lg:'en', quoi:/^Version \d+$/, ou:/rg-version/, car:"(v391) le numéro de version en bas des Réglages, le même mot en anglais" },
   { quoi:/^(Yada|Taylor|Sam|Lee|Kim)$/,        car:'un nom propre' },
   { quoi:/^(Job|Daniel|Esther|Ruth|Jude|Amos|Nahum|Joel|Amen|Hosanna|Abraham|Joseph)$/i, car:'même mot dans les deux langues' },   // (v376) Abraham, Joseph : deux unités du Parcours
   /* (v376) Les unités de chapitres disent leurs livres : « 1 Samuel 1–15 », « 2 Samuel » s'écrivent pareil en anglais et en espagnol. */
