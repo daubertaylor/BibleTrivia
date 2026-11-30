@@ -1227,7 +1227,12 @@
   .places{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0.55rem; }
   .place{ position:relative; min-width:0; }
   .place.pl-glisse{ z-index:1; }
-  .pl-btn{ width:100%; height:5.2rem; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.3rem;
+  /* (v396) LA PLACE A LA HAUTEUR DE CE QU'ELLE PORTE. Le nom des joueurs a pris la taille de
+     toutes les puces de choix (0,9 rem au lieu de 0,78) : à 5,2 rem, un nom sur deux lignes
+     (« Les Apôtres de Jean ») était rogné de 4 px. La hauteur est maintenant le compte exact :
+     deux rembourrages (2 × 0,36 rem + 2 px), la pastille (2,15), l'écart (0,3), deux lignes de
+     nom (2 × 0,9 × 1,2 = 2,16), et 2 px d'air. */
+  .pl-btn{ width:100%; height:calc(5.33rem + 4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.3rem;
     padding:calc(0.36rem + 1px) calc(0.32rem + 1px); border:0; border-radius:var(--r-s); background:rgb(252,248,241); color:var(--ink);
     font:inherit; text-align:center;
     transition:transform 0.44s cubic-bezier(0.2,1,0.3,1), background-color var(--tr-onde), color var(--tr-onde), opacity var(--tr-onde), box-shadow var(--tr-onde); }
@@ -6330,7 +6335,11 @@
      leur propre matière. Le jour restant reste une pastille, jamais cernée. */
   .parcours-sum.ps-semaine{ flex-direction:column; align-items:stretch; gap:0; padding-top:calc(0.85rem + 1px); }
   .parcours-sum.ps-semaine .semaine{ margin:0 auto 1.15rem; }
-  .parcours-sum .sem-t{ color:var(--ink-soft); text-shadow:none; }
+  /* (v396) La légende a pris la taille du plus petit texte du jeu (0,68 rem au lieu de 0,66) : dans
+     la ligne de la Progression, qui a la largeur exacte des sept jours, « Fait pour aujourd'hui »
+     perdait ses dernières lettres sur un téléphone de 360 ou 375 px. L'interlettrage cède ce que le
+     corps a pris (0,06 em au lieu de 0,08) : la ligne retrouve sa largeur d'avant. */
+  .parcours-sum .sem-t{ color:var(--ink-soft); text-shadow:none; letter-spacing:0.06em; }
   .parcours-sum .sem-t.afaire{ color:var(--ink); }
   .parcours-sum .sj:not(.fait):not(.gele){ background:rgba(34,26,16,0.07); color:var(--ink-soft); -webkit-backdrop-filter:none; backdrop-filter:none; }
   .parcours-sum .sj.auj:not(.fait):not(.gele){ background:rgba(34,26,16,0.13); color:var(--ink); }
@@ -42006,6 +42015,13 @@ const SERRE_INTERIEUR = [
   [".mise-groupe .card h2", "margin-bottom", 0.35], [".mise-groupe .card .chip-row + h2", "margin-top", 0.45],
   [".mise-groupe .chip-row", "row-gap", 0.5],
   [".mise-groupe .places", "row-gap", 0.6], [".mise-groupe .pl-btn", "height", plancherDesPlaces],
+  /* (v396) Le nom des joueurs a grandi (0,9 rem) : chaque place, plus haute d'elle-même, avait
+     moins à céder, et sur un iPhone SE le Mode Groupe dépassait de 162 px pour moins à
+     rattraper — le resserrement abandonnait, l'écran défilait, « Commencer la partie » sortait
+     par le bas. La place cède donc aussi des ESPACES : la moitié de son rembourrage et de l'écart
+     entre la pastille et le nom (plancherDesPlaces en tient compte). La pastille et le nom ne
+     changent pas de taille. */
+  [".mise-groupe .pl-btn", "padding", 0.5], [".mise-groupe .pl-btn", "row-gap", 0.5],
   [".fin-groupe .end-medal", "width", 0.6], [".fin-groupe .end-medal", "margin-bottom", 0.4],
   [".fin-groupe .end-hero", "padding-bottom", 0.3], [".fin-groupe .end-sub", "margin-top", 0.4], [".fin-groupe .end-sub", "margin-bottom", 0.4],
   [".fin-groupe .podium-avatar", "margin-bottom", 0.5], [".fin-groupe .podium-score", "margin-bottom", 0.5],
@@ -42038,7 +42054,9 @@ function plancherDesPlaces(v, el){
     let c = 0, n = 0;
     Array.prototype.forEach.call(b.children, e => { if(getComputedStyle(e).position !== "absolute"){ c += e.offsetHeight; n++; } });
     if(!n) return;
-    c += (n - 1) * (parseFloat(cs.rowGap) || 0) + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + 2;
+    /* (v396) L'écart et le rembourrage cèdent de moitié avec la hauteur (voir SERRE_INTERIEUR) :
+       le plancher se compte à leur moitié, sans quoi la place ne pourrait rien rendre de plus. */
+    c += ((n - 1) * (parseFloat(cs.rowGap) || 0) + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) * 0.5 + 2;
     if(c > h) h = c;
   });
   return Math.min(v, Math.max(v * 0.75, h));
