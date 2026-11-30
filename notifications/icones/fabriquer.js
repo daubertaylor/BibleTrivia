@@ -32,7 +32,7 @@ const SORTES = [
   ['flamme',     'feu',     'LOGOS_GROUPE[5].svg'],
   ['revoir',     'pourpre', 'ICONS.cible'],
   ['absence',    'vert',    'ICONS.trophy'],
-  ['verset',     'or',      'ACH_ICONS.scroll'],
+  ['verset',     'or',      'ACH_ICONS.scroll'],      // (v392) le rouleau de la Torah, au trait
   ['priere',     'indigo',  'ICONS.priere'],          // (v391) la bougie au trait, celle des Réglages
   ['lecture',    'rose',    'ICONS.book'],
   ['rappels',    'jade',    'ICONS.bell'],

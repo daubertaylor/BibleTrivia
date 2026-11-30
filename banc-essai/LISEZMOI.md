@@ -81,6 +81,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node site-quiz.js           # (v389) les quiz par thème : des questions du jeu entières, jouées ; les sept énoncés corrigés
     node site-langues.js        # (v390) le quiz par livre en anglais et en espagnol : traduit par le jeu, relié au français (hreflang), « Play » dans la langue
     node finitions.js           # (v391) Réglages pleins, volume sur une ligne, « Joueurs bloqués » à sa place, l'onglet Parcours retouché, plus de vibration, l'accueil en deux colonnes sur PC, les icônes d'une seule main, le décor quand le champ part avant le clavier
+    node objectifs.js           # (v392) les seize objectifs au trait et au même carré, une couleur par famille, la même ombre, le même dessin dans la fiche et le bandeau
     node fuite.js sansmarge "html.gl-xf .has-gs{ overflow-clip-margin:0px !important; }"
     python3 fuite.py sansmarge     # aucun trou d'un pixel au bord des feuilles
     node matiere.js /tmp/m mat && python3 matiere.py /tmp/m mat   # la matière suffit-elle ?
@@ -988,3 +989,16 @@ pastilles du jeu (`notifications/icones/fabriquer.js`). L'ardoise devenue
 pierre, `notifs-android.js` a trouvé la vignette de la Modération à 44
 d'écart de la palette. On relance `fabriquer.js` après tout changement de
 palette ou d'une icône qu'une notification porte.
+
+## v392 : ce que les bancs ont appris
+
+**On compare à la vraie chose, pas à son squelette.** Pour l'ombre des
+objectifs, `objectifs.js` prenait pour modèle une pastille des Réglages
+sans couleur : elle a une autre ombre que toutes celles qu'on voit (aucune
+pastille des Réglages n'est sans couleur). Le modèle est maintenant une
+vraie pastille, avec sa classe.
+
+**Un dessin tourné prend plus de place qu'on ne croit.** La trompette des
+petits prophètes, levée de 18°, mesurait 22,5 sur 24 dans sa boîte, plus
+que tous les autres dessins ; elle est réduite à 93 %, et son trait
+compensé (2,15) pour rester de 2 à l'écran.
