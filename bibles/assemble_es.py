@@ -16,7 +16,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 JEU = os.path.join(ICI, "..", "index.html")
 SORTIE = os.path.join(ICI, "..", "questions-es.js")
 
-ENTETE = u"""/* Yada — las 1545 preguntas en español.
+ENTETE = u"""/* Yada — las 1796 preguntas en español.
    ============================================================================
    CE FICHIER EST CHARGÉ SEULEMENT EN ESPAGNOL, comme questions-en.js l'est en
    anglais, et pour la même raison : trois cent mille signes collés dans

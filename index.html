@@ -2301,7 +2301,6 @@
     animation: splashFade 1s ease forwards, doveFloat3D 3.6s ease-in-out 1s infinite;
     -webkit-user-drag:none; user-drag:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; pointer-events:none;
   }
-  .splash-cross{ position:absolute; top:-0.5rem; right:-0.7rem; width:1.7rem; height:1.7rem; color:#fff; filter:drop-shadow(0 2px 6px rgba(0,0,0,0.55)); opacity:0; animation: splashFade 0.8s ease 0.7s forwards; }
   /* ===== LE NOM S'ASSEMBLE =====
      « Les lettres arrivent de part et d'autre, elles s'assemblent et ça crée le
      logo Yada. » Chaque lettre part d'un côté différent, tourne légèrement, et
@@ -3049,7 +3048,6 @@
   .profile-card{ text-align:center; padding:1.1rem 1rem 0.35rem; margin-bottom:var(--e-3); }
   .profile-card .avatar{ margin:0 auto; }
   .profile-name{ font-family:'Poppins',sans-serif; font-weight:700; font-size:1.15rem; margin-top:0.65rem; color:#fff; text-shadow:0 1px 12px rgba(0,0,0,0.5); }
-  .profile-sub{ color:var(--ink-soft); font-size:0.8rem; margin-top:0.3rem; }
   .field-label{ display:block; font-size:0.81rem; font-weight:600; color:rgba(255,255,255,0.9); margin:0 0 var(--e-1); text-shadow:0 1px 6px rgba(0,0,0,0.4); }
   .text-input,.code-input{ width:100%; background:rgba(255,255,255,0.68); backdrop-filter:blur(14px) saturate(180%); -webkit-backdrop-filter:blur(14px) saturate(180%); border:1px solid var(--bord); border-radius:var(--r-s); padding:0.78rem 0.9rem; font-size:var(--t-saisie); color:var(--ink); font-family:'Inter',sans-serif; }
   /* (v396) UNE BARRE D'ÉCRITURE A UNE SEULE HAUTEUR : 2,9 rem, celle des
@@ -3431,7 +3429,6 @@
 
   /* ---------- Astuce plein écran ---------- */
   .fs-hint{ display:flex; align-items:center; gap:0.6rem; background:rgba(255,255,255,0.55); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%); border:0; border-radius:var(--r-m); padding:calc(0.65rem + 1px) calc(0.75rem + 1px); margin-bottom:0.4rem; font-size:0.8rem; line-height:1.45; color:var(--ink); }
-  .fsh-txt{ flex:1; }
   .fsh-close{ width:1.6rem; height:1.6rem; border-radius:50%; border:0; color:var(--ink-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 
   /* ---------- Modal maison ---------- */
@@ -3565,7 +3562,6 @@
 
   /* ---------- Bannière adversaire parti + hôte ---------- */
   .leave-banner{ display:flex; align-items:flex-start; gap:0.6rem; --glass-tint: rgb(255,244,222); border:1px solid transparent; border-radius:var(--r-m); padding:0.75rem 0.95rem; margin-bottom:0.7rem; font-size:0.85rem; line-height:1.45; color:#5f4310; }
-  .leave-banner .lb-ico{ width:1.2rem; height:1.2rem; flex-shrink:0; color:var(--gold); margin-top:0.1rem; }
   .host-note{ text-align:center; font-size:clamp(0.76rem, calc(1.72 * var(--hu)), 0.84rem); color:rgba(255,255,255,0.92); margin:clamp(0.15rem, calc(1.23 * var(--hu)), 0.6rem) auto 0.15rem; max-width:20rem; text-shadow:0 1px 8px rgba(0,0,0,0.4); }
 
   /* ---------- Verrou portrait : le téléphone tourne dans le bon sens ---------- */
@@ -5412,7 +5408,6 @@
   .switch.on:active::after{ transform:translateX(0.85rem); }
   .switch:disabled{ opacity:0.45; }
   .vol-row{ display:flex; align-items:center; gap:0.7rem; padding:0.15rem 0.1rem 0.4rem; }
-  .vol-row .vr-ico{ width:1.05rem; height:1.05rem; color:var(--ink-soft); flex-shrink:0; display:inline-flex; }
   /* ===== LE CURSEUR DE VOLUME FAISAIT DIX PIXELS DE HAUT =====
      Le rail était dessiné sur le champ lui-même, donc le champ FAISAIT la
      hauteur du rail : 0,6 rem, soit 9,6 px. La pastille blanche, elle, est
@@ -13338,13 +13333,6 @@ function updateTimerChip(){
   if(val) val.textContent = Math.max(qTimerLeft,0) + " s";
   chip.classList.toggle("low", qTimerLeft <= 5);
 }
-/* Badge « questions » de l'accueil : calculé depuis la banque et arrondi à la
-   centaine inférieure (1481 -> « 1400+ »). Plus aucun chiffre à maintenir à la
-   main quand on enrichit la banque. */
-function questionsBadge(){
-  const n = Math.floor(BANK_TOTAL / 100) * 100;
-  return (n >= 100 ? n : BANK_TOTAL) + "+";
-}
 function timerChipHtml(seconds){
   if(!seconds) return "";
   return `<span class="timer-chip" id="qTimerChip">${contenuChrono(seconds)}</span>`;
@@ -16527,21 +16515,6 @@ function getCtx(){
 function ctxEndormi(c){ return !c || c.state !== "running"; }
 function reveiller(c){ if(ctxEndormi(c)){ try{ const p = c.resume(); if(p && p.catch) p.catch(()=>{}); }catch(e){} } }
 const SFX_GAIN = 2.6; // les effets passent nettement au-dessus de la musique
-// une voix "cloche" : montée sans clic, extinction douce
-function blip(freq, start, dur, vol, type){
-  const ctx = getCtx();
-  reveiller(ctx);
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type || "sine";
-  osc.frequency.value = freq;
-  osc.connect(gain); gain.connect(masterFilter);
-  const t0 = tEffet(ctx, start);
-  gain.gain.setValueAtTime(0.0001, t0);
-  gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);   // 12ms, aucun clic
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);  // queue douce
-  osc.start(t0); osc.stop(t0 + dur + 0.03);
-}
 /* Carillon : exactement la même voix que les cloches de la musique de fond
    (sinus + halo d'octave, filtré chaud) et la même tonalité (do majeur).
    Chaque effet est donc une petite phrase musicale cohérente avec la nappe. */
@@ -16614,8 +16587,6 @@ function playCorrect(){ if(!settings.sfx) return; chime(440,0,0.7,0.016); chime(
 function playIncorrect(){ if(!settings.sfx) return; chime(261.63,0,0.7,0.017); chime(220,0.07,0.9,0.014); }
 // tap : toc feutré quasi tactile, franc et bien présent sous le doigt (INCHANGÉ)
 function playTap(){ if(!settings.sfx) return; tock(640,0,0.03); }
-// série : deux notes de piano, étincelle douce Mi→La (plus jamais l'aigu perçant)
-function playStreak(){ if(!settings.sfx) return; chime(659.25,0,0.55,0.013); chime(880,0.08,0.75,0.011); }
 // victoire : trois notes retenues La–Mi–La, montée douce à longue traîne
 function playWin(){ if(!settings.sfx) return; chime(440,0,0.75,0.02); chime(659.25,0.11,0.85,0.019); chime(880,0.22,1.4,0.017); }
 // révélation : une quinte de piano La+Mi tenue, très bas, comme un souffle
@@ -18283,7 +18254,6 @@ function setVolume(v, el){
   const t = document.getElementById("volPct"); if(t) t.textContent = pct + "%";
   if(el) el.style.setProperty("--vol", pct + "%");
 }
-function volPreview(){ if(settings.sfx){ chime(659.25, 0, 0.55, 0.018); } }
 
 document.addEventListener("visibilitychange", ()=>{
   if(document.visibilityState==="visible"){ sonFlou = false; relancerSon(); }
@@ -25062,8 +25032,6 @@ function msFerme(){
   }
   const m = _tempoFerme.match(/([\d.]+)s/); return m ? Math.round(parseFloat(m[1]) * 1000) : 240;
 }
-/* Le filet de sécurité de chaque pli : largement APRÈS la fin du mouvement. */
-function filetPli(){ return msPli() + 280; }
 /* ===== LES GESTES DES PLACES =====
    AJOUTER : la place « Ajouter » devient le joueur — sa pastille se pose avec
    un petit rebond, son nom monte —, et la suivante s'allume en « Ajouter ».
@@ -25194,12 +25162,6 @@ function retirerDepuisPage(){
     const i = state.teams.indexOf(t); if(i >= 0) retirerJoueur(i);
   }, msFerme() + 80);
 }
-function dureeOnde(){
-  const v = getComputedStyle(document.documentElement).getPropertyValue("--onde-duree").trim();
-  const n = parseFloat(v);
-  if(!isFinite(n)) return 240;
-  return /ms$/.test(v) ? n : n * 1000;
-}
 /* Une durée déclarée en CSS, lue sur l'élément lui-même (en ms). */
 function dureeCss(el, nom, defaut){
   try{
@@ -25288,8 +25250,6 @@ function pointPuce(c, clientX, clientY){
   }
   return { x, y };
 }
-const lePlusLoin = (c, x, y)=>{ const W = c.offsetWidth, H = c.offsetHeight;
-  return Math.max(Math.hypot(x, y), Math.hypot(W - x, y), Math.hypot(x, H - y), Math.hypot(W - x, H - y)); };
 /* (v345) LES DEUX RAYONS DE LA GOUTTE (voir LA GOUTTE A LA FORME DE LA
    PUCE). Une ellipse aux proportions de la puce (k = largeur / hauteur) : on
    mesure le coin le plus éloigné du doigt dans l'espace où cette ellipse est
@@ -38642,11 +38602,6 @@ function replayGame(){
 }
 function etatNeuf(){
   return { screen:"mode", mode:null, teams: loadTeams(), lengthKey: state.lengthKey, timerKey: state.timerKey, themeKey: state.themeKey||"tout", livre: state.livre || null, daily:false, revision:false, lecon:null, timedOut:false, scores:[], soloScore:0, soloStreak:0, soloBestStreak:0, soloCorrect:0, soloSelected:null, soloMissed:[], soloIsRecord:false, questions:[], currentIndex:0, revealed:false, awarded:[] };
-}
-function newGame(){
-  clearSavedGame();
-  state = etatNeuf();
-  render();
 }
 /* ===== LA PARTIE FINIE, ON REVIENT DANS SON MODE (v315) =====
    « Lorsque je suis dans un mode, une fois la partie terminée, ce serait

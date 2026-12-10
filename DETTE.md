@@ -97,9 +97,9 @@ la mesure reste anonyme, minimale et refusable.
 
 ---
 
-## 4. Un seul fichier de 2,12 Mo et 14 849 lignes
+## 4. Un seul fichier de 4,21 Mo et 44 825 lignes
 
-**Le fait mesuré.** `index.html` fait 2,12 Mo pour 14 849 lignes — tout le CSS,
+**Le fait mesuré.** `index.html` fait 4,21 Mo pour 44 825 lignes — tout le CSS,
 tout le JS, toutes les questions, toutes les images en base64.
 
 **Pourquoi ça compte.** Deux choses différentes.
@@ -107,7 +107,7 @@ tout le JS, toutes les questions, toutes les images en base64.
 survit pas à un deuxième développeur — tout le monde modifie le même fichier,
 le moindre conflit de fusion devient ingérable. C'est le point que personne ne
 laisserait passer en revue de code.
-*Pour le joueur :* le premier chargement télécharge 2,12 Mo avant de montrer
+*Pour le joueur :* le premier chargement télécharge 4,21 Mo avant de montrer
 quoi que ce soit. Le service worker règle les visites suivantes, pas la
 première — et la première est celle qui décide si on reste.
 
@@ -116,7 +116,7 @@ premier chargement devient un problème mesuré. Pas avant : découper un fichie
 qui marche, sans raison, c'est du risque gratuit.
 
 **Fait quand.** Les questions et les images sortent du fichier et se chargent à
-part (elles pèsent l'essentiel des 2,12 Mo), et le jeu lui-même reste lisible
+part (elles pèsent l'essentiel des 4,21 Mo), et le jeu lui-même reste lisible
 d'un bloc.
 
 ---
@@ -444,11 +444,11 @@ n'est perdu, rien n'est envoyé.
 
 ### 9. Une seule langue — v271, 21 septembre 2026
 
-Trois langues complètes : français, anglais, espagnol. Interface, 1545
+Trois langues complètes : français, anglais, espagnol. Interface, 1796
 questions, faits, noms de livres, références et Bibles propres à chaque langue
 (KJV/ASV/WEB, Reina-Valera 1909 et 1865). Chaque joueur ne télécharge que la
 banque de SA langue (`banc-essai/socle.js`), et trois bancs tiennent la
 promesse : `traductions.js` (les barrières statiques), `langues-ecrans.js`
 (125 écrans par langue, pas un mot de français hors de sa place) et
-`questions-langues.js` (les 1545 alignements comparés un par un).
+`questions-langues.js` (les 1796 alignements comparés un par un).
 

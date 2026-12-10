@@ -1,4 +1,4 @@
-/* Yada — the 1545 questions in English.
+/* Yada — the 1796 questions in English.
    ============================================================================
    CE FICHIER EST CHARGÉ SEULEMENT EN ANGLAIS, et c'est volontaire. Traduire
    la banque, c'est trois cent mille signes de plus ; les coller dans
@@ -13,7 +13,7 @@
    rien à recopier, la position suffit. Le prix de ce choix est qu'un
    déplacement dans BANK désalignerait tout en silence : chaque entrée porte
    donc, en quatrième position, l'INDICE de la bonne réponse dans les options
-   françaises. banc-essai/questions-en.js le compare aux 1545 questions et
+   françaises. banc-essai/questions-en.js le compare aux 1796 questions et
    devient rouge à la première ligne qui aurait bougé.
 
    Une entrée : [ énoncé, [quatre options], le fait, indice de la bonne ]

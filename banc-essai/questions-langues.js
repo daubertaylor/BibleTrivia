@@ -1,4 +1,4 @@
-/* ====== BANC « LES 1545 QUESTIONS SONT TRADUITES, ET BIEN ALIGNÉES » ======
+/* ====== BANC « LES 1796 QUESTIONS SONT TRADUITES, ET BIEN ALIGNÉES » ======
    « Il faut que tous les modes sans exception soient bien traduits, et toutes
      les questions et réponses aussi. »
 
@@ -10,7 +10,7 @@
    Ce banc est le garde-fou de ce choix. Pour CHAQUE langue, il vérifie :
      1. autant d'entrées traduites que de questions françaises ;
      2. pour CHACUNE, que l'indice de la bonne réponse enregistré est bien
-        celui de la bonne réponse française — 1545 vérifications, pas un
+        celui de la bonne réponse française — 1796 vérifications, pas un
         échantillon ;
      3. que rien n'est resté en français ;
      4. et, dans le jeu qui tourne, qu'une question s'affiche bien traduite

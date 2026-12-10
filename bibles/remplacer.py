@@ -15,7 +15,7 @@
 
    L'INDICE DE LA BONNE RÉPONSE N'EST JAMAIS ÉCRIT À LA MAIN : il est recalculé
    depuis les options françaises. C'est ce que vérifie ensuite
-   banc-essai/questions-langues.js, qui compare les 1545.
+   banc-essai/questions-langues.js, qui compare les 1796.
 
    Usage :  python3 bibles/remplacer.py remplacements.json [--essai]
 
@@ -37,7 +37,7 @@ def lire(p): return io.open(p, encoding='utf-8').read()
 def ecrire(p, s): io.open(p, 'w', encoding='utf-8').write(s)
 
 def lignes_bank(src):
-    """Les numéros de ligne des 1545 questions, dans l'ordre du jeu."""
+    """Les numéros de ligne des 1796 questions, dans l'ordre du jeu."""
     d = src.index('const BANK = ')
     fin = src.index('\n};', d)
     hors = src[:d].count('\n')
@@ -101,10 +101,10 @@ def main():
     src = lire(IDX)
     lignes = src.split('\n')
     rangs = lignes_bank(src)
-    assert len(rangs) == 1545, 'BANK compte %d questions' % len(rangs)
+    assert len(rangs) == 1796, 'BANK compte %d questions' % len(rangs)
     en = lire(ENJS).split('\n')
     en_rangs = [i for i, l in enumerate(en) if l.startswith('[')]
-    assert len(en_rangs) == 1545, 'questions-en.js compte %d entrées' % len(en_rangs)
+    assert len(en_rangs) == 1796, 'questions-en.js compte %d entrées' % len(en_rangs)
 
     lots = {}   # fichier -> liste chargée
     def lot_de(rang):

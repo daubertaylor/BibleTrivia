@@ -1,4 +1,4 @@
-/* Yada — las 1545 preguntas en español.
+/* Yada — las 1796 preguntas en español.
    ============================================================================
    CE FICHIER EST CHARGÉ SEULEMENT EN ESPAGNOL, comme questions-en.js l'est en
    anglais, et pour la même raison : trois cent mille signes collés dans
