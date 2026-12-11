@@ -12,7 +12,7 @@ const CACHE = "yada-v410";
    du jeu (chargerBanque), pas à la première partie : un joueur anglais ou
    espagnol qui a ouvert le jeu une fois en ligne l'a hors ligne ensuite,
    exactement comme avant. */
-const CORE = ["./", "./index.html", "./manifest.json", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./fonts/inter-latin.woff2", "./fonts/inter-latinext.woff2", "./fonts/fraunces-italic-latin.woff2", "./fonts/fraunces-italic-latinext.woff2", "./fonts/poppins-500-latin.woff2", "./fonts/poppins-500-latinext.woff2", "./fonts/poppins-600-latin.woff2", "./fonts/poppins-600-latinext.woff2", "./fonts/poppins-700-latin.woff2", "./fonts/poppins-700-latinext.woff2"];
+const CORE = ["./", "./index.html", "./manifest.json", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./img/scene.jpg", "./img/scene-flou.jpg", "./img/scenes/canyon-thumb.jpg", "./img/scene-large.jpg", "./img/scene-large-flou.jpg", "./fonts/inter-latin.woff2", "./fonts/inter-latinext.woff2", "./fonts/fraunces-italic-latin.woff2", "./fonts/fraunces-italic-latinext.woff2", "./fonts/poppins-500-latin.woff2", "./fonts/poppins-500-latinext.woff2", "./fonts/poppins-600-latin.woff2", "./fonts/poppins-600-latinext.woff2", "./fonts/poppins-700-latin.woff2", "./fonts/poppins-700-latinext.woff2"];
 /* ===== UNE VERSION NE S'INSTALLE QU'ENTIÈRE, ET AVEC DU FRAIS =====
    Deux défauts, trouvés en même temps que celui du lancement (voir plus bas) :
    1. LE CACHE HTTP. GitHub Pages dit « garde dix minutes ». Un joueur qui
