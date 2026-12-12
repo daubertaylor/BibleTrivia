@@ -38,7 +38,7 @@ function contenu(fichier) {
   if (etat.version && /(?:index\.html|sw\.js)$/.test(fichier)) {
     b = Buffer.from(b.toString('utf8')
       .replace(/const CACHE = "yada-v\d+";/, 'const CACHE = "yada-' + etat.version + '";')
-      .replace(/const VERSION_JEU = "v\d+";/, 'const VERSION_JEU = "' + etat.version + '";'), 'utf8');
+      .replace(/VERSION_JEU\s*=\s*"v\d+"/, 'VERSION_JEU = "' + etat.version + '"'), 'utf8');
   }
   return b;
 }

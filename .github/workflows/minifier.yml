@@ -1,0 +1,98 @@
+# ====== MINIFIER ET DÉPLOYER LE JEU ======
+# À chaque push sur main, GitHub minifie index.html puis déploie le site
+# sur Pages. La source lisible reste index.html dans le dépôt ; le fichier
+# servi aux joueurs est le fichier minifié, construit ici, jamais édité
+# à la main. C'est le modèle B du plan d'allègement (étapes 2-4) : mêmes
+# gains que le fichier minifié enregistré, sans le risque de reconstruire
+# à la main ni le double fichier dans le dépôt.
+#
+# Le déploiement passe par l'artefact Pages (Source des Pages : « GitHub
+# Actions », à régler une fois dans Settings → Pages). Si la construction
+# échoue, rien n'est déployé : le site en ligne reste l'ancien. Si un
+# déploiement est mauvais, on revient en arrière en relançant le workflow
+# sur l'ancien commit, ou en remettant la Source des Pages sur la branche
+# (l'index.html lisible de main est un site complet qui marche tel quel).
+#
+# Une seule chose à faire, une fois : régler la Source des Pages sur
+# « GitHub Actions ». Voir DEPLOIEMENT.md (dossier model-b) pour le plan
+# complet, le retour en arrière et la liste des étapes de publication.
+name: Minifier et déployer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    name: Construire et déployer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # « shell: bash » nommé, c'est « bash -eo pipefail » : un pas qui
+    # échoue arrête le déploiement, et le site en ligne n'est pas touché.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+
+      - name: Préparer le site
+        run: |
+          # Copie du site tel quel, sauf ce qui ne doit pas être servi :
+          # .git, les workflows et les outils de construction.
+          rsync -a --exclude=.git --exclude=.github --exclude=tools --exclude=node_modules ./ dist/
+          test -f dist/index.html
+
+      - name: Installer le minifieur
+        working-directory: tools
+        run: npm ci --no-audit --no-fund
+
+      - name: Minifier index.html
+        run: node tools/minifier.js dist/index.html dist/index.html
+
+      - name: Vérifier la construction
+        run: |
+          # 1. Les blocs <script> du fichier construit s'analysent.
+          node banc-essai/syntaxe.js dist/index.html
+          # 2. Le jeu et son cache disent la même chose (source lisible).
+          node banc-essai/version.js
+          # 3. La version traverse la construction, identique à la source.
+          src=$(grep -o 'VERSION_JEU = "v[0-9]*"' index.html | grep -o 'v[0-9]*')
+          gen=$(grep -o 'VERSION_JEU="v[0-9]*"' dist/index.html | grep -o 'v[0-9]*')
+          test "$src" = "$gen" || { echo "VERSION_JEU perdue : source=$src construit=$gen"; exit 1; }
+          echo "VERSION_JEU = $gen (source et construit identiques)"
+          # 4. Le fichier construit est plus petit que la source, et reste
+          # un vrai fichier (plus d'1 Mo : une sortie vide ou tronquée ne
+          # passe pas).
+          test "$(stat -c%s dist/index.html)" -lt "$(stat -c%s index.html)"
+          test "$(stat -c%s dist/index.html)" -gt 1000000
+
+      - name: Configurer Pages
+        uses: actions/configure-pages@v5
+
+      - name: Envoyer l'artefact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Déployer sur Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -13,7 +13,7 @@ const racine = path.join(__dirname, '..');
 const idx = fs.readFileSync(path.join(racine, 'index.html'), 'utf8');
 const sw  = fs.readFileSync(path.join(racine, 'sw.js'), 'utf8');
 
-const a = (/const VERSION_JEU = "([^"]+)"/.exec(idx) || [])[1];
+const a = (/VERSION_JEU\s*=\s*"([^"]+)"/.exec(idx) || [])[1];
 const b = (/const CACHE = "yada-([^"]+)"/.exec(sw) || [])[1];
 
 console.log('  index.html  VERSION_JEU = ' + (a || 'ABSENTE'));
