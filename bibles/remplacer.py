@@ -8,7 +8,7 @@
    plus facile à commettre et la plus difficile à voir.
 
    Cet outil fait les trois d'un coup, ou aucun :
-     - la ligne de BANK dans index.html ;
+     - la ligne de BANK dans questions-fr.js ;
      - la ligne de questions-en.js ;
      - l'entrée du lot bibles/es-questions/NNNN.json, puis assemble_es.py
        régénère questions-es.js.
@@ -29,7 +29,7 @@
 import json, io, os, re, subprocess, sys, unicodedata
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IDX  = os.path.join(RACINE, 'index.html')
+IDX  = os.path.join(RACINE, 'questions-fr.js')  # (étape 3) la banque a son fichier
 ENJS = os.path.join(RACINE, 'questions-en.js')
 LOTS = os.path.join(RACINE, 'bibles', 'es-questions')
 
@@ -38,7 +38,7 @@ def ecrire(p, s): io.open(p, 'w', encoding='utf-8').write(s)
 
 def lignes_bank(src):
     """Les numéros de ligne des 1796 questions, dans l'ordre du jeu."""
-    d = src.index('const BANK = ')
+    d = src.index('self.BANK = ')
     fin = src.index('\n};', d)
     hors = src[:d].count('\n')
     out = []

@@ -4,8 +4,11 @@
    délimite le bloc en COMPTANT les accolades, pas en cherchant un motif de
    fin : un motif se trompe dès qu'une chaîne en contient un morceau. */
 const fs = require('fs'), vm = require('vm');
-const s = fs.readFileSync(process.argv[3] || 'index.html', 'utf8');
-const d = s.indexOf('const BANK = ') + 'const BANK = '.length;
+/* (étape 3) La banque vit dans questions-fr.js ; l'ancien index.html reste
+   accepté en argument, pour comparer avec une copie d'avant. */
+const s = fs.readFileSync(process.argv[3] || 'questions-fr.js', 'utf8');
+const marque = s.indexOf('self.BANK = ') >= 0 ? 'self.BANK = ' : 'const BANK = ';
+const d = s.indexOf(marque) + marque.length;
 let i = d, prof = 0;
 for(; i < s.length; i++){
   const c = s[i];

@@ -1,6 +1,18 @@
 /* Yada — service worker : rend l'app jouable hors connexion.
    À déposer à côté de index.html (même dossier, nom exact "sw.js"). */
 const CACHE = "yada-v415";
+/* ===== (étape 3) LA BANQUE FRANÇAISE SURVIT AUX VERSIONS =====
+   questions-fr.js (465 Ko) ne change presque jamais, mais le cache de
+   version, lui, est effacé à chaque publication : rangée là, la banque
+   serait retéléchargée à chaque mise à jour — exactement ce que sa sortie
+   d'index.html devait éviter. Elle vit donc dans CE cache-ci, que
+   l'activation ne touche pas. Le risque d'une copie périmée est fermé par
+   l'adresse : la page demande « questions-fr.js?v=<empreinte du fichier> »
+   (BANQUE_FR_VERSION dans index.html, vérifiée par banc-essai/version.js) ;
+   une banque corrigée a une adresse neuve, et l'ancienne copie est effacée
+   quand la neuve est gardée. Les banques EN/ES, elles, restent dans le
+   cache de version comme avant : rien ne change pour elles. */
+const CACHE_QUESTIONS = "yada-questions";
 /* ===== LES BANQUES DE QUESTIONS NE SONT PAS DANS LE SOCLE =====
    questions-en.js y était, et questions-es.js allait l'y rejoindre : six cent
    mille octets téléchargés à l'installation par TOUT LE MONDE, y compris les
@@ -74,13 +86,23 @@ self.addEventListener("message", (e) => {
      l'activation, quand l'ancien cache n'est pas encore effacé. */
   if (e.data && e.data.quelleVersion && e.ports && e.ports[0]) { e.ports[0].postMessage({ version: CACHE }); return; }
   const u = e.data && e.data.garder;
-  if (typeof u !== "string" || !/^questions-[a-z]{2}\.js$/.test(u)) return;
-  e.waitUntil(caches.open(CACHE).then((c) => c.match(u).then((hit) => hit || c.add(u))).catch(() => {}));
+  if (typeof u !== "string" || !/^questions-[a-z]{2}\.js(\?v=[a-z0-9]+)?$/.test(u)) return;
+  /* (étape 3) La banque française va dans le cache qui survit aux versions ;
+     les autres langues gardent le cache de version, comme avant. Quand une
+     banque française neuve est gardée, ses anciennes adresses sont effacées :
+     une seule copie, la bonne. */
+  const fr = u.indexOf("questions-fr.js") === 0;
+  e.waitUntil(caches.open(fr ? CACHE_QUESTIONS : CACHE).then((c) => c.match(u).then((hit) => hit || c.add(u)).then(() => {
+    if (!fr) return null;
+    return c.keys().then((cles) => Promise.all(cles
+      .filter((r) => { const x = new URL(r.url); return x.pathname.endsWith("/questions-fr.js") && (x.pathname.split("/").pop() + x.search) !== u; })
+      .map((r) => c.delete(r))));
+  })).catch(() => {}));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== CACHE_QUESTIONS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -210,7 +232,10 @@ self.addEventListener("fetch", (e) => {
       return fetch(req).then((res) => {
         if (res && (res.ok || res.type === "opaque")) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          /* (étape 3) Même règle que le message « garder » : la banque
+             française dans le cache qui survit aux versions. */
+          const dest = new URL(req.url).pathname.endsWith("/questions-fr.js") ? CACHE_QUESTIONS : CACHE;
+          caches.open(dest).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
       }).catch(() => new Response("", { status: 504, statusText: "hors ligne" }));

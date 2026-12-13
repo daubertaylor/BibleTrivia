@@ -59,7 +59,7 @@ notre code, et il est éprouvé. Tout le reste l'est.
     node reprise.js     # une partie sauvegardée reprend où elle en était, même celle d'avant
     node erreurs.js     # une panne laisse une trace, et le joueur ne laisse rien de lui
     node version.js     # index.html et sw.js portent le même numéro de version
-    node extraire-questions.js questions.json index.html   # sortir les 1545 questions
+    node extraire-questions.js questions.json questions-fr.js   # sortir les 1545 questions
     python3 ../bibles/jumelles.py questions.json           # les questions trop semblables (0 et 0)
     node recul.js       # la feuille qui recule garde-t-elle son décor, et son fond ?
     node plein.js       # l'onde d'appui recouvre-t-elle TOUT le bouton, logo compris ?

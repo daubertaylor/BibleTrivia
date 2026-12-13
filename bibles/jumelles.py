@@ -23,7 +23,7 @@
    (« Qui a construit l'arche ? » / « Qui a vécu 950 ans ? » -> Noé) : elle
    n'apparaît nulle part.
 
-   Usage :  node banc-essai/extraire-questions.js questions.json index.html
+   Usage :  node banc-essai/extraire-questions.js questions.json questions-fr.js
             python3 bibles/jumelles.py questions.json [seuil]
 
    État au moment où ces lignes sont écrites : 0, 0 et 0. Il y en avait 39, 16

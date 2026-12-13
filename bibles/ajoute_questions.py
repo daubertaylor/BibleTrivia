@@ -47,6 +47,7 @@ from aligne_es import SOURCES as SRC_ES
 RACINE = os.path.join(ICI, "..")
 JEU = os.path.join(RACINE, "index.html")
 EN_JS = os.path.join(RACINE, "questions-en.js")
+FR_JS = os.path.join(RACINE, "questions-fr.js")  # (étape 3) la banque a son fichier
 LOTS = os.path.join(ICI, "es-questions")
 SRC_FR = json.load(io.open(os.path.join(ICI, "sources.json"), encoding="utf-8"))
 NIVEAUX = ["facile", "moyen", "difficile"]
@@ -54,9 +55,9 @@ NIVEAUX = ["facile", "moyen", "difficile"]
 # ---- la banque française, lue par le moteur du jeu lui-même ----------------------
 def banque():
     code = ("const fs=require('fs');const h=fs.readFileSync(%r,'utf8');"
-            "const i=h.indexOf('const BANK = {');const j=h.indexOf('\\n};', i);"
-            "const B=eval('('+h.slice(i+'const BANK = '.length, j+2)+')');"
-            "process.stdout.write(JSON.stringify(B));") % JEU
+            "const i=h.indexOf('self.BANK = {');const j=h.indexOf('\\n};', i);"
+            "const B=eval('('+h.slice(i+'self.BANK = '.length, j+2)+')');"
+            "process.stdout.write(JSON.stringify(B));") % FR_JS
     return json.loads(subprocess.check_output(["/opt/node22/bin/node", "-e", code]).decode("utf-8"))
 
 def table_js(nom):
@@ -172,8 +173,8 @@ def ref_trad(ref, table):
 def js(t): return json.dumps(t, ensure_ascii=False)
 
 def injecte(retenus, B):
-    s = io.open(JEU, encoding="utf-8").read()
-    i0 = s.index("const BANK = {")
+    s = io.open(FR_JS, encoding="utf-8").read()
+    i0 = s.index("self.BANK = {")
     # 1. le français : en fin de chaque niveau
     for niv in NIVEAUX:
         neufs = [x for x in retenus if x["niveau"] == niv]
@@ -191,7 +192,7 @@ def injecte(retenus, B):
         avant = s[:fin].rstrip()
         if not avant.endswith(","): avant += ","
         s = avant + lignes + s[fin:]
-    io.open(JEU, "w", encoding="utf-8").write(s)
+    io.open(FR_JS, "w", encoding="utf-8").write(s)
     # 2. les rangs globaux, niveau après niveau
     rangs, n = [], 0
     for niv in NIVEAUX:

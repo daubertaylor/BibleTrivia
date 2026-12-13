@@ -78,7 +78,7 @@ function existe(rel){
     await p.route('**/pagead2.googlesyndication.com/**', r => r.abort());
     await p.addInitScript(() => { localStorage.setItem('bt_profile', JSON.stringify({ name: 'Banc', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1'); });
     await p.goto(URL_JEU);
-    await p.waitForFunction(() => { try { return typeof BANK === 'object' && typeof bookOf === 'function' && state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
+    await p.waitForFunction(() => { try { return banqueFrPrete && typeof bookOf === 'function' && state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
     const banque = await p.evaluate(() => {
       const out = [];
       for (const t of ['facile', 'moyen', 'difficile']) BANK[t].forEach(q => out.push({ q: q.q, c: q.correct, f: q.fact, l: bookOf(q) }));

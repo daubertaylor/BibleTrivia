@@ -71,7 +71,7 @@ const CORRIGEES = [
     p.on('pageerror', e => errs.push(e.message));
     /* La banque, lue dans le jeu lui-même. */
     await p.goto(URL_JEU);
-    await p.waitForFunction(() => { try { return typeof BANK === 'object' && state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
+    await p.waitForFunction(() => { try { return banqueFrPrete && state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
     const banque = await p.evaluate(() => { const out = []; for (const t of ['facile', 'moyen', 'difficile']) BANK[t].forEach(q => out.push({ q: q.q, c: q.correct, f: q.fact, t })); return out; });
     const parTexte = new Map(banque.map(q => [net(q.q), q]));
     const lire = (rel) => p.evaluate(async (u) => {
@@ -172,7 +172,7 @@ const CORRIGEES = [
     const pj = await ctx.newPage();
     pj.on('pageerror', e => errs.push('jeu : ' + e.message));
     await pj.goto(URL_JEU);
-    await pj.waitForFunction(() => { try { return typeof BANK === 'object' && state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
+    await pj.waitForFunction(() => { try { return banqueFrPrete && state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
     const table = await pj.evaluate(async () => {
       for (const l of ['en', 'es']) if (!self['BANQUE_' + l.toUpperCase()])
         await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'questions-' + l + '.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });

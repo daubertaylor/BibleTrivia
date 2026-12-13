@@ -230,6 +230,10 @@ const JAMAIS_A_L_ECRAN = [
      et le banc n'a pas de serveur. */
   { lg:'en', quoi:'Bible reading', car:"(v391) le rappel de lecture retiré : son nom ne se lit plus que dans le diagnostic des rappels, face à un serveur qui garde une heure de lecture" },
   { lg:'es', quoi:'Lectura de la Biblia', car:"(v391) le rappel de lecture retiré : son nom ne se lit plus que dans le diagnostic des rappels, face à un serveur qui garde une heure de lecture" },
+  /* (étape 3) Le toast d'attente de la banque française : au banc, la banque
+     arrive avant tout toucher, le toast ne s'affiche jamais pendant le parcours. */
+  { lg:'en', quoi:'Loading questions…', car:"(étape 3) le toast d'attente de la banque française, jamais déclenché au banc" },
+  { lg:'es', quoi:'Cargando preguntas…', car:"(étape 3) le toast d'attente de la banque française, jamais déclenché au banc" },
 ];
 
 const MEME_DANS_LES_DEUX = [
@@ -269,6 +273,9 @@ const MEME_DANS_LES_DEUX = [
      d'avatar, elles, sont couvertes par leur emplacement (LIEUX_LIBRES) — pas
      par leur forme. */
   { quoi:/^[A-Z0-9]{2,6}$/,                    car:'un sigle, un code de salon' },
+  /* (v414) L'exemple de code de groupe fait 8 caractères depuis les codes
+     en 8 : le placeholder est le même dans toutes les langues. */
+  { quoi:/^ABC23456$/,                        car:'(v414) le placeholder du code de groupe en 8 caractères, identique partout' },
   /* Samedi et Saturday commencent par la même lettre : la seule des sept qui
      ait le droit de ne pas changer. Les six autres, si elles reparaissent
      identiques, c'est que la bande est repassée en français. */

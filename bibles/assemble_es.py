@@ -13,7 +13,7 @@ d'ordre, il suit tout seul.
 import io, os, sys, json, glob, subprocess
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-JEU = os.path.join(ICI, "..", "index.html")
+JEU = os.path.join(ICI, "..", "questions-fr.js")  # (étape 3)
 SORTIE = os.path.join(ICI, "..", "questions-es.js")
 
 ENTETE = u"""/* Yada — las 1796 preguntas en español.
@@ -37,10 +37,10 @@ self.BANQUE_ES = [
 """
 
 def banque_francaise():
-    """Lit BANK dans index.html, dans l'ordre du jeu."""
+    """Lit BANK dans questions-fr.js, dans l'ordre du jeu."""
     code = ("const fs=require('fs');const h=fs.readFileSync(%r,'utf8');"
-            "const i=h.indexOf('const BANK = {');const j=h.indexOf('\\n};', i);"
-            "const B=eval('('+h.slice(i+'const BANK = '.length, j+2)+')');"
+            "const i=h.indexOf('self.BANK = {');const j=h.indexOf('\\n};', i);"
+            "const B=eval('('+h.slice(i+'self.BANK = '.length, j+2)+')');"
             "const o=[];for(const t of ['facile','moyen','difficile'])for(const q of B[t])"
             "o.push({q:q.q,options:q.options,correct:q.correct,fact:q.fact});"
             "process.stdout.write(JSON.stringify(o));") % JEU

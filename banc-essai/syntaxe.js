@@ -40,5 +40,18 @@ while ((m = re.exec(html)) !== null) {
     if (dans) console.log('      -> vers la ligne ' + (debut + parseInt(dans, 10) - 1) + ' du fichier');
   }
 }
+/* (étape 3) La banque française n'est plus un bloc en ligne : on analyse
+   aussi questions-fr.js, à côté du fichier vérifié, sinon une accolade de
+   travers là-bas passerait cette porte et casserait toutes les parties. */
+const frPath = path.join(path.dirname(SRC), 'questions-fr.js');
+if (fs.existsSync(frPath)) {
+  try {
+    new vm.Script(fs.readFileSync(frPath, 'utf8'), { filename: 'questions-fr.js' });
+    console.log('  questions-fr.js : analysé');
+  } catch (e) {
+    mauvais++;
+    console.log('  questions-fr.js : ' + e.message);
+  }
+}
 console.log(mauvais ? '\n  ECHEC : ' + mauvais + ' bloc(s) illisible(s)' : '\n  OK');
 process.exit(mauvais ? 1 : 0);
