@@ -13449,7 +13449,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v413";
+const VERSION_JEU = "v414";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -33158,7 +33158,7 @@ let apercuJeton = 0, apercuCourant = null;
 function ouvrirCode(code){
   apercuCourant = null;
   ouvrirFeuilleGroupe("grpCodeVeil", T("Rejoindre avec un code"), ICONS.cle, `
-    <input class="code-input grp-code" id="grpCode" maxlength="6" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"
+    <input class="code-input grp-code" id="grpCode" maxlength="8" placeholder="ABC23456" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"
       value="${escapeHtml(code || "")}" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,''); apercuCode(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();rejoindreParCode();}">
     <div class="grp-apercu" id="grpApercu"></div>
     <div class="grp-mot"><span></span></div>
@@ -33172,7 +33172,7 @@ async function apercuCode(c){
   const z = document.getElementById("grpApercu"), b = document.getElementById("grpCodeGo");
   motFeuille("grpCodeVeil", "");
   apercuCourant = null;
-  if(c.length < 6){ if(z) z.innerHTML = ""; if(b){ b.disabled = true; b.textContent = T("Rejoindre"); } return; }
+  if((c.length !== 6 && c.length !== 8)){ if(z) z.innerHTML = ""; if(b){ b.disabled = true; b.textContent = T("Rejoindre"); } return; }
   const j = ++apercuJeton;
   const r = await appelGroupe("groupe_par_code", { p_code:c });
   if(j !== apercuJeton) return;
@@ -33197,7 +33197,7 @@ async function apercuCode(c){
 async function rejoindreParCode(){
   if(!apercuCourant){
     const i = document.getElementById("grpCode");
-    if(i && i.value.length === 6) await apercuCode(i.value);
+    if(i && (i.value.length === 6 || i.value.length === 8)) await apercuCode(i.value);
     if(!apercuCourant) return;
   }
   const a = apercuCourant, b = document.getElementById("grpCodeGo");
