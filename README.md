@@ -9,24 +9,22 @@ est rangé par adresse, dans leur téléphone. Elle doit continuer de servir le
 même jeu tant qu'ils y sont — c'est le compte (« Sauvegarder ma progression »)
 qui emporte tout d'une adresse à l'autre.
 
-**La publicité (v349).** Une seule forme, et une seule voie : l'annonce Google
-en plein écran, entre deux parties — les résultats d'abord, puis l'annonce au
-moment de les quitter (Rejouer, Quitter, Autres jeux). Dans un jeu, Google ne
-permet l'écran entier QUE par sa fonction `adBreak` (programme « H5 Games
-Ads ») : une annonce plein écran bâtie à la main avec un bloc AdSense
-ordinaire est interdite, et mettrait le compte en danger. Ce programme se
-demande (formulaire sur <https://developers.google.com/ad-placement/docs/beta>,
-compte AdSense approuvé) : tant qu'il n'est pas ouvert au compte, Google répond
-« rien à montrer » et le jeu passe aussitôt. Côté AdSense : annonces
-automatiques désactivées (elles se poseraient n'importe où), et le message de
-consentement européen créé dans « Confidentialité et messages ». `ads.txt` est
-à la racine. Un navigateur piloté (les bancs) ne charge même pas le script de
-Google : il y lançait de vraies demandes d'annonces avec le compte de Taylor.
+**La publicité.** Il n'y en a pas pour le moment. L'ancienne régie (Google
+AdSense, posée en v349) a été entièrement retirée le 13/12/2026, décision de
+Taylor : elle refusait le site, faite pour des pages à lire, pas pour un jeu.
+Il ne reste que le point d'accroche neutre dans le jeu — `partieFinie()` arme
+l'occasion à l'affichage des résultats, `pubAvant(suite)` intercepte la sortie
+de l'écran des résultats (Rejouer, Quitter, Autres jeux) et retourne `false`
+tant qu'aucune régie n'est branchée : le jeu passe sans attendre, exactement
+comme avant. La future régie envisagée est AdInPlay (pub plein écran après
+chaque partie, jamais pendant) ; elle se branchera sur ce point, avec plafond
+de fréquence, délai de garde et consentement RGPD. `banc-essai/pub-fin.js`
+vérifie l'absence de tout code de régie et la fluidité de la sortie des
+résultats.
 
 **La Confidentialité en ligne (v350)** : <https://yadaquiz.app/confidentialite.html>,
 avec les mentions légales, en français, anglais et espagnol. C'est l'adresse à
-donner au message européen d'AdSense (et à tout formulaire qui demande une
-politique de confidentialité). Ses textes sont ceux du jeu (Réglages →
+donner à tout formulaire qui demande une politique de confidentialité. Ses textes sont ceux du jeu (Réglages →
 Confidentialité, Mentions légales) : `banc-essai/page-confidentialite.js`
 vérifie qu'ils le restent.
 

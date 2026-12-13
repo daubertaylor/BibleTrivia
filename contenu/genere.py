@@ -2,9 +2,8 @@
 # -*- coding: utf-8 -*-
 """LE SITE DE YADA (v363) — les pages à lire, à côté du jeu.
 
-AdSense a refusé yadaquiz.app pour « contenu de faible valeur » : le jeu est
-une page d'application, qui ne montre presque aucun texte à qui la lit sans
-jouer — un robot, un relecteur. Ces pages donnent à lire ce que le jeu
+Le jeu est une page d'application, qui ne montre presque aucun texte à qui
+la lit sans jouer — un robot, un relecteur. Ces pages donnent à lire ce que le jeu
 contient vraiment : ses 1 796 questions, rangées par livre, chacune avec sa
 réponse, son explication et sa référence ; un guide de chaque mode ; les
 questions fréquentes ; le journal des nouveautés ; qui fait Yada et comment.
@@ -132,32 +131,9 @@ LIVRE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 # ---------------------------------------------------------------- la mise en page
 MENU = [("quiz-biblique/", "Quiz par livre"), ("questions/", "Questions bibliques"), ("versets-bibliques/", "Versets bibliques"), ("guide/", "Guide"), ("nouveautes/", "Nouveautés"), ("faq/", "FAQ"), ("a-propos/", "À propos")]
 
-# (v380) LE CODE DES ANNONCES, LÀ OÙ IL Y A À LIRE. AdSense refusait le site pour
-# « annonces sur des écrans sans contenu » : le seul code d'annonce était dans le
-# jeu (une application, presque sans texte), aucune page de lecture n'en portait.
-# Il est maintenant sur les pages qui ont du contenu (quiz par livre, guide, FAQ,
-# À propos, nouveautés) — jamais sur les pages légales ni sur la page 404. Posé
-# par le code, comme dans le jeu : seulement dans un vrai navigateur (jamais un
-# automate : du trafic invalide met le compte en danger), jamais dans le jeu qui
-# montre la page (iframe), et seulement à l'adresse que Google connaît.
-#
-# MES CHOIX DE PUBLICITÉ. En Europe, Google demande l'accord du visiteur
-# (le message « Confidentialité et messages » d'AdSense) et le visiteur doit
-# pouvoir le reprendre à tout moment. Le pied des pages à annonces porte un
-# bouton caché, « Mes choix de publicité » : il paraît quand l'outil de
-# consentement de Google est prêt (CONSENT_API_READY) et rouvre son message
-# (showRevocationMessage), la méthode que donne Google
-# (developers.google.com/funding-choices/fc-api-docs).
-PUB = ('<script>(function(){try{if(navigator.webdriver||self!==top||!/^(www\\.)?yadaquiz\\.app$/.test(location.hostname))return;'
-       'var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.setAttribute("data-yada","annonces");'
-       's.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4777080561806498";document.head.appendChild(s);'
-       'var g=window.googlefc=window.googlefc||{};g.callbackQueue=g.callbackQueue||[];'
-       'g.callbackQueue.push({CONSENT_API_READY:function(){var b=document.getElementById("choix-pub");if(b)b.hidden=false}})}catch(e){}})();</script>\n')
-CHOIX_PUB = ('<li id="choix-pub" hidden><button type="button" class="choix-pub" '
-             'onclick="try{googlefc.callbackQueue.push(googlefc.showRevocationMessage)}catch(e){}">Mes choix de publicité</button></li>')
 # (v380) UNE SEULE ADRESSE. Les mêmes fichiers sont servis aussi à
 # daubertaylor.github.io/BibleTrivia (l'ancienne adresse) et à
-# yada.yadaquiz-app.workers.dev : pour Google, des copies du site. Une page du
+# yada.yadaquiz-app.workers.dev : des copies du site. Une page du
 # site ouverte là renvoie à la même page sur yadaquiz.app. (Le jeu, lui, ne
 # renvoie pas : la progression d'un ancien joueur est gardée à l'ancienne adresse.
 # Et une page montrée DANS le jeu, à l'ancienne adresse, reste où elle est : le
@@ -202,7 +178,7 @@ def liens_langues(alternates):
     out = "".join('<link rel="alternate" hreflang="%s" href="%s%s">\n' % (lg, SITE, ch) for lg, ch in alternates)
     return out + '<link rel="alternate" hreflang="x-default" href="%s%s">\n' % (SITE, dict(alternates)["fr"])
 def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miettes=None, jsonld=(), script_quiz=False, priorite="0.7",
-         pub=True, index=True, fichier=None, racine=None, alternates=()):
+         index=True, fichier=None, racine=None, alternates=()):
     prof = chemin.count("/")
     r = racine if racine is not None else "../" * prof
     assert len(typo(titre)) <= TITRE_MAX and len(typo(description)) <= DESC_MAX, (chemin, len(typo(titre)), len(typo(description)))
@@ -234,7 +210,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
             + '<div><b>Le site</b><ul><li><a href="%squiz-biblique/">Quiz biblique par livre</a></li><li><a href="%squestions/">Questions sur la Bible</a></li><li><a href="%squiz/">Quiz bibliques par thème</a></li><li><a href="%sversets-bibliques/">Versets bibliques par thème</a></li><li><a href="%sguide/">Guide du jeu</a></li><li><a href="%snouveautes/">Nouveautés</a></li><li><a href="%sfaq/">Questions fréquentes</a></li><li><a href="%sa-propos/">À propos</a></li><li><a href="%sen/bible-quiz/" hreflang="en" lang="en">Bible quiz in English</a></li><li><a href="%ses/quiz-biblico/" hreflang="es" lang="es">Quiz bíblico en español</a></li></ul></div>' % (r, r, r, r, r, r, r, r, r, r)
             + "<div><b>Ancien Testament</b><ul>%s</ul></div>" % liste(vedette_at)
             + "<div><b>Nouveau Testament</b><ul>%s</ul></div>" % liste(vedette_nt)
-            + '<div><b>Contact</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li>%s</ul></div>' % (r, e("Nous écrire"), r, e("Confidentialité"), r, e("Mentions légales"), CHOIX_PUB if pub else "")
+            + '<div><b>Contact</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li></ul></div>' % (r, e("Nous écrire"), r, e("Confidentialité"), r, e("Mentions légales"))
             + '<p class="bas">%s</p>' % e("© 2026 Yada · yadaquiz.app — Les citations bibliques sont tirées de versions du domaine public (Louis Segond 1910 par défaut). Mis à jour le @@MAJ@@.")
             + "</div></footer>")
     doc = """<!DOCTYPE html>
@@ -258,8 +234,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F6F1E8">
-<meta name="google-adsense-account" content="ca-pub-4777080561806498">
-{pub}<link rel="icon" href="{r}icon-192.png">
+<link rel="icon" href="{r}icon-192.png">
 <link rel="apple-touch-icon" href="{r}apple-touch-icon.png">
 <link rel="stylesheet" href="{r}site/site.css">
 <link rel="preload" href="{r}site/decor.jpg" as="image" fetchpriority="high">
@@ -277,7 +252,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
 {js}</body>
 </html>
 """.format(titre=attr(typo(titre)), desc=attr(typo(description)), url=SITE + chemin, site=SITE, r=r, ld=ld_html, menu=menu,
-           haut=haut, fil=fil, corps=corps, pied=pied, hote=HOTE, pub=PUB if pub else "", alt=liens_langues(alternates),
+           haut=haut, fil=fil, corps=corps, pied=pied, hote=HOTE, alt=liens_langues(alternates),
            robots="index, follow, max-image-preview:large" if index else "noindex, follow",
            js=('<script src="%ssite/quiz.js" defer></script>\n' % r) if script_quiz else "")
     doc = doc.replace("@@MAJ@@", date_fr(date_page(chemin, doc)))
@@ -902,7 +877,7 @@ L10N = {
     titre_livre=["%(b)s Bible Quiz: %(n)s Questions and Answers | Yada", "%(b)s Bible Quiz: %(n)s Questions | Yada", "%(b)s Bible Quiz | Yada"],
     h1_livre="%(b)s quiz", chapeau_livre="%(n)s questions on %(b)s, from easy to hard, each with its answer, its explanation and its Bible reference.",
     desc_livre="%(n)s Bible quiz questions on %(b)s, from easy to hard, with the answer, the explanation and the Bible reference for each one. Free, no sign-up.",
-    phrase_livre="%(b)s is the %(o)s book of the Bible (%(t)s), part of %(s)s.", phrase_seul="%(b)s is the %(o)s book of the Bible (%(t)s).", choix_pub="Ad choices",
+    phrase_livre="%(b)s is the %(o)s book of the Bible (%(t)s), part of %(s)s.", phrase_seul="%(b)s is the %(o)s book of the Bible (%(t)s).",
     titre_index="Bible Quiz: %(n)s Questions, Book by Book | Yada", h1_index="Bible quiz: %(n)s questions, book by book",
     chapeau_index="Choose a book of the Bible and answer its questions, from the easiest to the hardest. Every answer is explained, with its Bible reference.",
     desc_index="%(n)s Bible quiz questions on the 66 books of the Bible, from Genesis to Revelation, each with its answer, its explanation and its reference.",
@@ -934,7 +909,7 @@ L10N = {
     titre_livre=["Quiz bíblico de %(b)s: %(n)s preguntas y respuestas | Yada", "Quiz bíblico de %(b)s: %(n)s preguntas | Yada", "Quiz bíblico de %(b)s | Yada"],
     h1_livre="Quiz de %(b)s", chapeau_livre="%(n)s preguntas sobre %(b)s, de la más fácil a la más difícil, cada una con su respuesta, su explicación y su referencia bíblica.",
     desc_livre="%(n)s preguntas de quiz bíblico sobre %(b)s, de la más fácil a la más difícil, con la respuesta, la explicación y la referencia de cada una. Gratis.",
-    phrase_livre="%(b)s es el libro número %(o)s de la Biblia (%(t)s). Sección: %(S)s.", phrase_seul="%(b)s es el libro número %(o)s de la Biblia (%(t)s).", choix_pub="Mis opciones de publicidad",
+    phrase_livre="%(b)s es el libro número %(o)s de la Biblia (%(t)s). Sección: %(S)s.", phrase_seul="%(b)s es el libro número %(o)s de la Biblia (%(t)s).",
     titre_index="Quiz bíblico: %(n)s preguntas, libro por libro | Yada", h1_index="Quiz bíblico: %(n)s preguntas, libro por libro",
     chapeau_index="Elige un libro de la Biblia y responde a sus preguntas, de la más fácil a la más difícil. Cada respuesta se explica, con su referencia bíblica.",
     desc_index="%(n)s preguntas de quiz bíblico sobre los 66 libros de la Biblia, de Génesis a Apocalipsis, cada una con su respuesta, su explicación y su referencia.",
@@ -985,8 +960,8 @@ def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternate
     pied = ('<footer class="pied"><div class="pied-in">'
             '<div><b>Yada</b><p>%s</p><a class="jouer" href="%s">%s</a></div>' % (el(T["pied_txt"] % {"n": nombre_l(TOTAL, lg)}), jouer, el(T["jouer_jeu"]))
             + '<div><b>%s</b><ul><li><a href="%s%s">%s</a></li>%s</ul></div>' % (el(T["pied_site"]), r, accueil, el(T["menu"]), langues)
-            + '<div><b>%s</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li>%s</ul></div>'
-              % (el(T["pied_contact"]), r, el(T["ecrire"]), r, el(T["confid"]), r, el(T["mentions"]), CHOIX_PUB.replace("Mes choix de publicité", el(T["choix_pub"])))
+            + '<div><b>%s</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li></ul></div>'
+              % (el(T["pied_contact"]), r, el(T["ecrire"]), r, el(T["confid"]), r, el(T["mentions"]))
             + '<p class="bas">%s</p>' % el(T["bas"] % {"d": "@@MAJ@@"})
             + "</div></footer>")
     doc = """<!DOCTYPE html>
@@ -1010,8 +985,7 @@ def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternate
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F6F1E8">
-<meta name="google-adsense-account" content="ca-pub-4777080561806498">
-{pub}<link rel="icon" href="{r}icon-192.png">
+<link rel="icon" href="{r}icon-192.png">
 <link rel="apple-touch-icon" href="{r}apple-touch-icon.png">
 <link rel="stylesheet" href="{r}site/site.css">
 <link rel="preload" href="{r}site/decor.jpg" as="image" fetchpriority="high">
@@ -1029,7 +1003,7 @@ def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternate
 </body>
 </html>
 """.format(lang=T["html"], titre=attr(titre), desc=attr(description), url=SITE + chemin, site=SITE, r=r, ld=ld_html, menu=menu, haut=haut,
-           fil=fil, corps=corps, pied=pied, hote=HOTE, pub=PUB, alt=liens_langues(alternates), locale=T["locale"], jouer=jouer,
+           fil=fil, corps=corps, pied=pied, hote=HOTE, alt=liens_langues(alternates), locale=T["locale"], jouer=jouer,
            jouer_mot=el(T["jouer"]), nav_site=attr(T["nav_site"]), nav_mobile=attr(T["nav_mobile"]))
     doc = doc.replace("@@MAJ@@", el(date_l(date_page(chemin, doc), lg)))
     ecrire(chemin + "index.html", doc)
@@ -1138,25 +1112,25 @@ def entete(fragment):
     m = re.match(r"\s*<!--(\{.*?\})-->\s*", fragment, re.S)
     return json.loads(m.group(1)), fragment[m.end():]
 
-LEGALES = ("mentions-legales", "contact")   # (v380) chacune sa page, sans annonces
+LEGALES = ("mentions-legales", "contact")   # (v380) chacune sa page
 for nom in ("guide", "a-propos", "nouveautes") + LEGALES:
     meta, corps = entete(lire(os.path.join(ICI, "pages", nom + ".html")))
     corps = typo_html(corps.replace("1 796", nombre(TOTAL)))
     ch = meta["chemin"]
     legale = nom in LEGALES
     page(ch, meta["titre"], meta["description"], corps, rubrique=ch if not legale else None,
-         priorite="0.8" if nom == "guide" else ("0.3" if legale else "0.6"), pub=not legale,
+         priorite="0.8" if nom == "guide" else ("0.3" if legale else "0.6"),
          bandeau=(meta.get("sur_titre"), meta["h1"], meta.get("chapeau"), '<div class="actions"><a class="jouer grand" href="../">Jouer à Yada</a></div>' if nom not in ("nouveautes",) + LEGALES else ""),
          miettes=[("", "Yada"), (ch, meta["titre_court"])])
 
 # (v380) LA PAGE INTROUVABLE. Une adresse qui n'existe pas montrait la page
 # d'erreur de l'hébergeur, sans un lien : elle ramène maintenant au jeu et au
-# site. Jamais indexée, jamais d'annonces ; ses liens sont absolus (elle peut
+# site. Jamais indexée ; ses liens sont absolus (elle peut
 # être servie à n'importe quelle profondeur).
 page("404/", "Page introuvable | Yada", "Cette page n'existe pas, ou plus. Retrouve le quiz biblique Yada, ses quiz par livre, son guide et ses questions fréquentes.",
      '<p>%s</p>\n<ul class="liste-liens"><li><a href="%s">%s</a></li><li><a href="%squiz-biblique/">%s</a></li><li><a href="%squestions/">%s</a></li><li><a href="%sguide/">%s</a></li><li><a href="%sfaq/">%s</a></li></ul>\n'
      % (e("L'adresse demandée ne mène à aucune page de Yada. Voici par où reprendre :"), SITE, e("Jouer à Yada"), SITE, e("Les quiz bibliques, livre par livre"), SITE, e("Les questions sur la Bible"), SITE, e("Le guide du jeu"), SITE, e("Les questions fréquentes")),
-     bandeau=("Erreur 404", "Page introuvable", None, ""), pub=False, index=False, fichier="404.html", racine=SITE)
+     bandeau=("Erreur 404", "Page introuvable", None, ""), index=False, fichier="404.html", racine=SITE)
 
 faq = json.loads(lire(os.path.join(ICI, "pages", "faq.json")))
 items = []
