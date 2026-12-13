@@ -52,7 +52,9 @@ const ACCENTS_FR = /[àâäèêëîïôöùûÿçœæÀÂÄÈÊËÎÏÔÖÙÛŸ�
       localStorage.setItem('bt_langue', l);
     }, lg);
     await p.goto(URL);
-    await p.waitForFunction(() => { try { return typeof render === 'function' && typeof BANK === 'object'; } catch (e) { return false; } }, null, { timeout: 20000 });
+    /* (étape 3) BANK arrive en parallèle : on attend la VRAIE banque, pas
+       l'objet vide du démarrage — sinon on comparerait 0 question. */
+    await p.waitForFunction(() => { try { return typeof render === 'function' && banqueFrPrete && BANK.facile.length > 0; } catch (e) { return false; } }, null, { timeout: 20000 });
     /* La banque de la langue est chargée à part : on l'attend. */
     const arrivee = await p.waitForFunction((n) => !!self[n], nom, { timeout: 20000 }).then(()=>true).catch(()=>false);
 

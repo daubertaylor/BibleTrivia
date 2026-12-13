@@ -83,7 +83,7 @@ function banque(lg) {
     p.on('pageerror', e => errs.push(e.message));
     /* La banque française, lue dans le jeu lui-même, à plat dans l'ordre des traductions. */
     await p.goto(URL_JEU);
-    await p.waitForFunction(() => { try { return typeof BANK === 'object' && state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
+    await p.waitForFunction(() => { try { return banqueFrPrete && state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
     const fr = await p.evaluate(() => {
       const out = [], debut = {};
       for (const t of ['facile', 'moyen', 'difficile']) { debut[t] = out.length; BANK[t].forEach(q => out.push({ q: q.q, options: q.options, c: q.correct, f: q.fact })); }

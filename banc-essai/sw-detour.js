@@ -74,12 +74,14 @@ function cloudflare(req, res) {
     /* 2 */
     const range = await p.evaluate(async () => {
       const noms = (await caches.keys()).filter((k) => /^yada-/.test(k));
-      const c = await caches.open(noms[0]);
+      /* (étape 3) Le cache persistant des questions françaises cohabite avec
+         celui de version : c'est ce dernier qui doit contenir la page. */
+      const c = await caches.open(noms.find((k) => k !== 'yada-questions'));
       const page = await c.match(new URL('index.html', location.origin + '/').href), racine = await c.match(location.origin + '/');
       return { noms, page: page ? { detour: page.redirected, statut: page.status, type: page.headers.get('content-type') } : null, racine: racine ? racine.redirected : null };
     });
     dit('2. la page rangée ne garde aucune trace de détour (Cloudflare a bien redirigé /index.html)',
-      range.noms.length === 1 && range.page && range.page.detour === false && range.page.statut === 200 && /text\/html/.test(range.page.type) && range.racine === false
+      range.noms.length === 2 && range.noms.includes('yada-questions') && range.page && range.page.detour === false && range.page.statut === 200 && /text\/html/.test(range.page.type) && range.racine === false
       && redirections.some((r) => /^\/index\.html → \/$/.test(r)), JSON.stringify({ range, redirections: redirections.slice(0, 4) }));
 
     /* 3 */
@@ -107,7 +109,9 @@ function cloudflare(req, res) {
     /* 6 */
     const pose = await p.evaluate(async () => {
       const noms = (await caches.keys()).filter((k) => /^yada-/.test(k));
-      const c = await caches.open(noms[0]);
+      /* (étape 3) Le cache persistant des questions françaises cohabite avec
+         celui de version : c'est ce dernier qui doit contenir la page. */
+      const c = await caches.open(noms.find((k) => k !== 'yada-questions'));
       /* « ?sonde » : le service worker laisse passer (voir sonderReseau), on va donc bien
          au serveur, qui redirige. */
       const r = await fetch('/index.html?sonde=1', { cache: 'no-store' });
