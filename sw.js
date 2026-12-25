@@ -1,6 +1,6 @@
 /* Yada — service worker : rend l'app jouable hors connexion.
    À déposer à côté de index.html (même dossier, nom exact "sw.js"). */
-const CACHE = "yada-v417";
+const CACHE = "yada-v418";
 /* ===== (étape 3) LA BANQUE FRANÇAISE SURVIT AUX VERSIONS =====
    questions-fr.js (465 Ko) ne change presque jamais, mais le cache de
    version, lui, est effacé à chaque publication : rangée là, la banque

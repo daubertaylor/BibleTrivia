@@ -31,7 +31,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
 
 const PREPARER = () => {
   if (!/^http/.test(location.protocol)) return;
-  localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1');
+  localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1'); localStorage.setItem('bt_pub_consentement', 'non');
   try { navigator.share = (d) => { window.__partage = d; return Promise.resolve(); }; } catch (e) {}
 };
 
@@ -39,7 +39,7 @@ async function ouvrir(nav) {
   const ctx = await nav.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: IOS, serviceWorkers: 'block' });
   const p = await ctx.newPage();
   p._errs = []; p.on('pageerror', e => p._errs.push(e.message));
-  p._pub = []; p.on('request', r => { if (/googlesyndication|doubleclick|adtrafficquality|adservice\.google|adinplay|venatus/.test(r.url())) p._pub.push(r.url().slice(0, 90)); });
+  p._pub = []; p.on('request', r => { if (/googlesyndication|doubleclick|adtrafficquality|adservice\.google|adinplay|venatus|acscdn|adcash/.test(r.url())) p._pub.push(r.url().slice(0, 90)); });
   await p.route('**/supabase-js@2*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   await p.route('**/pagead2.googlesyndication.com/**', r => r.abort());
   await p.addInitScript(PREPARER);
@@ -72,14 +72,14 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
     /* 1 */
     const tete = await p.evaluate(async () => {
       const scripts = [...document.querySelectorAll('script[src]')].map(s => s.getAttribute('src'));
-      const meta = document.querySelector('meta[name="google-adsense-account"]');
+      const meta = document.querySelector('meta[name="google-adsense-account"]'); const monetag = !!document.querySelector('meta[name="monetag"]');
       let ads = null; try { const r = await fetch(new URL('ads.txt', location.href).href, { cache: 'no-store' }); ads = r.status; } catch (e) {}
-      return { scripts: scripts.filter(s => /adsbygoogle|googlesyndication|adinplay|venatus/.test(s)), meta: !!meta, ads,
+      return { scripts: scripts.filter(s => /adsbygoogle|googlesyndication|adinplay|venatus|acscdn|adcash/.test(s)), meta: !!meta, monetag, ads,
         fonctions: typeof window.adBreak + '/' + typeof window.adConfig,
         accroche: typeof partieFinie + '/' + typeof pubAvant };
     });
-    dit('1. aucun code de régie : pas de script d\'annonces, pas de balise de compte, pas d\'ads.txt ; le point d\'accroche neutre est là',
-      !tete.scripts.length && !tete.meta && tete.ads === 404 && tete.fonctions === 'undefined/undefined' && tete.accroche === 'function/function',
+    dit('1. aucun script de régie dans la page (Adcash ne se charge qu\'après consentement), balise Monetag conservée, pas d\'ads.txt',
+      !tete.scripts.length && !tete.meta && tete.monetag && tete.ads === 404 && tete.fonctions === 'undefined/undefined' && tete.accroche === 'function/function',
       JSON.stringify(tete));
 
     /* 2 */
@@ -153,12 +153,55 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
     dit('6. l\'adresse du jeu est https://yadaquiz.app/ : « Partager » et les invitations des groupes',
       r6.constante === 'https://yadaquiz.app/' && r6.invitation === 'https://yadaquiz.app/?groupe=ABC123' && (!r6.partage || r6.partage === 'https://yadaquiz.app/'), JSON.stringify(r6));
 
-    dit('1b. rien n\'est parti vers un domaine publicitaire pendant tout le banc', p._pub.length === 0, p._pub.slice(0, 2).join(' | '));
+    dit('1b. rien n\'est parti vers un domaine publicitaire pendant tout le banc (refus mémorisé)', p._pub.length === 0, p._pub.slice(0, 2).join(' | '));
+
+    /* 8 et 9 : le consentement, dans un contexte neuf, navigateur non piloté */
+    const ctx2 = await nav.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: IOS, serviceWorkers: 'block' });
+    const p2 = await ctx2.newPage();
+    p2._errs = []; p2.on('pageerror', e => p2._errs.push(e.message));
+    const reqPub = []; p2.on('request', r => { if (/acscdn|adcash/.test(r.url())) reqPub.push(r.url()); });
+    await p2.route('**/supabase-js@2*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+    await p2.route('**/acscdn.com/**', r => r.fulfill({ status: 200, contentType: 'application/javascript',
+      body: "window.aclib={runInterstitial:function(o){window.__zone=o.zoneId;var d=document.createElement('div');d.id='fausse-pub';d.style.cssText='position:fixed;inset:0;z-index:999;background:#000';document.body.appendChild(d);setTimeout(function(){d.remove();},900);}};" }));
+    await p2.addInitScript(() => {
+      localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1');
+      try { Object.defineProperty(navigator, 'webdriver', { get: () => false }); } catch (e) {}
+    });
+    await p2.goto(URL);
+    await p2.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 25000 });
+    await p2.waitForTimeout(700);
+    await FINIR(p2, 'solo');
+    await p2.locator('.end-actions .btn-replay').first().tap();
+    await p2.waitForSelector('#pubConsent', { timeout: 4000 }).catch(() => {});
+    const carte = await p2.evaluate(() => ({ carte: !!document.getElementById('pubConsent'),
+      boutons: [...document.querySelectorAll('.pub-consent-btns button')].map(b => b.textContent.trim()),
+      ecran: state.screen }));
+    dit('8. premier passage : la carte de consentement paraît en quittant les résultats, Refuser et Accepter à égalité, rien chargé avant le choix',
+      carte.carte && carte.boutons.join('/') === 'Refuser/Accepter' && reqPub.length === 0, JSON.stringify(carte) + ' req=' + reqPub.length);
+    await p2.locator('#pubRefuser').tap();
+    await p2.waitForFunction(() => state.screen === 'play', null, { timeout: 4000 }).catch(() => {});
+    const apresRefus = await p2.evaluate(() => ({ ecran: state.screen, choix: localStorage.getItem('bt_pub_consentement') }));
+    dit('8b. refus : le jeu repart aussitôt, choix mémorisé, aucun script publicitaire chargé',
+      apresRefus.ecran === 'play' && apresRefus.choix === 'non' && reqPub.length === 0, JSON.stringify(apresRefus) + ' req=' + reqPub.length);
+    /* acceptation via le lien des Réglages, puis annonce simulée en fin de partie */
+    await p2.evaluate(() => { state.screen = 'mode'; render(); ouvrirChoixPub(); });
+    await p2.waitForSelector('#pubConsent', { timeout: 4000 }).catch(() => {});
+    await p2.locator('#pubAccepter').tap();
+    await FINIR(p2, 'solo');
+    const t9 = Date.now();
+    await p2.locator('.end-actions .btn-replay').first().tap();
+    await p2.waitForFunction(() => state.screen === 'play', null, { timeout: 8000 }).catch(() => {});
+    const apresPub = await p2.evaluate(() => ({ ecran: state.screen, zone: window.__zone || null, choix: localStorage.getItem('bt_pub_consentement') }));
+    dit('9. acceptation : script chargé après accord, interstitiel zone 12596722 en quittant les résultats, puis le jeu repart',
+      apresPub.ecran === 'play' && apresPub.zone === '12596722' && apresPub.choix === 'oui' && reqPub.length >= 1,
+      JSON.stringify(apresPub) + ' req=' + reqPub.length + ' ' + (Date.now() - t9) + 'ms');
+    p2._errs.forEach(e => errs.push(e));
+    await ctx2.close();
     p._errs.forEach(e => errs.push(e));
     await ctx.close();
   } catch (e) { ko++; console.log('  KO  le banc a échoué : ' + e.message); }
   dit('7. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));
   await nav.close();
-  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — aucun code de régie, les résultats d\'abord, on passe aussitôt ; le point d\'accroche attend la future régie');
+  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — consentement d\'abord, Adcash seulement après accord, en fin de partie, jamais pendant');
   process.exit(ko ? 1 : 0);
 })();
