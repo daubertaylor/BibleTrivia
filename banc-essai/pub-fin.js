@@ -19,9 +19,9 @@
      6. L'ADRESSE DU JEU est https://yadaquiz.app/ : « Partager », et les
         invitations des groupes ;
      7. aucune erreur.
-   Le jour où la régie sera branchée sur pubAvant(), ce banc devra être
-   réécrit pour vérifier l'annonce elle-même (plein écran, son coupé,
-   délai de garde, plafond de fréquence).
+   (v422) Publicité coupée après essai réel (annonces ni plein écran ni
+   adaptées) : ce banc vérifie qu'aucune carte ne paraît, qu'aucun script
+   ne part, même avec un ancien consentement « oui » mémorisé.
    Usage : node banc-essai/pub-fin.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
@@ -78,7 +78,7 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
         fonctions: typeof window.adBreak + '/' + typeof window.adConfig,
         accroche: typeof partieFinie + '/' + typeof pubAvant };
     });
-    dit('1. aucun script de régie dans la page (Adcash ne se charge qu\'après consentement), balise Monetag conservée, pas d\'ads.txt',
+    dit('1. aucun script de régie dans la page (publicité coupée), balise Monetag conservée, pas d\'ads.txt',
       !tete.scripts.length && !tete.meta && tete.monetag && tete.ads === 404 && tete.fonctions === 'undefined/undefined' && tete.accroche === 'function/function',
       JSON.stringify(tete));
 
@@ -87,9 +87,9 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
     for (const e of ['solo', 'revoir', 'groupe', 'livres', 'quiou', 'combien', 'erreur', 'morceaux']) {
       await FINIR(p, e);
       const r = await etat(p);
-      if (!((r.ecran === 'end' || r.ecran === 'jeu-fin') && r.due === true && r.plein === false)) fautes2.push(e + ' ' + JSON.stringify(r));
+      if (!((r.ecran === 'end' || r.ecran === 'jeu-fin') && r.due === false && r.plein === false)) fautes2.push(e + ' ' + JSON.stringify(r));
     }
-    dit('2. les résultats d\'abord : chaque fin de partie arrive sans annonce, l\'occasion est armée (Solo, À revoir, Groupe, les cinq jeux)',
+    dit('2. les résultats d\'abord : chaque fin de partie arrive sans annonce, aucune occasion armée (Solo, À revoir, Groupe, les cinq jeux)',
       !fautes2.length, fautes2.join(' | '));
 
     /* 3 et 4 : en quittant les résultats, on passe aussitôt, le son continue */
@@ -153,46 +153,45 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
     dit('6. l\'adresse du jeu est https://yadaquiz.app/ : « Partager » et les invitations des groupes',
       r6.constante === 'https://yadaquiz.app/' && r6.invitation === 'https://yadaquiz.app/?groupe=ABC123' && (!r6.partage || r6.partage === 'https://yadaquiz.app/'), JSON.stringify(r6));
 
-    dit('1b. rien n\'est parti vers un domaine publicitaire pendant tout le banc (refus mémorisé)', p._pub.length === 0, p._pub.slice(0, 2).join(' | '));
+    dit('1b. rien n\'est parti vers un domaine publicitaire pendant tout le banc', p._pub.length === 0, p._pub.slice(0, 2).join(' | '));
 
-    /* 8 et 9 : le consentement, dans un contexte neuf, navigateur non piloté */
+    /* 8, 8b et 9 : publicité coupée, même sans choix mémorisé, même avec
+       un ancien « oui » : aucune carte, aucun lien, aucun script. */
     const ctx2 = await nav.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: IOS, serviceWorkers: 'block' });
     const p2 = await ctx2.newPage();
     p2._errs = []; p2.on('pageerror', e => p2._errs.push(e.message));
     const reqPub = []; p2.on('request', r => { if (/acscdn|adcash/.test(r.url())) reqPub.push(r.url()); });
     await p2.route('**/supabase-js@2*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
-    await p2.route('**/acscdn.com/**', r => r.fulfill({ status: 200, contentType: 'application/javascript',
-      body: "window.aclib={runInterstitial:function(o){window.__zone=o.zoneId;var d=document.createElement('div');d.id='fausse-pub';d.style.cssText='position:fixed;inset:0;z-index:999;background:#000';document.body.appendChild(d);setTimeout(function(){d.remove();},900);}};" }));
+    await p2.route('**/acscdn.com/**', r => r.abort());
     await p2.addInitScript(() => {
       localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1');
       try { Object.defineProperty(navigator, 'webdriver', { get: () => false }); } catch (e) {}
     });
     await p2.goto(URL);
     await p2.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 25000 });
-    await p2.waitForSelector('#pubConsent', { timeout: 4000 }).catch(() => {});
-    const carte = await p2.evaluate(() => ({ carte: !!document.getElementById('pubConsent'),
-      titre: (document.querySelector('.pub-consent-carte h2') || {}).textContent,
-      boutons: [...document.querySelectorAll('.pub-consent-btns button')].map(b => b.textContent.trim()),
-      ecran: state.screen }));
-    dit('8. premier passage : la carte cookies paraît dès l\'arrivée sur l\'accueil, avant toute partie, Refuser et Accepter à égalité, rien chargé avant le choix',
-      carte.carte && carte.titre === 'Cookies' && carte.ecran === 'mode' && carte.boutons.join('/') === 'Refuser/Accepter' && reqPub.length === 0, JSON.stringify(carte) + ' req=' + reqPub.length);
-    await p2.locator('#pubRefuser').tap();
-    await p2.waitForTimeout(400);
-    const apresRefus = await p2.evaluate(() => ({ ecran: state.screen, choix: localStorage.getItem('bt_pub_consentement'), carte: !!document.getElementById('pubConsent') }));
-    dit('8b. refus à l\'arrivée : carte fermée, choix mémorisé, aucun script publicitaire chargé',
-      apresRefus.ecran === 'mode' && apresRefus.choix === 'non' && !apresRefus.carte && reqPub.length === 0, JSON.stringify(apresRefus) + ' req=' + reqPub.length);
-    /* acceptation via le lien des Réglages, puis annonce simulée en fin de partie */
-    await p2.evaluate(() => { state.screen = 'mode'; render(); ouvrirChoixPub(); });
-    await p2.waitForSelector('#pubConsent', { timeout: 4000 }).catch(() => {});
-    await p2.locator('#pubAccepter').tap();
+    await p2.waitForTimeout(1200);
+    const arrivee = await p2.evaluate(() => ({ carte: !!document.getElementById('pubConsent'), ecran: state.screen,
+      choix: localStorage.getItem('bt_pub_consentement'), ouvrir: typeof window.ouvrirChoixPub }));
+    dit('8. premier passage sans choix mémorisé : aucune carte cookies à l\'arrivée, rien chargé',
+      !arrivee.carte && arrivee.ecran === 'mode' && arrivee.choix === null && arrivee.ouvrir === 'undefined' && reqPub.length === 0,
+      JSON.stringify(arrivee) + ' req=' + reqPub.length);
+    const reglages = await p2.evaluate(() => {
+      const html = reglagesHtml();
+      return { lien: /Préférences cookies|Cookie preferences|Preferencias de cookies/.test(html), carte: !!document.getElementById('pubConsent') };
+    });
+    dit('8b. Réglages : plus de lien « Préférences cookies », aucune carte à rouvrir',
+      !reglages.lien && !reglages.carte && reqPub.length === 0, JSON.stringify(reglages) + ' req=' + reqPub.length);
+    /* ancien consentement « oui » mémorisé : toujours rien en fin de partie */
+    await p2.evaluate(() => localStorage.setItem('bt_pub_consentement', 'oui'));
     await FINIR(p2, 'solo');
     const t9 = Date.now();
     await p2.locator('.end-actions .btn-replay').first().tap();
-    await p2.waitForFunction(() => state.screen === 'play', null, { timeout: 8000 }).catch(() => {});
-    const apresPub = await p2.evaluate(() => ({ ecran: state.screen, zone: window.__zone || null, choix: localStorage.getItem('bt_pub_consentement'), plafondPose: pubDerniere > 0 }));
-    dit('9. acceptation : script chargé après accord, interstitiel zone 12596722 en quittant les résultats, puis le jeu repart',
-      apresPub.ecran === 'play' && apresPub.zone === '12596722' && apresPub.choix === 'oui' && apresPub.plafondPose && reqPub.length >= 1,
-      JSON.stringify(apresPub) + ' req=' + reqPub.length + ' ' + (Date.now() - t9) + 'ms');
+    await p2.waitForFunction(() => state.screen === 'play', null, { timeout: 4000 }).catch(() => {});
+    const apres = await p2.evaluate(() => ({ ecran: state.screen, due: pubDue, plein: pubEcranPlein,
+      script: !!document.getElementById('aclib'), aclib: typeof window.aclib }));
+    dit('9. ancien consentement « oui » : fin de partie puis Rejouer aussitôt, aucun script publicitaire, aucune annonce',
+      apres.ecran === 'play' && !apres.due && !apres.plein && !apres.script && apres.aclib === 'undefined' && reqPub.length === 0 && (Date.now() - t9) < 900,
+      JSON.stringify(apres) + ' req=' + reqPub.length + ' ' + (Date.now() - t9) + 'ms');
     p2._errs.forEach(e => errs.push(e));
     await ctx2.close();
     p._errs.forEach(e => errs.push(e));
@@ -200,6 +199,6 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
   } catch (e) { ko++; console.log('  KO  le banc a échoué : ' + e.message); }
   dit('7. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));
   await nav.close();
-  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — consentement d\'abord, Adcash seulement après accord, en fin de partie, jamais pendant');
+  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — publicité coupée : aucune carte, aucun script, le jeu passe aussitôt');
   process.exit(ko ? 1 : 0);
 })();
