@@ -20,8 +20,8 @@
    (v378) La page porte maintenant la politique COMPLÈTE (RGPD, traceurs) :
    le titre le dit, et l'e-mail de Yada y revient plusieurs fois (exercer
    ses droits) — toujours lui, jamais un autre. Le point 7 vérifie ce que
-   le RGPD demande d'y trouver, et que la régie Adcash y est nommée
-   (v418 : annonce entre deux parties, après consentement seulement).
+   le RGPD demande d'y trouver, et que la publicité y est dite coupée
+   (v422 : aucune annonce, aucun cookie publicitaire).
    Usage : node banc-essai/page-confidentialite.js [url du jeu] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL_JEU = process.argv[2] || 'http://127.0.0.1:8099/index.html';
@@ -61,15 +61,15 @@ const net = (t) => String(t || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim
     /* 7 : (v378) la politique complète, dans chaque langue */
     {
       const doit = {
-        fr: ['responsable du traitement', 'article 6.1.b', 'intérêt légitime', 'consentement', 'Data Privacy Framework', 'clauses contractuelles types', '30 jours', 'CNIL', '13 ans', '15 ans', 'Supabase', 'Cloudflare', 'Adcash', 'ne sont déposés que si tu acceptes la publicité', 'Supprimer mon compte'],
-        en: ['data controller', 'Article 6(1)(b)', 'legitimate interest', 'consent', 'Data Privacy Framework', 'standard contractual clauses', '30 days', 'CNIL', '13 and up', 'under 15', 'Supabase', 'Cloudflare', 'Adcash', 'advertising cookies are set only if you accept', 'Delete my account'],
-        es: ['responsable del tratamiento', 'artículo 6.1.b', 'interés legítimo', 'consentimiento', 'Data Privacy Framework', 'cláusulas contractuales tipo', '30 días', 'AEPD', '13 años', '15 años', 'Supabase', 'Cloudflare', 'Adcash', 'solo se instalan si aceptas la publicidad', 'Eliminar mi cuenta'],
+        fr: ['responsable du traitement', 'article 6.1.b', 'intérêt légitime', 'consentement', 'Data Privacy Framework', 'clauses contractuelles types', '30 jours', 'CNIL', '13 ans', '15 ans', 'Supabase', 'Cloudflare', 'publicité est actuellement désactivée', 'aucun cookie publicitaire', 'Supprimer mon compte'],
+        en: ['data controller', 'Article 6(1)(b)', 'legitimate interest', 'consent', 'Data Privacy Framework', 'standard contractual clauses', '30 days', 'CNIL', '13 and up', 'under 15', 'Supabase', 'Cloudflare', 'advertising is currently disabled', 'no advertising cookies', 'Delete my account'],
+        es: ['responsable del tratamiento', 'artículo 6.1.b', 'interés legítimo', 'consentimiento', 'Data Privacy Framework', 'cláusulas contractuales tipo', '30 días', 'AEPD', '13 años', '15 años', 'Supabase', 'Cloudflare', 'publicidad está desactivada actualmente', 'ninguna cookie publicitaria', 'Eliminar mi cuenta'],
       };
       const textes = await p.evaluate(() => Object.fromEntries(['fr', 'en', 'es'].map(l => [l, (document.getElementById(l) || {}).textContent || ''])));
       const manque7 = [];
       for (const lg of ['fr', 'en', 'es']) for (const m of doit[lg]) if (!textes[lg].replace(/\u00a0/g, ' ').includes(m)) manque7.push(lg + ' : ' + m);
-      for (const lg of ['fr', 'en', 'es']) if (/AdSense|partner-sites|adssettings/.test(textes[lg])) manque7.push(lg + ' : régie encore nommée');
-      dit('7. (v378) la politique complète, dans chaque langue : responsable, bases légales, destinataires, transferts, durées, droits et autorité, mineurs, traceurs ; Adcash nommée, cookies après consentement seulement', !manque7.length, manque7.slice(0, 6).join(' | '));
+      for (const lg of ['fr', 'en', 'es']) if (/AdSense|partner-sites|adssettings|Adcash|Préférences cookies|Cookie preferences|Preferencias de cookies/.test(textes[lg])) manque7.push(lg + ' : régie encore nommée');
+      dit('7. (v378) la politique complète, dans chaque langue : responsable, bases légales, destinataires, transferts, durées, droits et autorité, mineurs, traceurs ; publicité coupée dite dans les trois langues, aucune régie nommée', !manque7.length, manque7.slice(0, 6).join(' | '));
     }
 
     /* 3 : les mentions */
