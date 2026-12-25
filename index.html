@@ -11681,7 +11681,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v420";
+const VERSION_JEU = "v421";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -37863,6 +37863,11 @@ function demanderConsentementArrivee(){
   if(consentementArriveeDemande) return;
   if(choixPub() !== null) return;
   if(state.screen !== "mode") return;
+  /* Jamais pendant le fondu d'ouverture : posée à 600 ms, la carte tombait
+     dans la fin du fondu (0,52 s après une construction lourde) et son
+     insertion tenait une image de plus de 50 ms sur processeur ralenti —
+     le fondu sautait. Elle attend que le voile soit parti, puis paraît. */
+  if(document.querySelector(".ouverture-voile")){ setTimeout(demanderConsentementArrivee, 300); return; }
   consentementArriveeDemande = true;
   ouvrirChoixPub();
 }
@@ -39922,11 +39927,18 @@ function fondreLeSplash(){
       if(v && v.t !== null && v.t !== undefined) a.currentTime = v.t;
     });
   }catch(e){}
-  /* L'accueil se peint d'abord (deux images) ; ensuite seulement le voile part. */
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  /* L'accueil se peint d'abord ; ensuite seulement le voile part. Trois
+     images, pas deux : le premier requestAnimationFrame est armé ici, AVANT
+     que render() construise l'accueil (l'image lourde) — avec deux, il ne
+     restait qu'une seule peinture de l'accueil avant le fondu, et sa
+     première trame (le verre, les ombres) finissait de se peindre PENDANT
+     le fondu : des images de 67 à 83 ms mesurées sous processeur divisé
+     par 4, le fondu avançait par à-coups. La troisième image laisse la
+     peinture se poser sous le voile plein, là où on ne voit rien. */
+  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     voile.classList.add("part");
     setTimeout(() => { if(voile.parentNode) voile.remove(); }, 640);
-  }));
+  })));
   return true;
 }
 function render(){
@@ -39939,7 +39951,8 @@ function render(){
   const app = document.getElementById("app");
   /* En quittant le chargement : l'écran suivant se pose SUR PLACE, sous le
      voile (voir fondreLeSplash) — aucun mouvement à construire en même temps. */
-  if(lastScreen === "splash" && state.screen !== "splash" && fondreLeSplash()) lastScreen = state.screen;
+  const depuisSplash = (lastScreen === "splash" && state.screen !== "splash" && fondreLeSplash());
+  if(depuisSplash) lastScreen = state.screen;
   const sameScreen = (state.screen === lastScreen);
   if(!sameScreen) cacherRetourLecon();   // (v381) voir LA FLÈCHE QUI RAMÈNE À SA LEÇON
   const prevScroll = sameScreen ? (CUSTOM_SCROLL ? customScrollY : app.scrollTop) : 0;
@@ -40176,7 +40189,11 @@ function render(){
   // Verre : sur une VRAIE transition d'écran, on gèle le verre pour que
   // l'animation tourne en pur GPU (fluide sur Android) ; sinon (re-rendu sur
   // place) on recale normalement.
-  if(prevNode){ glassFreezeForTransition(); } else { glassTrack(); }
+  /* Le fondu d'ouverture est une transition comme les autres : sans gel,
+     le verre de l'accueil se recalait à chaque image pendant que le voile
+     s'effaçait (prevNode est nul sur ce chemin, l'écran quitté est devenu
+     le voile) — le fondu avançait par à-coups sur processeur ralenti. */
+  if(prevNode || depuisSplash){ glassFreezeForTransition(); } else { glassTrack(); }
   /* (v348) Le verre posé, celui de l'écran qui glisse regarde le décor
      immobile (voir LE VERRE DE L'ÉCRAN QUI GLISSE). */
   if(passage){ try{ verreDuPassage(); }catch(e){} }
@@ -43102,7 +43119,11 @@ if(_savedGame){
       calme = document.visibilityState === "visible"
         && state.screen !== "splash"
         && Date.now() - derniereTouche > 1500
-        && !document.querySelector(".sheet-veil, .modal-veil");
+        /* Ni pendant le fondu d'ouverture : armé à 5,6 s, il peut tomber
+           dedans quand la construction de l'accueil a pris du retard, et
+           construire la feuille tient des centaines de millisecondes sur
+           processeur ralenti — le fondu restait figé en plein milieu. */
+        && !document.querySelector(".sheet-veil, .modal-veil, .ouverture-voile");
     }catch(e){}
     if(calme){ prechaufferReglages(); return; }
     if(++essais < 40) setTimeout(tenter, 1500);
