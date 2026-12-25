@@ -37823,7 +37823,9 @@ var pubDue = false, pubEcranPlein = false;
    12596722, un seul format : le plein écran entre deux parties. Le script
    de la régie (aclib.js) n'est chargé qu'après un consentement explicite,
    jamais avant, et jamais dans un navigateur piloté. Plafond : une
-   annonce par partie finie, une minute au moins entre deux annonces.
+   annonce par partie finie, une minute au moins entre deux annonces
+   réellement affichées (v419 : tant que la régie ne sert rien, chaque
+   partie finie retente).
    Délai de garde : quoi qu'il arrive (régie muette, script bloqué,
    annonce jamais fermée), « suite » finit par être appelée et le joueur
    arrive là où il allait. */
@@ -37878,6 +37880,10 @@ function chargerScriptPub(pret){
    occasion. Rien n'est chargé ici : les résultats d'abord. */
 function partieFinie(){
   pubDue = true;
+  /* (v419) Préchargement dès les résultats, seulement si le consentement
+     est déjà accepté : la bibliothèque est prête quand le joueur quitte
+     l'écran, l'annonce part sans attendre son téléchargement. */
+  if(choixPub() === "oui" && !navigator.webdriver) chargerScriptPub(() => {});
 }
 /* Appelée par ce qui QUITTE l'écran des résultats : vrai si l'annonce (ou
    la carte de consentement) prend la main (« suite » viendra après),
@@ -37913,13 +37919,12 @@ function pubAvant(suite){
     if(!ok){ clearTimeout(garde); terminer(); return; }
     const avant = new Set(document.body.children);
     try{
-      pubDerniere = Date.now();
       window.aclib.runInterstitial({ zoneId: "12596722" });
     }catch(e){ clearTimeout(garde); terminer(); return; }
     let vu = false;
     const guet = setInterval(() => {
       const nouveaux = [...document.body.children].filter(e => !avant.has(e) && e.id !== "pubConsent");
-      if(nouveaux.length) vu = true;
+      if(nouveaux.length){ if(!vu) pubDerniere = Date.now(); vu = true; }
       else if(vu){ clearInterval(guet); clearTimeout(garde); terminer(); }
     }, 400);
     setTimeout(() => { if(!vu){ clearInterval(guet); clearTimeout(garde); terminer(); } }, 4000);

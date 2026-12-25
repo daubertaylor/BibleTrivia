@@ -189,9 +189,9 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
     const t9 = Date.now();
     await p2.locator('.end-actions .btn-replay').first().tap();
     await p2.waitForFunction(() => state.screen === 'play', null, { timeout: 8000 }).catch(() => {});
-    const apresPub = await p2.evaluate(() => ({ ecran: state.screen, zone: window.__zone || null, choix: localStorage.getItem('bt_pub_consentement') }));
+    const apresPub = await p2.evaluate(() => ({ ecran: state.screen, zone: window.__zone || null, choix: localStorage.getItem('bt_pub_consentement'), plafondPose: pubDerniere > 0 }));
     dit('9. acceptation : script chargé après accord, interstitiel zone 12596722 en quittant les résultats, puis le jeu repart',
-      apresPub.ecran === 'play' && apresPub.zone === '12596722' && apresPub.choix === 'oui' && reqPub.length >= 1,
+      apresPub.ecran === 'play' && apresPub.zone === '12596722' && apresPub.choix === 'oui' && apresPub.plafondPose && reqPub.length >= 1,
       JSON.stringify(apresPub) + ' req=' + reqPub.length + ' ' + (Date.now() - t9) + 'ms');
     p2._errs.forEach(e => errs.push(e));
     await ctx2.close();
