@@ -169,20 +169,18 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
     });
     await p2.goto(URL);
     await p2.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 25000 });
-    await p2.waitForTimeout(700);
-    await FINIR(p2, 'solo');
-    await p2.locator('.end-actions .btn-replay').first().tap();
     await p2.waitForSelector('#pubConsent', { timeout: 4000 }).catch(() => {});
     const carte = await p2.evaluate(() => ({ carte: !!document.getElementById('pubConsent'),
+      titre: (document.querySelector('.pub-consent-carte h2') || {}).textContent,
       boutons: [...document.querySelectorAll('.pub-consent-btns button')].map(b => b.textContent.trim()),
       ecran: state.screen }));
-    dit('8. premier passage : la carte de consentement paraît en quittant les résultats, Refuser et Accepter à égalité, rien chargé avant le choix',
-      carte.carte && carte.boutons.join('/') === 'Refuser/Accepter' && reqPub.length === 0, JSON.stringify(carte) + ' req=' + reqPub.length);
+    dit('8. premier passage : la carte cookies paraît dès l\'arrivée sur l\'accueil, avant toute partie, Refuser et Accepter à égalité, rien chargé avant le choix',
+      carte.carte && carte.titre === 'Cookies et publicité' && carte.ecran === 'mode' && carte.boutons.join('/') === 'Refuser/Accepter' && reqPub.length === 0, JSON.stringify(carte) + ' req=' + reqPub.length);
     await p2.locator('#pubRefuser').tap();
-    await p2.waitForFunction(() => state.screen === 'play', null, { timeout: 4000 }).catch(() => {});
-    const apresRefus = await p2.evaluate(() => ({ ecran: state.screen, choix: localStorage.getItem('bt_pub_consentement') }));
-    dit('8b. refus : le jeu repart aussitôt, choix mémorisé, aucun script publicitaire chargé',
-      apresRefus.ecran === 'play' && apresRefus.choix === 'non' && reqPub.length === 0, JSON.stringify(apresRefus) + ' req=' + reqPub.length);
+    await p2.waitForTimeout(400);
+    const apresRefus = await p2.evaluate(() => ({ ecran: state.screen, choix: localStorage.getItem('bt_pub_consentement'), carte: !!document.getElementById('pubConsent') }));
+    dit('8b. refus à l\'arrivée : carte fermée, choix mémorisé, aucun script publicitaire chargé',
+      apresRefus.ecran === 'mode' && apresRefus.choix === 'non' && !apresRefus.carte && reqPub.length === 0, JSON.stringify(apresRefus) + ' req=' + reqPub.length);
     /* acceptation via le lien des Réglages, puis annonce simulée en fin de partie */
     await p2.evaluate(() => { state.screen = 'mode'; render(); ouvrirChoixPub(); });
     await p2.waitForSelector('#pubConsent', { timeout: 4000 }).catch(() => {});
@@ -191,9 +189,9 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
     const t9 = Date.now();
     await p2.locator('.end-actions .btn-replay').first().tap();
     await p2.waitForFunction(() => state.screen === 'play', null, { timeout: 8000 }).catch(() => {});
-    const apresPub = await p2.evaluate(() => ({ ecran: state.screen, zone: window.__zone || null, choix: localStorage.getItem('bt_pub_consentement') }));
+    const apresPub = await p2.evaluate(() => ({ ecran: state.screen, zone: window.__zone || null, choix: localStorage.getItem('bt_pub_consentement'), plafondPose: pubDerniere > 0 }));
     dit('9. acceptation : script chargé après accord, interstitiel zone 12596722 en quittant les résultats, puis le jeu repart',
-      apresPub.ecran === 'play' && apresPub.zone === '12596722' && apresPub.choix === 'oui' && reqPub.length >= 1,
+      apresPub.ecran === 'play' && apresPub.zone === '12596722' && apresPub.choix === 'oui' && apresPub.plafondPose && reqPub.length >= 1,
       JSON.stringify(apresPub) + ' req=' + reqPub.length + ' ' + (Date.now() - t9) + 'ms');
     p2._errs.forEach(e => errs.push(e));
     await ctx2.close();

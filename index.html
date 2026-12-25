@@ -7251,7 +7251,7 @@
   .liens-legaux .lien-conf{ padding-left:0.55rem; padding-right:0.55rem; }
   /* (v418) LE CONSENTEMENT PUBLICITAIRE : une carte en bas d'écran, deux
      boutons de même taille et même poids — refuser est aussi facile
-     qu'accepter. Elle ne paraît qu'en quittant des résultats, jamais
+     qu'accepter. Elle paraît dès l'arrivée sur l'accueil, jamais
      pendant une partie, et le lien « Mes choix de publicité » des
      Réglages la rouvre à tout moment. */
   .pub-consent{ position:fixed; inset:0; z-index:400; display:flex; align-items:flex-end; justify-content:center;
@@ -9031,8 +9031,8 @@ const TEXTES = {
     "La publicité":"Ads",
     "fournie par Adcash, en plein écran entre deux parties, jamais pendant une partie, et seulement si tu l'acceptes. Tu peux changer d'avis dans Réglages → « Mes choix de publicité ».":"provided by Adcash, full screen between two games, never during a game, and only if you accept them. You can change your mind in Settings → “My ad choices”.",
     "Mes choix de publicité":"My ad choices",
-    "La publicité finance Yada":"Ads keep Yada free",
-    "Après une partie, une annonce plein écran fournie par Adcash peut s'afficher — jamais pendant une partie. Si tu acceptes, Adcash dépose des cookies publicitaires et peut traiter des données hors de l'Espace économique européen. Si tu refuses, aucune annonce et aucun cookie publicitaire. Tu peux changer d'avis à tout moment dans les Réglages.":"After a game, a full-screen ad provided by Adcash may be shown — never during a game. If you accept, Adcash sets advertising cookies and may process data outside the European Economic Area. If you refuse, no ads and no advertising cookies. You can change your mind at any time in Settings.",
+    "Cookies et publicité":"Cookies and advertising",
+    "Nous et notre partenaire publicitaire Adcash utilisons des cookies et des technologies similaires pour afficher des annonces publicitaires plein écran entre les parties et mesurer leur diffusion. Si tu acceptes, Adcash peut déposer des cookies publicitaires et traiter des données hors de l'Espace économique européen. Si tu refuses, aucune annonce et aucun cookie publicitaire. Tu peux modifier ton choix à tout moment dans les Réglages.":"We and our advertising partner Adcash use cookies and similar technologies to show full-screen ads between games and measure their delivery. If you accept, Adcash may set advertising cookies and process data outside the European Economic Area. If you refuse, no ads and no advertising cookies. You can change your choice at any time in Settings.",
     "Accepter":"Accept",
     "Refuser":"Refuse",
     "Jamais":"Never",
@@ -10129,8 +10129,8 @@ const TEXTES = {
     "La publicité":"La publicidad",
     "fournie par Adcash, en plein écran entre deux parties, jamais pendant une partie, et seulement si tu l'acceptes. Tu peux changer d'avis dans Réglages → « Mes choix de publicité ».":"proporcionada por Adcash, a pantalla completa entre dos partidas, nunca durante una partida, y solo si la aceptas. Puedes cambiar de opinión en Ajustes → «Mis opciones de publicidad».",
     "Mes choix de publicité":"Mis opciones de publicidad",
-    "La publicité finance Yada":"La publicidad financia Yada",
-    "Après une partie, une annonce plein écran fournie par Adcash peut s'afficher — jamais pendant une partie. Si tu acceptes, Adcash dépose des cookies publicitaires et peut traiter des données hors de l'Espace économique européen. Si tu refuses, aucune annonce et aucun cookie publicitaire. Tu peux changer d'avis à tout moment dans les Réglages.":"Después de una partida puede mostrarse un anuncio a pantalla completa proporcionado por Adcash, nunca durante una partida. Si aceptas, Adcash instala cookies publicitarias y puede tratar datos fuera del Espacio Económico Europeo. Si rechazas, ningún anuncio ni cookie publicitaria. Puedes cambiar de opinión en cualquier momento en los Ajustes.",
+    "Cookies et publicité":"Cookies y publicidad",
+    "Nous et notre partenaire publicitaire Adcash utilisons des cookies et des technologies similaires pour afficher des annonces publicitaires plein écran entre les parties et mesurer leur diffusion. Si tu acceptes, Adcash peut déposer des cookies publicitaires et traiter des données hors de l'Espace économique européen. Si tu refuses, aucune annonce et aucun cookie publicitaire. Tu peux modifier ton choix à tout moment dans les Réglages.":"Nosotros y nuestro socio publicitario Adcash utilizamos cookies y tecnologías similares para mostrar anuncios a pantalla completa entre partidas y medir su difusión. Si aceptas, Adcash puede instalar cookies publicitarias y tratar datos fuera del Espacio Económico Europeo. Si rechazas, ningún anuncio ni cookie publicitaria. Puedes cambiar tu elección en cualquier momento en los Ajustes.",
     "Accepter":"Aceptar",
     "Refuser":"Rechazar",
     "Jamais":"Nunca",
@@ -11681,7 +11681,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v418";
+const VERSION_JEU = "v419";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -37823,7 +37823,9 @@ var pubDue = false, pubEcranPlein = false;
    12596722, un seul format : le plein écran entre deux parties. Le script
    de la régie (aclib.js) n'est chargé qu'après un consentement explicite,
    jamais avant, et jamais dans un navigateur piloté. Plafond : une
-   annonce par partie finie, une minute au moins entre deux annonces.
+   annonce par partie finie, une minute au moins entre deux annonces
+   réellement affichées (v419 : tant que la régie ne sert rien, chaque
+   partie finie retente).
    Délai de garde : quoi qu'il arrive (régie muette, script bloqué,
    annonce jamais fermée), « suite » finit par être appelée et le joueur
    arrive là où il allait. */
@@ -37842,8 +37844,8 @@ function ouvrirChoixPub(apres){
   voile.className = "pub-consent"; voile.id = "pubConsent";
   voile.setAttribute("role", "dialog"); voile.setAttribute("aria-modal", "true");
   voile.innerHTML = `<div class="pub-consent-carte">
-    <h2>${escapeHtml(T("La publicité finance Yada"))}</h2>
-    <p>${escapeHtml(T("Après une partie, une annonce plein écran fournie par Adcash peut s'afficher — jamais pendant une partie. Si tu acceptes, Adcash dépose des cookies publicitaires et peut traiter des données hors de l'Espace économique européen. Si tu refuses, aucune annonce et aucun cookie publicitaire. Tu peux changer d'avis à tout moment dans les Réglages."))}</p>
+    <h2>${escapeHtml(T("Cookies et publicité"))}</h2>
+    <p>${escapeHtml(T("Nous et notre partenaire publicitaire Adcash utilisons des cookies et des technologies similaires pour afficher des annonces publicitaires plein écran entre les parties et mesurer leur diffusion. Si tu acceptes, Adcash peut déposer des cookies publicitaires et traiter des données hors de l'Espace économique européen. Si tu refuses, aucune annonce et aucun cookie publicitaire. Tu peux modifier ton choix à tout moment dans les Réglages."))}</p>
     <div class="pub-consent-btns">
       <button type="button" id="pubRefuser">${escapeHtml(T("Refuser"))}</button>
       <button type="button" id="pubAccepter">${escapeHtml(T("Accepter"))}</button>
@@ -37852,6 +37854,17 @@ function ouvrirChoixPub(apres){
   const choisir = (oui) => { poserChoixPub(oui); voile.remove(); if(apres) apres(oui); };
   voile.querySelector("#pubAccepter").onclick = () => choisir(true);
   voile.querySelector("#pubRefuser").onclick = () => choisir(false);
+}
+/* (v419) La carte paraît dès l'arrivée sur l'accueil, pas après une
+   partie : le choix est fait avant de jouer, comme sur les sites web.
+   Seulement sur l'accueil, jamais pendant une partie ni sur le splash. */
+var consentementArriveeDemande = false;
+function demanderConsentementArrivee(){
+  if(consentementArriveeDemande) return;
+  if(choixPub() !== null) return;
+  if(state.screen !== "mode") return;
+  consentementArriveeDemande = true;
+  ouvrirChoixPub();
 }
 function chargerScriptPub(pret){
   if(window.aclib && window.aclib.runInterstitial){ pret(true); return; }
@@ -37867,6 +37880,10 @@ function chargerScriptPub(pret){
    occasion. Rien n'est chargé ici : les résultats d'abord. */
 function partieFinie(){
   pubDue = true;
+  /* (v419) Préchargement dès les résultats, seulement si le consentement
+     est déjà accepté : la bibliothèque est prête quand le joueur quitte
+     l'écran, l'annonce part sans attendre son téléchargement. */
+  if(choixPub() === "oui" && !navigator.webdriver) chargerScriptPub(() => {});
 }
 /* Appelée par ce qui QUITTE l'écran des résultats : vrai si l'annonce (ou
    la carte de consentement) prend la main (« suite » viendra après),
@@ -37902,13 +37919,12 @@ function pubAvant(suite){
     if(!ok){ clearTimeout(garde); terminer(); return; }
     const avant = new Set(document.body.children);
     try{
-      pubDerniere = Date.now();
       window.aclib.runInterstitial({ zoneId: "12596722" });
     }catch(e){ clearTimeout(garde); terminer(); return; }
     let vu = false;
     const guet = setInterval(() => {
       const nouveaux = [...document.body.children].filter(e => !avant.has(e) && e.id !== "pubConsent");
-      if(nouveaux.length) vu = true;
+      if(nouveaux.length){ if(!vu) pubDerniere = Date.now(); vu = true; }
       else if(vu){ clearInterval(guet); clearTimeout(garde); terminer(); }
     }, 400);
     setTimeout(() => { if(!vu){ clearInterval(guet); clearTimeout(garde); terminer(); } }, 4000);
@@ -43047,6 +43063,7 @@ document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && state
 const _savedGame = loadSavedGame();
 if(OUVERT_APRES_MAJ && state.screen === "splash") state.screen = "mode";
 render();
+setTimeout(demanderConsentementArrivee, 600);
 if(_savedGame){
   // Reprise automatique : le jeu ne repart plus à zéro après une mise en arrière-plan
   setTimeout(()=>{
@@ -43069,7 +43086,7 @@ if(_savedGame){
     /* Une nouvelle version est déjà prête : on y va maintenant, plutôt que
        d'afficher l'accueil de l'ancienne et de recharger sous les yeux. */
     if(majEnAttente && !majFaite){ rechargerPourMaj(); return; }
-    state.screen="mode"; render();
+    state.screen="mode"; render(); setTimeout(demanderConsentementArrivee, 600);
   }, 4000);
 }
 /* LE PRÉCHAUFFAGE DES RÉGLAGES (voir prechaufferReglages) : une fois
