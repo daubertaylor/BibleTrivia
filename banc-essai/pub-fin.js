@@ -175,7 +175,7 @@ const etat = (p) => p.evaluate(() => ({ ecran: state.screen, due: typeof pubDue 
       boutons: [...document.querySelectorAll('.pub-consent-btns button')].map(b => b.textContent.trim()),
       ecran: state.screen }));
     dit('8. premier passage : la carte cookies paraît dès l\'arrivée sur l\'accueil, avant toute partie, Refuser et Accepter à égalité, rien chargé avant le choix',
-      carte.carte && carte.titre === 'Cookies et publicité' && carte.ecran === 'mode' && carte.boutons.join('/') === 'Refuser/Accepter' && reqPub.length === 0, JSON.stringify(carte) + ' req=' + reqPub.length);
+      carte.carte && carte.titre === 'Cookies' && carte.ecran === 'mode' && carte.boutons.join('/') === 'Refuser/Accepter' && reqPub.length === 0, JSON.stringify(carte) + ' req=' + reqPub.length);
     await p2.locator('#pubRefuser').tap();
     await p2.waitForTimeout(400);
     const apresRefus = await p2.evaluate(() => ({ ecran: state.screen, choix: localStorage.getItem('bt_pub_consentement'), carte: !!document.getElementById('pubConsent') }));

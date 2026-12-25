@@ -159,17 +159,17 @@ const deco = (t) => String(t || '').replace(/&#x27;/g, "'").replace(/&#39;/g, "'
       else await p2.waitForTimeout(500);
       r3[a] = { demandes: g2.length - n, url: p2.url().replace('https://yadaquiz.app/', '/'), choix: await p2.evaluate(() => !!document.getElementById('choix-pub')) };
     }
-    dit('3. les pages légales, la page 404 et l\'ancienne page d\'essai ne portent aucun code de régie (ni « Mes choix de publicité »)',
+    dit('3. les pages légales, la page 404 et l\'ancienne page d\'essai ne portent aucun code de régie (ni « Préférences cookies »)',
       sans.every(a => r3[a].demandes === 0 && !r3[a].choix), JSON.stringify(r3));
 
-    /* ---------- 4. « Mes choix de publicité » a disparu ---------- */
+    /* ---------- 4. « Préférences cookies » a disparu ---------- */
     const r4 = {};
     for (const a of ['guide/', 'quiz-biblique/genese/', 'faq/', 'a-propos/']) {
       await p2.goto('https://yadaquiz.app/' + a); await p2.waitForTimeout(400);
       r4[a] = await p2.evaluate(() => ({ bouton: !!document.getElementById('choix-pub'),
-        mot: /Mes choix de publicité|My ad choices|Mis opciones de publicidad/.test(document.body.textContent) }));
+        mot: /Préférences cookies|Cookie preferences|Preferencias de cookies/.test(document.body.textContent) }));
     }
-    dit('4. « Mes choix de publicité » a disparu : aucun bouton de ce nom dans le pied des pages à lire',
+    dit('4. « Préférences cookies » a disparu : aucun bouton de ce nom dans le pied des pages à lire',
       Object.values(r4).every(x => !x.bouton && !x.mot), JSON.stringify(r4));
     await c2.close();
 

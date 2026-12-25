@@ -55,7 +55,7 @@ const LANGUES = {
   es: { dossier: 'es/quiz-biblico/', locale: 'es_ES', menu: 'Quiz bíblico', score: /^Tu puntuación en esta página: 1 \/ 2$/, jouer: 'Jugar' },
 };
 /* Des mots qu'un lecteur anglais ou espagnol ne doit jamais croiser : ceux du gabarit français. */
-const FRANCAIS = /\b(Réponse|réponse|Voir la réponse|Le savais-tu|Ton score|Joue|Jouer|Mis à jour|Livre suivant|Livre précédent|Questions faciles|Questions difficiles|Ancien Testament|Nouveau Testament|chapitres|Fil d'Ariane|Mes choix de publicité|Écris-nous|Confidentialité|Mentions légales)\b/;
+const FRANCAIS = /\b(Réponse|réponse|Voir la réponse|Le savais-tu|Ton score|Joue|Jouer|Mis à jour|Livre suivant|Livre précédent|Questions faciles|Questions difficiles|Ancien Testament|Nouveau Testament|chapitres|Fil d'Ariane|Préférences cookies|Écris-nous|Confidentialité|Mentions légales)\b/;
 /* Les traductions, lues comme le jeu les lit : un script qui pose self.BANQUE_EN. */
 function banque(lg) {
   const bac = { self: {} };
