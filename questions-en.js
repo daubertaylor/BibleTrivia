@@ -1134,7 +1134,7 @@ self.BANQUE_EN = [
 ["What offering did the widow put into the temple treasury?", ["Two mites", "A gold coin", "A loaf", "A dove"], "Mark 12:42; she gave all she had.", 0],
 ["Who was charged with rebuilding the walls of Jerusalem?", ["Nehemiah", "Ezra", "Zerubbabel", "Haggai"], "Nehemiah 6:15; finished in fifty-two days.", 0],
 ["In how many days were the walls of Jerusalem rebuilt?", ["52 days", "7 days", "100 days", "1 year"], "Nehemiah 6:15, despite Sanballat's threats.", 0],
-["What did Jacob do before wrestling with a man until daybreak?", ["He sent his family over the Jabbok", "Saw a ladder", "Saw a burning bush", "Saw a pillar of fire"], "Genesis 32:22-24; he was named Israel.", 0],
+["What did Jacob do just before wrestling with a man until daybreak?", ["He sent his family over the Jabbok", "Saw a ladder", "Saw a burning bush", "Saw a pillar of fire"], "Genesis 32:22-24; he was named Israel.", 0],
 ["Which king spared Agag against God's command?", ["Saul", "David", "Solomon", "Josiah"], "1 Samuel 15; Samuel told him he was rejected.", 0],
 ["With which words does Israel's great confession of faith begin, in Deuteronomy 6:4?", ["“Hear, O Israel”", "“In the beginning”", "“Blessed is the man”", "“Comfort ye, comfort ye my people”"], "“Hear, O Israel: The LORD our God is one LORD”: this is the Shema, still recited every day (Deuteronomy 6:4).", 0],
 ["According to Deuteronomy 34:9, Joshua was full of which spirit, after Moses laid his hands upon him?", ["The spirit of wisdom", "The spirit of might", "The spirit of prophecy", "The spirit of fear"], "The children of Israel hearkened unto him, as the LORD commanded Moses (Deuteronomy 34:9).", 0],

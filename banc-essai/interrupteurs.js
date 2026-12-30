@@ -13,7 +13,8 @@
         plein, sans reflet ni dégradé ;
      3. toucher bascule (classe, aria-checked, réglage gardé) ; le galet part
         de l'autre côté ;
-     4. tenu au doigt, le galet s'étire vers où il va ;
+     4. (v423) tenu au doigt, le galet ne s'étire plus : sur iPhone, l'état
+        « appuyé » arrivait en retard ou restait collé (« ça bug un peu ») ;
      5. on le touche sur 44 px de haut au moins ;
      6. les autres interrupteurs (heures des rappels, entrée des groupes) ont
         la même forme ;
@@ -93,7 +94,7 @@ const neutre = (bs) => (bs.match(/rgba?\([^)]+\)/g) || []).every(c => { const v 
       await p.mouse.move(b.x, b.y); await p.mouse.down(); await p.waitForTimeout(700);
       const tenu = await p.evaluate(MESURE, 'swSfx');
       await p.mouse.move(b.x, b.y - 200); await p.mouse.up(); await p.waitForTimeout(400);
-      dit('4. tenu au doigt, le galet s\'étire vers où il va', tenu.gw > on.gw + 3 && Math.abs(tenu.droite - 0.15 * R) <= 0.6, 'galet ' + on.gw.toFixed(1) + ' → ' + tenu.gw.toFixed(1) + ' px, jour à droite ' + tenu.droite.toFixed(1));
+      dit('4. tenu au doigt, le galet garde sa forme (plus d\'étirement qui reste collé)', Math.abs(tenu.gw - on.gw) <= 0.5, 'galet ' + on.gw.toFixed(1) + ' → ' + tenu.gw.toFixed(1) + ' px');
       dit('5. on le touche sur 44 px de haut au moins', on.cible >= 44, on.cible.toFixed(1) + ' px');
       /* 6 : les autres interrupteurs */
       const autres = await p.evaluate(() => { const l = [], R = parseFloat(getComputedStyle(document.documentElement).fontSize); const r = (h) => { const d = document.createElement('div'); d.innerHTML = h; document.body.appendChild(d); const s = d.querySelector('.switch'); const b = s.getBoundingClientRect(), g = getComputedStyle(s, '::after'); l.push([+(b.width / R).toFixed(3), +(b.height / R).toFixed(3), +(parseFloat(g.width) / R).toFixed(3), +(parseFloat(g.height) / R).toFixed(3), getComputedStyle(s).boxShadow]); d.remove(); };

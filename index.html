@@ -5373,8 +5373,12 @@
     background:#fff; box-shadow:0 1px 2px rgba(30,22,14,0.16), 0 2px 7px rgba(30,22,14,0.1);
     transition:transform 0.36s cubic-bezier(0.25,1.25,0.4,1), width 0.22s cubic-bezier(0.33,1,0.68,1); }
   .switch.on::after{ transform:translateX(1.2rem); }
-  .switch:active::after{ width:calc(var(--sw-l) - 1.15rem); }
-  .switch.on:active::after{ transform:translateX(0.85rem); }
+  /* (v423) « Les boutons dans les réglages, quand je clique pour allumer ou
+     éteindre, ça bug un peu. » Le galet s'étirait tant que le doigt était
+     posé (:active) — et sur iPhone, après un toucher rapide, cet état
+     « appuyé » arrive en retard ou reste collé : le galet repartait de
+     travers, ou restait étiré une fois posé. Il ne s'étire plus : il glisse,
+     d'un seul geste, avec son petit ressort d'arrivée. */
   .switch:disabled{ opacity:0.45; }
   .vol-row{ display:flex; align-items:center; gap:0.7rem; padding:0.15rem 0.1rem 0.4rem; }
   /* ===== LE CURSEUR DE VOLUME FAISAIT DIX PIXELS DE HAUT =====
@@ -7381,12 +7385,15 @@
   .ch-compte{ font-size:0.8rem; font-weight:600; color:var(--ink); }
   .ch-aide{ font-size:0.78rem; color:var(--ink-soft); line-height:1.35; }
   .ch-unites{ display:flex; flex-direction:column; gap:1.5rem; margin-top:0.35rem; }
-  .ch-bandeau{ position:relative; display:flex; flex-direction:column; gap:0.12rem; padding:0.85rem 3.4rem 0.9rem 1.05rem;
-    border-radius:var(--r-l); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,0.26), 0 4px 14px var(--ch-o); }
+  /* (v423) Le bandeau d'une unité prend le relief des pierres : la même lèvre
+     plus sombre au bas (« l'effet comme le reste », IMG_4470), le texte
+     remonté d'autant pour rester au milieu de la face. */
+  .ch-bandeau{ position:relative; display:flex; flex-direction:column; gap:0.12rem; padding:0.85rem 3.4rem 1.12rem 1.05rem;
+    border-radius:var(--r-l); color:#fff; box-shadow:inset 0 -0.3rem 0 rgba(0,0,0,0.13), inset 0 1px 0 rgba(255,255,255,0.26), 0 4px 14px var(--ch-o); }
   .ch-bandeau .ch-num{ font-size:0.7rem; font-weight:700; letter-spacing:0.09em; text-transform:uppercase; opacity:0.88; }
   .ch-bandeau b{ font-family:'Poppins',sans-serif; font-size:1.08rem; font-weight:600; line-height:1.25; }
   .ch-bandeau small{ font-size:0.8rem; opacity:0.92; }
-  .ch-bandeau .ch-score{ position:absolute; top:50%; right:1.05rem; transform:translateY(-50%); font-family:'Poppins',sans-serif; font-weight:600; font-size:0.95rem; }
+  .ch-bandeau .ch-score{ position:absolute; top:calc(50% - 0.15rem); right:1.05rem; transform:translateY(-50%); font-family:'Poppins',sans-serif; font-weight:600; font-size:0.95rem; }
   .ch-unite.fermee .ch-bandeau{ opacity:0.66; }
   .ch-pas{ display:flex; flex-direction:column; align-items:center; gap:1rem; padding:1.25rem 0 0.35rem; }
   .ch-noeud{ position:relative; display:flex; flex-direction:column; align-items:center; transform:translateX(calc(var(--x) * 4.4rem)); }
@@ -7409,9 +7416,11 @@
   .ch-pierre .ico svg{ width:100%; height:100%; }
   .ch-noeud.courante .ch-pierre{ width:4.75rem; height:4.75rem; padding:1.2rem; animation:chPouls 2.4s ease-in-out infinite; }
   .ch-noeud.fermee .ch-pierre{ background:var(--surface); color:var(--ink-soft); box-shadow:inset 0 -0.28rem 0 rgba(60,45,30,0.08), inset 0 1px 0 rgba(255,255,255,0.7), 0 2px 8px rgba(15,12,10,0.08); }
-  .ch-bulle{ margin-top:0.55rem; padding:0.5rem 1.15rem; border-radius:99px; background:var(--surface); font-family:'Poppins',sans-serif; font-weight:600; font-size:0.9rem; color:var(--ink);
+  /* (v423) « Commencer » et « Ouvrir le coffre » ont le relief des pierres
+     blanches : la lèvre au bas, le mot remonté d'autant. */
+  .ch-bulle{ margin-top:0.55rem; padding:0.5rem 1.15rem 0.7rem; border-radius:99px; background:var(--surface); font-family:'Poppins',sans-serif; font-weight:600; font-size:0.9rem; color:var(--ink);
     border:0; -webkit-appearance:none; appearance:none;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,0.7), 0 4px 14px rgba(15,12,10,0.12); }
+    box-shadow:inset 0 -0.22rem 0 rgba(60,45,30,0.08), inset 0 1px 0 rgba(255,255,255,0.7), 0 4px 14px rgba(15,12,10,0.12); }
   @keyframes chPouls{ 0%, 100%{ transform:scale(1); } 50%{ transform:scale(1.06); } }
   .ch-noeud.s-allume .ch-pierre{ animation:chAllume 0.9s cubic-bezier(.2,.9,.3,1.3) 0.35s both; }
   @keyframes chAllume{ 0%{ transform:scale(0.62); filter:saturate(0); } 60%{ transform:scale(1.12); } 100%{ transform:scale(1); filter:none; } }
@@ -10724,7 +10733,6 @@ function langueSuivante(){
   LANGUE = dispo[(i + 1) % dispo.length].cle;
   try{ localStorage.setItem("bt_langue", LANGUE); }catch(e){}
   try{ document.documentElement.setAttribute("lang", LANGUE); }catch(e){}
-  try{ if(settings.sfx) playTap(); }catch(e){}
   /* On refait la feuille SUR PLACE, sans la fermer : le joueur voit la langue
      changer sous ses yeux, il n'a pas à rouvrir les réglages pour vérifier. */
   try{
@@ -10823,7 +10831,8 @@ function setLangue(cle){
   try{ chargerBanque(); }catch(e){}
   try{ localStorage.setItem("bt_langue", LANGUE); }catch(e){}
   try{ document.documentElement.setAttribute("lang", LANGUE); }catch(e){}
-  try{ if(settings.sfx) playTap(); }catch(e){}
+  /* (v423) Pas de second son (« un double tap sonore ») : le toucher de tout
+     bouton le joue déjà. */
   /* La coche change de ligne sans rien remplacer — même geste que les versions
      de la Bible : on ne réécrit que les deux lignes qui changent d'état. */
   document.querySelectorAll(".lang-item").forEach(x => {
@@ -16452,7 +16461,7 @@ function setRapport(on){
   /* Éteint, on efface aussi ce qui attendait : on ne garde pas chez quelqu'un
      ce qu'il vient de refuser d'envoyer. */
   if(!settings.rapport){ try{ localStorage.removeItem("bt_erreurs"); }catch(e){} }
-  if(settings.sfx){ playTap(); }
+  /* (v423) Pas de second son : le toucher de tout bouton le joue déjà. */
 }
 /* (v423) Au doigt (el donné), le fichier de musique de l'iPhone attend le
    lâcher (voir volumeLache) ; l'enregistrement aussi, à 0,4 s près. */
