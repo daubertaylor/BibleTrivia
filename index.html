@@ -3120,6 +3120,10 @@
   .mc-qui b{ font-family:'Poppins',sans-serif; font-size:0.98rem; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
   .mc-qui small{ font-size:0.82rem; color:var(--ink-soft); }
   .mc-note{ text-align:center; margin-top:-0.25rem; }
+  /* (v424) L'identifiant du joueur : une ligne calme sous l'adresse. */
+  .mc-id{ display:flex; align-items:center; justify-content:center; gap:0.5rem; margin:0 0 0.5rem; font-size:0.82rem; color:var(--ink-soft); }
+  .mc-id b{ font-family:'Poppins',sans-serif; font-size:0.9rem; font-weight:600; letter-spacing:0.06em; color:var(--ink); font-variant-numeric:tabular-nums; user-select:text; -webkit-user-select:text; }
+  .mc-id .grp-pill{ padding:0.28rem 0.7rem; font-size:0.78rem; }
   .ce-ico svg, .ce-chev svg{ width:100%; height:100%; }
   .info-card{ background:rgba(255,255,255,0.6); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border:0; border-radius:var(--r-m); padding:calc(0.85rem + 1px) calc(0.95rem + 1px); font-size:0.84rem; line-height:1.55; color:var(--ink); }
   /* ===== LE MESSAGE D'ERREUR NE POUSSE PLUS RIEN =====
@@ -9092,8 +9096,6 @@ const TEXTES = {
     "s'ils sont activés, n'envoient que l'erreur, rien sur toi.":"if turned on, send only the error, nothing about you.",
     "La publicité":"Ads",
     "est actuellement désactivée : aucune annonce n'est affichée et aucun cookie publicitaire n'est déposé.":"is currently disabled: no ads are shown and no advertising cookies are set.",
-    "Accepter":"Accept",
-    "Refuser":"Refuse",
     "Jamais":"Never",
     "de revente de tes données.":"any selling of your data.",
     "Tout supprimer :":"To delete everything:",
@@ -9404,6 +9406,8 @@ const TEXTES = {
     "Code {code}":"Code {code}",
     "Rejoindre la partie":"Join the game",
     "Mon compte":"My account",
+    "Identifiant":"Player ID",
+    "Identifiant copié !":"Player ID copied!",
     "Lecture seule · modération":"Read only · moderation",
     "Tous les groupes":"All groups",
     "Voir le groupe":"View group",
@@ -10169,8 +10173,6 @@ const TEXTES = {
     "s'ils sont activés, n'envoient que l'erreur, rien sur toi.":"si están activados, solo envían el error, nada sobre ti.",
     "La publicité":"La publicidad",
     "est actuellement désactivée : aucune annonce n'est affichée et aucun cookie publicitaire n'est déposé.":"está desactivada actualmente: no se muestra ningún anuncio ni se instala ninguna cookie publicitaria.",
-    "Accepter":"Aceptar",
-    "Refuser":"Rechazar",
     "Jamais":"Nunca",
     "de revente de tes données.":"se venden tus datos.",
     "Tout supprimer :":"Para borrarlo todo:",
@@ -10487,6 +10489,8 @@ const TEXTES = {
     "Code {code}":"Código {code}",
     "Rejoindre la partie":"Unirse a la partida",
     "Mon compte":"Mi cuenta",
+    "Identifiant":"ID de jugador",
+    "Identifiant copié !":"¡ID de jugador copiado!",
     "Lecture seule · modération":"Solo lectura · moderación",
     "Tous les groupes":"Todos los grupos",
     "Voir le groupe":"Ver el grupo",
@@ -26770,6 +26774,9 @@ function notifEcrireEnOrdre(supa, endpoint, abonnement){
   });
   p.endpoint = endpoint;
   notifAttente = p; notifFile = p;
+  /* (v424) Une inscription réussie est notée, pour savoir plus tard si le
+     serveur l'a perdue (voir UN RAPPEL QUI NE SONNE PLUS). */
+  p.then((ok) => { if(ok === true) noterInscription(endpoint); }, () => {});
   return p;
 }
 /* ET CE QUI N'EST PAS PARTI REPART : 15 s, 30 s, 1 min… jusqu'à 5 min
@@ -26890,6 +26897,7 @@ async function notifEcrire(supa, endpoint, abonnement){
   return !(r2 && r2.error);
 }
 async function notifEffacer(supa, endpoint){
+  try{ localStorage.removeItem(CLE_INSCRIT); }catch(e){}
   if(!notifSansRpc){
     let r = null;
     try{ r = await supa.rpc("push_oublier", { p_endpoint: endpoint }); }
@@ -26901,6 +26909,73 @@ async function notifEffacer(supa, endpoint){
   await supa.from("push_subs").delete().eq("endpoint", endpoint);
 }
 
+/* ===== (v424) UN RAPPEL QUI NE SONNE PLUS : LE TÉLÉPHONE SE RÉINSCRIT SEUL =====
+   « Le rappel de prière ne fonctionne pas. » Le serveur, lui, marche
+   (relevé du 30/12/2026 : la tâche passe toutes les cinq minutes, la
+   fonction v380 est en place, ses clés vont avec celle du jeu, quinze
+   téléphones inscrits). Ce qui manquait est sur le téléphone : son
+   abonnement peut mourir sans que le jeu le sache.
+     — iOS peut retirer l'abonnement d'une app (après des envois qu'il juge
+       muets, une mise à jour du système…) : getSubscription() rend alors
+       null, et le jeu n'en refaisait pas — l'interrupteur restait vert, et
+       plus rien n'arrivait, jamais.
+     — Le service d'envoi peut répondre « cet appareil n'existe plus »
+       (404/410) : le serveur efface alors la ligne. Mais le téléphone
+       gardait la même adresse morte et la réinscrivait à chaque lancement,
+       pour qu'elle soit effacée au rappel suivant.
+   À chaque lancement (une fois), tant qu'un rappel est allumé et permis :
+     1. pas d'abonnement : on en refait un, sans rien demander (la
+        permission est déjà donnée) ;
+     2. un abonnement que CE téléphone avait bien inscrit, mais que le
+        serveur ne connaît plus (rappels_etat → inscrit: false) : il est
+        mort, on le remplace par un neuf ;
+     3. si le navigateur exige un geste pour s'abonner (Safari peut le
+        demander), on réessaie au premier toucher du joueur, n'importe où.
+   Aucune notification « Rappels activés » ici : le joueur n'a rien touché,
+   on répare en silence. Rien ne change pour un rappel éteint. */
+const CLE_INSCRIT = "bt_rappels_inscrit";
+let abonnementVerifie = false, reabonnementAuDoigt = false, regPush = null;
+const marqueAbonnement = (ep) => String(ep || "").slice(-24);
+function noterInscription(endpoint){
+  try{ localStorage.setItem(CLE_INSCRIT, marqueAbonnement(endpoint)); }catch(e){}
+}
+function nouvelAbonnement(reg){
+  return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64ToU8(VAPID_PUBLIC) });
+}
+function reabonnerAuProchainDoigt(){
+  if(reabonnementAuDoigt) return;
+  reabonnementAuDoigt = true;
+  const essai = () => {
+    document.removeEventListener("click", essai, true);
+    reabonnementAuDoigt = false;
+    if(!regPush || !rappelsAllumes() || notifEtat() !== "granted") return;
+    nouvelAbonnement(regPush).then(() => notifSync(), () => {});
+  };
+  document.addEventListener("click", essai, true);
+}
+async function abonnementVivant(reg, supa){
+  regPush = reg;
+  let sub = await reg.pushManager.getSubscription();
+  if(sub && !abonnementVerifie){
+    abonnementVerifie = true;
+    let connu = null;
+    try{ connu = localStorage.getItem(CLE_INSCRIT); }catch(e){}
+    if(connu && connu === marqueAbonnement(sub.endpoint) && supa && typeof supa.rpc === "function"){
+      try{
+        const r = await supa.rpc("rappels_etat", { p_endpoint: sub.endpoint });
+        if(r && !r.error && r.data && r.data.inscrit === false){
+          try{ await sub.unsubscribe(); }catch(e){}
+          sub = null;
+        }
+      }catch(e){}      // pas de réponse : on garde l'abonnement, rien à en conclure
+    }
+  }
+  if(!sub){
+    try{ sub = await nouvelAbonnement(reg); }
+    catch(e){ reabonnerAuProchainDoigt(); return null; }
+  }
+  return sub;
+}
 function notifSync(){
   try {
     if(!rappelsAllumes() || notifEtat() !== "granted") return;
@@ -26920,7 +26995,7 @@ function notifSync(){
        envoie déjà : l'adresse et ses clés, rien de plus. Chaque lancement
        vaut réinscription. */
     navigator.serviceWorker.ready
-      .then(reg => reg.pushManager.getSubscription())
+      .then(reg => abonnementVivant(reg, supa))
       .then(sub => {
         notifEndpoint = (sub && sub.endpoint) || null; notifAbonnement = sub ? sub.toJSON() : null;
         return sub ? notifEcrireEnOrdre(supa, sub.endpoint, notifAbonnement) : null;
@@ -28340,11 +28415,35 @@ function ouvrirMonCompte(){
   if(!compteConnecte()) return;
   ouvrirFeuilleGroupe("compteVeil", T("Mon compte"), ICONS.checkCircle, `
     <div class="mc-qui"><b>${escapeHtml(compteCourriel())}</b><small>${escapeHtml(quandSauvegarde())}</small></div>
+    ${monIdentifiant() ? `<div class="mc-id"><span>${T("Identifiant")}</span><b id="mcId">${monIdentifiant()}</b><button class="grp-pill calme" onclick="copierIdentifiant()">${T("Copier")}</button></div>` : ""}
     ${rangeeBloques() ? `<div class="grp-liste-act mc-bloques">${ligneAction(ICONS.bloquer, T("Joueurs bloqués"), "ouvrirBloques()")}</div>` : ""}
     <button class="btn-ghost compte-sortir" onclick="deconnexion()">${T("Se déconnecter")}</button>
     <p class="grp-aide mc-note">${T("Se déconnecter n'efface rien sur ce téléphone.")}</p>
     <button class="compte-supprimer" onclick="demanderSuppressionCompte()">${T("Supprimer mon compte")}</button>
     <div class="grp-mot"><span></span></div>`);
+}
+/* ===== (v424) L'IDENTIFIANT DU JOUEUR =====
+   « Est-ce qu'il serait bien d'ajouter un id de joueur, pour faire des
+     modifications sur le compte d'un joueur, et si un jour on a les amis ? »
+   Oui, et il existait déjà sans se montrer : chaque compte a son numéro chez
+   Supabase (un UUID de 36 signes, illisible à voix haute). Son début suffit
+   à le désigner : huit signes, écrits « A1B2-C3D4 » — des chiffres et les
+   lettres A à F, rien qu'on confonde (pas de O ni de I). Rien de nouveau
+   sur le serveur, rien à coller : le même compte donne toujours le même
+   identifiant, sur tous ses téléphones. La modération retrouve un joueur
+   par une plage d'UUID (de A1B2C3D4-0000… à A1B2C3D5-0000…), et les amis,
+   le jour où ils viendront, s'ajouteront par lui. Il ne dit rien de la
+   personne : ni son adresse, ni son nom. */
+function identifiantDe(uuid){
+  const h = String(uuid || "").replace(/-/g, "").slice(0, 8).toUpperCase();
+  return /^[0-9A-F]{8}$/.test(h) ? h.slice(0, 4) + "-" + h.slice(4) : "";
+}
+function monIdentifiant(){
+  try{ return compteConnecte() ? identifiantDe(compte.session.user.id) : ""; }catch(e){ return ""; }
+}
+function copierIdentifiant(){
+  const id = monIdentifiant();
+  if(id) copierDansPressePapier(id, T("Identifiant copié !"));
 }
 function compteRetour(){ compte.etape = "repos"; compte.message = ""; majCarteCompte(); }
 /* On ne redessine QUE la carte : redessiner l'écran ferait perdre le champ en
@@ -43018,6 +43117,16 @@ if(retourDeConnexion() || sessionRangee()){
   try{ if(localStorage.getItem(CLE_PHOTOS_SRV)) setTimeout(()=>{ try{ chargerCachePhotos(); }catch(e){} }, 1500); }catch(e){}
   try{ if(localStorage.getItem(CLE_MEMOIRE)) setTimeout(()=>{ try{ lireMemoire(); }catch(e){} }, 900); }catch(e){}
 }
+/* (v424) CHAQUE LANCEMENT VAUT RÉINSCRIPTION, AVEC OU SANS COMPTE.
+   Le commentaire de notifSync le promettait, mais au lancement seul le
+   réveil du compte l'appelait (surChangementDeCompte) — et il ne se
+   réveille que si un compte est rangé sur ce téléphone. Un joueur sans
+   compte, qui n'avait allumé que la prière, n'était donc réinscrit que le
+   jour où il jouait (marquerJoue) : ni son abonnement refait, ni son
+   fuseau, ni la ligne que le serveur avait pu perdre. Sans compte, le
+   lancement s'en charge lui-même, au même moment ; avec un compte, le
+   réveil du compte le fait déjà. */
+else setTimeout(()=>{ try{ notifSync(); }catch(e){} }, 3000);
 /* LES GROUPES. La barre se dessine dès la première image d'après le souvenir
    de la dernière sonde ; la sonde, elle, passe derrière, une fois l'accueil
    posé — une petite requête, au plus une fois la demi-heure. Un lien
