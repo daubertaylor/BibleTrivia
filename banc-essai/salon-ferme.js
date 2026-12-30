@@ -13,7 +13,7 @@
      3. Chloé a rejoint, Benoît touche la croix : la question est posée
         (« Fermer la partie ? ») — « Rester » ne ferme rien ;
      4. « Fermer » : la carte part chez les deux, Chloé reste dans la
-        discussion, avec un mot ; l'invitation dit « Partie annulée » (pas
+        discussion, avec un mot ; (v424) l'invitation, jamais commencée, part du fil (pas
         « terminée » : elle n'a jamais commencé), sans bouton ;
      5. Chloé touche « Rejoindre » d'une invitation que Benoît vient de
         fermer : elle reste dans la discussion, sans carte bloquée ;
@@ -130,10 +130,11 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     const vc4 = await chl.p.evaluate(VUE);
     await ben.p.waitForTimeout(900);
     const vb4 = await ben.p.evaluate(VUE);
-    const ok4b = await attendre(chl.p, () => { const b = [...document.querySelectorAll('#fil .b-partie')].pop(); return !!b && /annulée/.test(b.textContent) && !b.querySelector('.grp-pill'); }, null, 9000);
+    /* (v424) jamais commencée : l'invitation part du fil, sans « Partie annulée » */
+    const ok4b = await attendre(chl.p, () => !document.querySelector('#fil .b-partie .grp-pill') && ![...document.querySelectorAll('#fil .b-partie')].some(b => /annulée/.test(b.textContent)), null, 9000);
     const vc4b = await chl.p.evaluate(VUE);
-    dit('4. « Fermer » : la carte part chez les deux, Chloé reste dans la discussion avec un mot ; l\'invitation dit « Partie annulée », sans bouton',
-      ok4 && vc4.ecran === 'groupe' && vc4.compo && !!vc4.toast && !vb4.carte && !vb4.room && vb4.compo && ok4b && /annulée/.test(vb4.dit), JSON.stringify({ vc4, vb4, vc4b }));
+    dit('4. « Fermer » : la carte part chez les deux, Chloé reste dans la discussion avec un mot ; l\'invitation (jamais commencée) part du fil, sans « Partie annulée » (v424)',
+      ok4 && vc4.ecran === 'groupe' && vc4.compo && !!vc4.toast && !vb4.carte && !vb4.room && vb4.compo && ok4b && !/annulée/.test(vb4.dit), JSON.stringify({ vc4, vb4, vc4b }));
 
     /* 5 */
     await ben.p.waitForTimeout(5600);

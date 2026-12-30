@@ -137,14 +137,25 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     await chl.p.evaluate(() => reduirePartie());
     await chl.p.waitForTimeout(800);
     const v4b = await chl.p.evaluate(VUE);
+    /* (v424) le clavier plie le corps EN GLISSANT, et le déplie de même */
+    const hCorps = () => chl.p.evaluate(() => { const c = document.querySelector('#app > .screen:not(.screen-exit) > .grp-partie .gp-corps'); return c ? Math.round(c.getBoundingClientRect().height) : -1; });
+    const hPlein = await hCorps();
     await chl.p.evaluate(() => document.documentElement.classList.add('kb'));
+    await chl.p.waitForTimeout(150);
+    const hClavierMilieu = await hCorps();
+    await chl.p.waitForTimeout(750);
     const v4c = await chl.p.evaluate(VUE);
+    v4c.corps = (await hCorps()) > 1;
     await chl.p.evaluate(() => document.documentElement.classList.remove('kb'));
+    await chl.p.waitForTimeout(150);
+    const hRetourMilieu = await hCorps();
+    await chl.p.waitForTimeout(750);
     const v4d = await chl.p.evaluate(VUE);
-    dit('4. la carte se plie (sa ligne de tête et le nombre de joueurs) et se déplie ; elle se plie seule quand le clavier est ouvert',
-      v4a.reduit && !v4a.corps && /2\/\d+/.test(v4a.resume) && v4a.filH > v4b.filH + 20 && !v4b.reduit && v4b.corps && !v4c.corps && v4d.corps
+    const glisseClavier = hClavierMilieu > 1 && hClavierMilieu < hPlein - 1 && hRetourMilieu > 1 && hRetourMilieu < hPlein - 1 && (await hCorps()) >= hPlein - 1;
+    dit('4. la carte se plie (sa ligne de tête et le nombre de joueurs) et se déplie ; elle se plie seule quand le clavier est ouvert — (v424) en glissant, dans les deux sens',
+      v4a.reduit && !v4a.corps && /2\/\d+/.test(v4a.resume) && v4a.filH > v4b.filH + 20 && !v4b.reduit && v4b.corps && !v4c.corps && v4d.corps && glisseClavier
         && hMilieu < hAvant - 2 && hMilieu > v4a.panneauH + 2,
-      JSON.stringify({ plie: [v4a.reduit, v4a.corps, v4a.resume, v4a.filH, v4a.panneauH], deplie: [v4b.corps, v4b.filH], glisse: [hAvant, hMilieu], clavier: v4c.corps }));
+      JSON.stringify({ plie: [v4a.reduit, v4a.corps, v4a.resume, v4a.filH, v4a.panneauH], deplie: [v4b.corps, v4b.filH], glisse: [hAvant, hMilieu], clavier: [v4c.corps, hPlein, hClavierMilieu, hRetourMilieu] }));
 
     /* 5 (v369) */
     await ben.p.evaluate(() => retourGroupes());

@@ -6846,9 +6846,20 @@
   .grp-partie .gp-tete .icon-btn{ width:2.1rem; height:2.1rem; flex-shrink:0; }
   .grp-partie .gp-plier .ico{ display:inline-flex; transform:rotate(-90deg); transition:transform var(--tr-plie); }
   .grp-partie.reduit .gp-plier .ico{ transform:rotate(90deg); }
-  .grp-partie .gp-corps{ display:flex; flex-direction:column; gap:0.5rem; }
-  .grp-partie.reduit .gp-corps, html.kb .grp-partie .gp-corps{ display:none; }
-  .grp-partie .gp-corps > *{ margin-top:0 !important; margin-bottom:0 !important; }
+  /* (v424) LE CLAVIER PLIE LA CARTE EN GLISSANT. « Quand j'ouvre ou ferme le
+     clavier, le panneau réapparaît d'un coup : il faut une belle animation,
+     sans saut, à l'ouverture comme à la fermeture. » Le corps passait de tout
+     à rien (display:none) dans la même image que le clavier. Il se replie
+     maintenant sur l'horloge du pli — sa hauteur (grille 1fr → 0fr) et son
+     fondu —, et se déplie de même quand le clavier part. Le pli à la main
+     (« reduit ») garde sa mécanique (morpherCarte). */
+  .grp-partie{ transition:gap var(--tr-plie); }
+  html.kb .grp-partie:not(.reduit){ gap:0; }
+  .grp-partie .gp-corps{ display:grid; grid-template-rows:1fr; opacity:1; transition:grid-template-rows var(--tr-plie), opacity 0.22s ease; }
+  .grp-partie .gp-corps-in{ min-height:0; overflow:hidden; display:flex; flex-direction:column; gap:0.5rem; }
+  html.kb .grp-partie .gp-corps{ grid-template-rows:0fr; opacity:0; pointer-events:none; }
+  .grp-partie.reduit .gp-corps{ display:none; }
+  .grp-partie .gp-corps-in > *{ margin-top:0 !important; margin-bottom:0 !important; }
   .grp-partie .gp-joueurs{ display:flex; gap:0.6rem; overflow-x:auto; padding:0.1rem 0.1rem 0.2rem; scrollbar-width:none; }
   .grp-partie .gp-joueur{ display:flex; flex-direction:column; align-items:center; gap:0.25rem; min-width:3.3rem; max-width:4.4rem; font-size:0.72rem; font-weight:600; color:var(--ink-soft); }
   .grp-partie .gp-joueur > span:last-child{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -12403,6 +12414,20 @@ function quitterPartieDuFil(){
   }
   leaveRoomToOnline();
 }
+/* (v424) Le verre de la carte suit son pli au clavier (voir LE CLAVIER PLIE
+   LA CARTE EN GLISSANT) : la hauteur change par une transition, que le verre
+   ne voit pas de lui-même. */
+(function verreDuPliClavier(){
+  try{
+    let avait = document.documentElement.classList.contains("kb");
+    new MutationObserver(()=>{
+      const kb = document.documentElement.classList.contains("kb");
+      if(kb === avait) return;
+      avait = kb;
+      if(document.querySelector("#app > .screen:not(.screen-exit) > .grp-partie")){ try{ glassSuivre(msPli() + 120); }catch(e){} }
+    }).observe(document.documentElement, { attributes:true, attributeFilter:["class"] });
+  }catch(e){}
+})();
 /* Les visages du salon, en une rangée. */
 function joueursDuFilHtml(){
   return `<div class="gp-joueurs">${classement().sort((a, b)=> (a.moi ? 0 : 1) - (b.moi ? 0 : 1)).map(j => `
@@ -12448,17 +12473,20 @@ function majPanneauPartie(el, pose){
   }
   const corps = document.createElement("div");
   corps.className = "gp-corps";
+  const dedans = document.createElement("div");      // (v424) le contenu, dans la grille qui se plie
+  dedans.className = "gp-corps-in";
+  corps.appendChild(dedans);
   const src = renderOnlineRoom();
-  corps.innerHTML = joueursDuFilHtml();
+  dedans.innerHTML = joueursDuFilHtml();
   if(net.isHost){
     const r = document.createElement("div");
     r.className = "gp-reglages";
     src.querySelectorAll(".len-row").forEach(x => r.appendChild(x));
-    corps.appendChild(r);
-    const b = src.querySelector("#roomStartBtn"); if(b) corps.appendChild(b);
+    dedans.appendChild(r);
+    const b = src.querySelector("#roomStartBtn"); if(b) dedans.appendChild(b);
   } else {
     const w = src.querySelector("#waitNote");
-    if(w){ w.className = "gp-note"; corps.appendChild(w); }
+    if(w){ w.className = "gp-note"; dedans.appendChild(w); }
   }
   let neuve = false;
   if(!p){
@@ -30807,6 +30835,9 @@ function texteSysteme(m){
    Benoît » (jamais le nom de qui modère). Le serveur range qui l'a fait
    depuis la v424 ; un message supprimé avant reste simplement absent. */
 function texteSupprime(m){
+  /* Seulement ce qu'on a écrit : une invitation de partie retirée (personne
+     n'a joué) n'est pas « un message supprimé » — elle part, sans ligne. */
+  if(m.genre !== "texte" && m.genre !== "sondage") return "";
   const d = m.donnees || {};
   /* le nom de l'auteur tel que le groupe le connaît (nomAuteur lirait ici
      la marque « moderation » du message supprimé, et dirait « la modération ») */
@@ -33028,7 +33059,9 @@ function filHtml(id){
      pour toujours, jusque dans l'aperçu de la liste. Le serveur, lui, vide
      déjà le texte : le fil ne garde plus rien de lui. (Un message MASQUÉ par
      la modération, lui, garde sa bulle : c'est une décision en cours.) */
-  const msgs = f.messages.filter(m => (!m.supprime_le || texteSupprime(m)) && (!grp.retires.has(m.id) || (m.supprime_le && texteSupprime(m))) && (!m.auteur || !grp.bloques.has(m.auteur)));
+  const msgs = f.messages.filter(m => (!m.supprime_le || texteSupprime(m)) && (!grp.retires.has(m.id) || (m.supprime_le && texteSupprime(m))) && (!m.auteur || !grp.bloques.has(m.auteur))
+    /* (v424) une partie fermée sans avoir commencé n'a pas eu lieu : pas de bulle « Partie annulée » */
+    && !(m.genre === "partie" && m.donnees && m.donnees.fermee && m.donnees.lancee !== true));
   let h = f.tout ? "" : `<button class="grp-pill calme fil-plus" onclick="chargerPlusAncien(this)">${T("Messages plus anciens")}</button>`;
   if(!msgs.length) return h + `<div class="grp-vide">${T("Aucun message pour l'instant. Dis bonjour !")}</div>`;
   let jour = "", suite = [];
@@ -34052,7 +34085,11 @@ async function annoncerPartie(gid, code, reessai){
 function clorePartieGroupe(){
   const pg = net.partieGroupe; if(!pg) return;
   net.partieGroupe = null;
-  if(pg.message) retirerInvitation(pg.message, pg.venus || !!(net.deck && net.deck.length));
+  /* (v424) « Pas de "partie annulée" si la partie n'a jamais été lancée. »
+     Quelqu'un était venu dans le salon, mais rien n'a commencé : la partie
+     n'a pas eu lieu, l'invitation part comme si personne n'était venu. Elle
+     ne reste (« Partie terminée », le récap) que d'une partie jouée. */
+  if(pg.message) retirerInvitation(pg.message, !!(net.deck && net.deck.length));
 }
 /* Personne n'est venu : l'invitation n'a plus rien à dire, elle part. Sinon
    elle reste, et dit « Partie terminée ». */
@@ -39063,7 +39100,14 @@ function fermerPhotoGrand(){
   const v = document.getElementById("photoGrandVeil");
   if(!v || v.classList.contains("closing")) return;
   v.classList.add("closing");
-  setTimeout(()=>{ if(v.parentNode) v.remove(); }, msFerme() + 20);
+  setTimeout(()=>{
+    if(v.parentNode) v.remove();
+    /* (v424) « Après avoir touché la photo d'un joueur et être revenu, le
+       nombre de joueurs (2/8) disparaît » (iPhone). La carte du salon se
+       redessine au retour : sa ligne de tête, le compte compris, repart
+       neuve (rien ne bouge : même contenu, même hauteur). */
+    try{ if(state.screen === "groupe" && net.room) majPanneauPartie(); }catch(e){}
+  }, msFerme() + 20);
 }
 /* Une visionneuse est-elle ouverte (et pas en train de partir) ? */
 function photoGrandOuverte(){ const v = document.getElementById("photoGrandVeil"); return !!v && !v.classList.contains("closing"); }

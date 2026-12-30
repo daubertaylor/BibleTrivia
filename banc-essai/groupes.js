@@ -211,9 +211,10 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     dit('Benoît, dans le salon fermé : retour dans la discussion', await auGroupe(pb));
     dit('… avec le mot qui l\'explique — (v379) qui l\'a fermée', await toast(pb, /Taylor a fermé la partie/));
 
-    dit('… et sa bulle dit maintenant « Partie annulée » (fermée avant de commencer, v379), sans bouton', await attendre(pb, (c) => {
-      const b = [...document.querySelectorAll('.b-partie')].pop();
-      return !!b && /Partie annulée/.test(b.textContent) && !b.querySelector('.grp-pill'); }, null, 8000));
+    /* (v424) « Pas de "partie annulée" si la partie n'a jamais été lancée » :
+       l'invitation d'une partie qui n'a pas commencé part du fil. */
+    dit('… et son invitation part du fil (jamais commencée : pas de « Partie annulée », v424)', await attendre(pb, (c) => {
+      return ![...document.querySelectorAll('.b-partie')].some(b => /annulée/.test(b.textContent) || [...b.querySelectorAll('.grp-pill')].some(x => (x.getAttribute('onclick') || '').indexOf(c) >= 0)); }, salon2, 8000));
     /* Un salon fermé SANS que la bulle le sache (le téléphone de l'hôte s'est
        éteint en pleine partie) : la bulle propose encore de rejoindre, et le
        salon vide ramène à la discussion avec le mot qui l'explique. */
