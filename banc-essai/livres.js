@@ -188,7 +188,12 @@ async function geste(p, de, a, avantDeLacher, fin) {
     const r7 = await p.evaluate(() => ({ label: document.querySelector('.fact-card .fact-label').textContent.replace(/ /g, ' '), fait: FAIT(),
       nums: [...document.querySelectorAll('#jxZone .jx-livre .letter')].map(e => +e.textContent), bs: [...document.querySelectorAll('#jxZone .jx-livre')].map(e => +e.dataset.b),
       bien: document.querySelectorAll('#jxZone .jx-livre.correct').length, mal: document.querySelectorAll('#jxZone .jx-livre.incorrect').length,
-      restent: [...document.querySelectorAll('#jxZone .jx-livre')].filter(e => e.style.transform || e.style.translate).length, juste: jeu.juste, points: jeu.points }));
+      restent: [...document.querySelectorAll('#jxZone .jx-livre')].filter(e => e.style.transform || e.style.translate).length, juste: jeu.juste, points: jeu.points,
+      /* (v424) chaque livre mal placé porte sa flèche : vers le haut s'il
+         fallait le monter, et de combien ; les bons n'en ont pas */
+      fleches: [...document.querySelectorAll('#jxZone .jx-livre')].map((e, r) => { const f = e.querySelector('.jx-sens'); if (!f) return e.classList.contains('correct');
+        const m = mancheCourante(), b = +e.dataset.b, d = m.livres.indexOf(b) - r;
+        return e.classList.contains('incorrect') && f.classList.contains(d > 0 ? 'haut' : 'bas') && +f.querySelector('b').textContent === Math.abs(d); }).every(Boolean) }));
     const trie = r7.bs.slice().sort((a, b) => a - b);
     await p.locator('.btn-next').tap(); await p.waitForFunction(() => jeu && jeu.i === 5 && !jeu.revele, null, { timeout: 5000 }); await p.waitForTimeout(600);
     const m8 = await p.evaluate(() => mancheCourante().livres.slice());
@@ -206,7 +211,7 @@ async function geste(p, de, a, avantDeLacher, fin) {
       bien: document.querySelectorAll('#jxZone .jx-livre.correct').length }));
     dit('7. « Valider » faux : « Le savais-tu ? », les livres glissent jusqu\'à l\'ordre juste, numérotés (vert à sa place, rouge sinon) ; juste : « Bien joué ! », +10',
       r7.label === 'Le savais-tu ?' && !r7.juste && r7.points === 0 && JSON.stringify(r7.bs) === JSON.stringify(trie) && r7.nums.join() === trie.map(b => b + 1).join()
-      && r7.mal > 0 && r7.bien + r7.mal === n && glisse > 0 && !r7.restent && r7.fait === 'Le numéro est la place du livre dans la Bible, sur 66.'
+      && r7.mal > 0 && r7.bien + r7.mal === n && glisse > 0 && !r7.restent && r7.fait === 'Le numéro est la place du livre dans la Bible, sur 66. La flèche dit où il fallait le déplacer.' && r7.fleches
       && j7.label === 'Bien joué !' && j7.juste && j7.points === 10 && j7.bien === m8.length,
       JSON.stringify({ r7, glisse, j7 }));
     p._errs.forEach(e => errs.push(e));
@@ -227,8 +232,8 @@ async function geste(p, de, a, avantDeLacher, fin) {
     dit('8. la manche (cinq livres, la consigne, « Valider ») tient dans l\'écran, du plus petit iPhone au plus grand', !tient.some(x => /déborde/.test(x)), tient.join(' | '));
 
     /* 9. En anglais et en espagnol */
-    for (const [lg, A] of [['en', { nom: 'Sort the books', q: 'Drag the books into Bible order', h: 'First at the top', fait: 'The number is the book\'s place in the Bible, out of 66.', v: 'Check' }],
-                          ['es', { nom: 'Ordena los libros', q: 'Arrastra los libros al orden de la Biblia', h: 'El primero arriba', fait: 'El número es el lugar del libro en la Biblia, de 66.', v: 'Comprobar' }]]) {
+    for (const [lg, A] of [['en', { nom: 'Sort the books', q: 'Drag the books into Bible order', h: 'First at the top', fait: 'The number is the book\'s place in the Bible, out of 66.', fleche: 'The arrow shows where it needed to go.', v: 'Check' }],
+                          ['es', { nom: 'Ordena los libros', q: 'Arrastra los libros al orden de la Biblia', h: 'El primero arriba', fait: 'El número es el lugar del libro en la Biblia, de 66.', fleche: 'La flecha indica adónde había que moverlo.', v: 'Comprobar' }]]) {
       const o = await ouvrir(nav, lg);
       await LANCER(o.p, 0);
       const r = await o.p.evaluate(() => ({ titre: document.querySelector('.jeu-ecran .header-title').textContent, q: document.querySelector('.jx-consigne .qtext').textContent,
@@ -239,7 +244,7 @@ async function geste(p, de, a, avantDeLacher, fin) {
       await o.p.waitForSelector('.jeu-ecran .fact-card', { timeout: 5000 });
       const fait = await o.p.evaluate(() => FAIT());
       dit('9. ' + lg + ' : le nom, la consigne, l\'indication, « Valider », les livres dans la langue et ce qu\'on apprend',
-        r.titre === A.nom && r.q === A.q && r.h === A.h && r.v === A.v && JSON.stringify(r.noms) === JSON.stringify(r.table) && r.table.every(Boolean) && fait === A.fait,
+        r.titre === A.nom && r.q === A.q && r.h === A.h && r.v === A.v && JSON.stringify(r.noms) === JSON.stringify(r.table) && r.table.every(Boolean) && (fait === A.fait || fait === A.fait + ' ' + A.fleche),
         JSON.stringify({ ...r, fait }));
       o.p._errs.forEach(e => errs.push(e)); await o.ctx.close();
     }
