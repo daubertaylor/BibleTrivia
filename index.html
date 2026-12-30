@@ -2442,6 +2442,10 @@
      bord gauche jamais recouverts, soit 0,70 % de la ligne. Le même défaut
      que celui du bord des puces, sur la seule famille qui avait été oubliée. */
   .bible-item::before{ inset:-1px; }
+  /* (v423) Et son voile part du doigt, à la forme de la ligne agrandie (voir
+     ondeDebut) : il couvre tous les bords au même instant. */
+  button.bible-item::before{ inset:auto; left:var(--onde-l, -1px); top:var(--onde-t, -1px); width:var(--onde-w, calc(100% + 2px)); height:var(--onde-h, calc(100% + 2px));
+    border-radius:var(--onde-br, inherit); transform-origin:var(--onde-ox, 50%) var(--onde-oy, 50%); }
   /* L'EXCEPTION, ET ELLE EST RÉELLE : le bouton du profil porte du verre mais
      laisse déborder (overflow visible) — sa pastille de notification sort de
      sa boîte. Lui, on ne l'étend pas. */
@@ -8095,6 +8099,14 @@
   html.kb .sheet-veil.page .settings-sheet.settings-sheet{ bottom:calc(100% - var(--vvh, 100%)); }
   html.kb.kb-suivi .sheet-veil.page .settings-sheet.settings-sheet{ transition:transform var(--tr-ouvre); }
   .sheet-veil.page .rev-list, .sheet-veil.page .flam-list{ max-height:none; height:auto; overflow:visible; }
+  /* (v423) « Regarde dans les coins : une ombre mal faite, un espèce de petit
+     carré. » (IMG_4444.) Le fondu des bouts de la liste est un MASQUE, et un
+     masque découpe tout ce qui sort de sa boîte : l'ombre de chaque carte,
+     qui déborde à droite et en bas, s'arrêtait net sur le bord de la liste —
+     un angle droit sous chaque coin arrondi. Dans une page, la liste ne
+     défile plus elle-même (c'est la page qui défile) : le fondu y reste à
+     zéro, et le masque ne faisait plus que rogner les ombres. On le retire. */
+  .sheet-veil.page .rev-list{ -webkit-mask-image:none; mask-image:none; }
   /* LA BARRE DU HAUT. Elle déborde des marges de la page pour couvrir toute
      la largeur, et garde la zone de l'encoche. */
   .page-tete{ position:sticky; top:0; z-index:6; display:flex; align-items:center; justify-content:center;
@@ -8417,6 +8429,36 @@
 <noscript><p style="color:#fff;font-family:sans-serif;padding:1.5rem;max-width:32rem;margin:0 auto">Yada, le quiz biblique gratuit : active JavaScript pour jouer. En attendant, découvre le <a style="color:#FFD968" href="quiz-biblique/">quiz biblique livre par livre</a> et le <a style="color:#FFD968" href="guide/">guide du jeu</a>.</p></noscript>
 
 <script>
+/* ===== (v423) UN TOUCHER ENTRE DEUX CARTES NE CHOISIT RIEN =====
+   « Cliquer entre deux cases (par exemple entre Mode Solo et Mode Groupe) ne
+     doit rien sélectionner. Seul un clic sur la case elle-même doit la
+     choisir. Actuellement cliquer à côté coche quand même la case. »
+   Rien dans le jeu n'agrandit les cartes jusque dans leurs intervalles :
+   c'est le téléphone. Chrome comme Safari « corrigent » un toucher tombé à
+   côté de tout bouton et le reportent sur le bouton le plus proche (la
+   correction du gros doigt). Le jeu reprend la main : un clic de bouton
+   dont le doigt s'est posé HORS de ce bouton — sur l'intervalle, sur la page
+   — est annulé avant que quoi que ce soit ne l'entende (ce gardien est le
+   premier inscrit). Les zones de toucher agrandies exprès (pilules, croix,
+   interrupteurs) restent valables : le doigt s'y pose bien SUR l'élément,
+   puisque sa zone en fait partie. Au clavier ou à la souris, rien ne change. */
+let appuiPose = null;
+document.addEventListener("pointerdown", (e)=>{
+  /* La cible annoncée est déjà « corrigée » (le navigateur teste toute la
+     surface du doigt) : on demande ce qui est EXACTEMENT sous son centre. */
+  let pointe = null;
+  if(e.pointerType === "touch" || e.pointerType === "pen"){ try{ pointe = document.elementFromPoint(e.clientX, e.clientY); }catch(err){} }
+  appuiPose = pointe ? { t:performance.now(), cible:pointe, x:e.clientX, y:e.clientY } : null;
+}, { capture:true, passive:true });
+document.addEventListener("click", (e)=>{
+  const a = appuiPose;
+  if(!a || !e.isTrusted || performance.now() - a.t > 1500) return;
+  const b = e.target && e.target.closest ? e.target.closest("button, .mode-card") : null;
+  if(!b || !a.cible || !a.cible.isConnected) return;
+  if(b === a.cible || b.contains(a.cible)) return;                 // posé sur lui (ou sa zone agrandie)
+  if(a.cible.closest && a.cible.closest("label")) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
 /* iOS Safari n'applique PAS :active de façon fiable au toucher tant qu'aucun
    listener touchstart n'existe nulle part dans la page (comportement WebKit
    documenté) — sans ça, tous les boutons (scale 0.968 au press, icône hero
@@ -10953,6 +10995,10 @@ document.addEventListener("pointerdown", (e)=>{
   }
   if(!b || b.disabled) return;
   if(b.matches(LIENS_TEXTE) || b.matches(VISAGES)) return;
+  /* (v423) Un doigt posé ENTRE deux cartes : le navigateur vise la plus
+     proche, mais le clic sera annulé (voir UN TOUCHER ENTRE DEUX CARTES NE
+     CHOISIT RIEN) — elle ne se teinte donc pas non plus. */
+  if(appuiPose && appuiPose.cible && b !== appuiPose.cible && !b.contains(appuiPose.cible) && !(appuiPose.cible.closest && appuiPose.cible.closest("label"))) return;
   if(ondeCourante && ondeCourante !== b) ondeRanger();
   b.classList.remove("onde-part");        // il repart plein, pas en train de s'effacer
   /* Ré-appuyer sur le même bouton doit relancer l'onde depuis le début. */
@@ -10992,6 +11038,29 @@ document.addEventListener("pointerdown", (e)=>{
      lui, part toujours du doigt. */
   if(b.classList.contains("chip") || b.classList.contains("len-chip") || b.classList.contains("bk-choix")){
     try{ ondePuce(b, e.clientX, e.clientY); b._doigt = performance.now(); }catch(err){}
+  }
+  /* (v423) LA LIGNE D'UNE VERSION (ou d'une langue) SE REMPLIT D'UN COUP.
+     « Le remplissage rose se fait quasiment en entier, et ensuite, hop, le
+     bas se fait. » Filmé : le voile grandissait depuis le CENTRE de la ligne
+     et n'atteignait ses bords qu'à la toute fin de sa course, sur une courbe
+     qui ralentit — un liseré blanc restait le long du bas, puis le rose de la
+     sélection arrivait. Comme pour les puces (v379), le voile part du doigt,
+     avec la forme de la ligne agrandie de moitié autour de lui : il franchit
+     les quatre bords dans la même image, aux deux tiers de sa course, et le
+     reste de son élan passe hors de la ligne (découpée). */
+  if(b.classList.contains("bible-item")){
+    try{
+      const r = b.getBoundingClientRect(), F = 1.5;
+      const x0 = Math.max(0, Math.min(r.width, e.clientX - r.left)), y0 = Math.max(0, Math.min(r.height, e.clientY - r.top));
+      const rayon = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0;
+      b.style.setProperty("--onde-l", (-(F - 1) * x0).toFixed(1) + "px");
+      b.style.setProperty("--onde-t", (-(F - 1) * y0).toFixed(1) + "px");
+      b.style.setProperty("--onde-w", (F * r.width).toFixed(1) + "px");
+      b.style.setProperty("--onde-h", (F * r.height).toFixed(1) + "px");
+      b.style.setProperty("--onde-ox", (F * x0).toFixed(1) + "px");
+      b.style.setProperty("--onde-oy", (F * y0).toFixed(1) + "px");
+      b.style.setProperty("--onde-br", (F * rayon).toFixed(1) + "px");
+    }catch(err){}
   }
   ondeCourante = b; ondePleine = false; ondeTenue = true;
   b.addEventListener("animationend", ondeFinie);
@@ -37935,7 +38004,7 @@ function lettresQuiSAssemblent(mot){
     const loin = 168 - i * 20;                    // les premières viennent de plus loin
     const haut = (i % 4 < 2) ? -1 : 1;
     const st = "--lx:" + (cote * loin) + "px; --ly:" + (haut * 42) + "px; --lr:"
-             + (cote * -16) + "deg; animation-delay:" + (0.3 + i * 0.17).toFixed(2) + "s;";
+             + (cote * -16) + "deg; animation-delay:" + (0.22 + i * 0.13).toFixed(2) + "s;";   // (v423) plus serré : voir LE CHARGEMENT EST COURT
     out += '<span class="splash-l" style="' + st + '" aria-hidden="true">' + escapeHtml(mot.charAt(i)) + '</span>';
   }
   return out;
@@ -42961,6 +43030,7 @@ setTimeout(()=>{
 }, (invitationEnAttente || discussionEnAttente || moderationEnAttente) ? 600 : (grp.installe === null ? 200 : 2500));
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && state.screen !== "splash") sonderGroupes(); });
 
+const DUREE_CHARGEMENT = 1750;
 const _savedGame = loadSavedGame();
 if(OUVERT_APRES_MAJ && state.screen === "splash") state.screen = "mode";
 render();
@@ -42972,6 +43042,14 @@ if(_savedGame){
     Object.assign(state, _savedGame); if(!(state.timerKey in TIMER_OPTS)) state.timerKey = "30"; render();
   }, 900);
 } else if(state.screen==="splash"){
+  /* ===== (v423) LE CHARGEMENT EST COURT =====
+     « La page de chargement doit exister, mais être très rapide, pour donner
+       l'impression d'un jeu très rapide, fluide et agréable. » Elle durait
+     quatre secondes, dont plus de deux à attendre : la colombe est posée à
+     1,15 s, la dernière lettre du nom l'était à 1,71 s. Les lettres
+     s'assemblent maintenant plus serrées (dernière posée à 1,51 s) et
+     l'accueil vient à 1,75 s — il se construit sous le chargement, qui
+     s'efface en fondu (voir fondreLeSplash) : rien ne se voit se faire. */
   /* ON NE QUITTE LE SPLASH QUE SI ON Y EST ENCORE. Le garde-fou était posé à
      l'ARMEMENT du minuteur, pas à son DÉCLENCHEMENT : quatre secondes plus
      tard, il écrivait state.screen="mode" où que le joueur soit rendu. Le
@@ -42987,7 +43065,7 @@ if(_savedGame){
        d'afficher l'accueil de l'ancienne et de recharger sous les yeux. */
     if(majEnAttente && !majFaite){ rechargerPourMaj(); return; }
     state.screen="mode"; render();
-  }, 4000);
+  }, DUREE_CHARGEMENT);
 }
 /* LE PRÉCHAUFFAGE DES RÉGLAGES (voir prechaufferReglages) : une fois
    l'accueil posé, quand le doigt est au repos depuis un moment et qu'aucune
