@@ -1772,7 +1772,11 @@
   .solo-stat .val{ font-family:'Poppins',sans-serif; font-weight:700; font-size:1.15rem; display:flex; align-items:center; gap:0.3rem; justify-content:center; color:var(--ink); }
   .solo-stat .val .ico{ width:1.32rem; height:1.32rem; color:var(--gold); }
   .solo-stat .lbl{ font-size:0.8rem; color:var(--ink-soft); margin-top:0.2rem; }
-  .end-eyebrow.record{ color:#FFD968; font-weight:700; text-shadow:0 1px 12px rgba(239,173,38,0.6), 0 1px 10px rgba(0,0,0,0.5); }
+  /* (v424) L'étoile du record est l'étoile du jeu, au trait (plus le « ★ »
+     d'une police), et plus aucun halo doré : jamais d'ombre de couleur. */
+  .end-eyebrow.record{ color:#FFD968; font-weight:700; text-shadow:0 1px 10px rgba(0,0,0,0.5); }
+  .end-eyebrow .ee-ico{ display:inline-flex; width:1.05em; height:1.05em; vertical-align:-0.16em; margin-right:0.32em; filter:drop-shadow(0 1px 4px rgba(0,0,0,0.45)); }
+  .end-eyebrow .ee-ico svg{ width:100%; height:100%; }
   .end-best{ text-align:center; font-size:0.82rem; color:rgba(255,255,255,0.9); margin-top:0.55rem; text-shadow:0 1px 8px rgba(0,0,0,0.45); }
   /* « Revoir mes erreurs » ne prend plus toute la largeur. Mesuré, c'était le
      plus gros bouton clair du jeu : 3,4 fois la surface médiane, un pavé blanc
@@ -9286,7 +9290,7 @@ const TEXTES = {
     "Installer":"Install",
     "Retirer 10 points":"Remove 10 points",
     "Ajouter 10 points":"Add 10 points",
-    "★ Nouveau record personnel\u00a0!":"★ New personal best!",
+    "Nouveau record personnel\u00a0!":"New personal best!",
     "Partie terminée":"Game over",
     "Partie annulée":"Game cancelled",
     "{nom} a fermé la partie.":"{nom} closed the game.",
@@ -10407,7 +10411,7 @@ const TEXTES = {
     "Installer":"Instalar",
     "Retirer 10 points":"Quitar 10 puntos",
     "Ajouter 10 points":"Añadir 10 puntos",
-    "★ Nouveau record personnel\u00a0!":"★ ¡Nuevo récord personal!",
+    "Nouveau record personnel\u00a0!":"¡Nuevo récord personal!",
     "Partie terminée":"Partida terminada",
     "Partie annulée":"Partida cancelada",
     "{nom} a fermé la partie.":"{nom} cerró la partida.",
@@ -16867,11 +16871,27 @@ try{
    amener le champ actif juste au-dessus de lui — comme on ferait avec le doigt.
    On mesure la zone vraiment visible (visualViewport) pour savoir où s'arrête
    l'œil ; tout le reste n'est que du défilement. */
+/* ===== (v424) UN CHAMP QUI OUVRE UN CLAVIER, ET SEULEMENT LUI =====
+   « Sur Android, l'horloge de la prière bugue en se fermant. » L'heure du
+   rappel est un <input type="time"> : le toucher lui donne le foyer, et
+   tout ce module le prenait pour un champ d'écriture — sur Android, où
+   Chrome ne dit rien du clavier, il en ESTIMAIT un, relevait la page de sa
+   hauteur… pendant que s'ouvrait l'horloge du téléphone, pas un clavier. À
+   la fermeture, la page redescendait d'un coup : c'était le saut. Une
+   heure, une date, un curseur, une case à cocher n'ouvrent aucun clavier :
+   seuls l'écriture (texte, recherche, adresse, téléphone, mot de passe,
+   nombre) et les zones de texte comptent. */
+const TYPES_CLAVIER = /^(text|search|email|url|tel|password|number)$/;
+function ouvreUnClavier(el){
+  if(!el || el.disabled || el.readOnly) return false;
+  if(el.tagName === "TEXTAREA") return true;
+  return el.tagName === "INPUT" && TYPES_CLAVIER.test(el.type || "text");
+}
 (function keyboardFit(){
   const vv = window.visualViewport;
   if(!vv) return;
   const de = document.documentElement;
-  const isField = ()=>{ const el = document.activeElement; return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA"); };
+  const isField = ()=> ouvreUnClavier(document.activeElement);
   /* Hauteur de REPOS (sans clavier), mémorisée quand aucun champ n'est actif.
      On détecte le clavier en comparant la zone visible ACTUELLE à cette hauteur
      de repos — et NON à window.innerHeight. Raison : sur Android, innerHeight
@@ -16946,7 +16966,7 @@ try{
   try{ sabRepos = sabVif(); }catch(e){}
   document.addEventListener("focusin", (e)=>{
     const el = e.target;
-    if(el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) figerMarge();
+    if(ouvreUnClavier(el)) figerMarge();
   }, true);
   let kbScrollTimer = null, kbScrollTimer2 = null;
   /* ===== SUR ANDROID, LE CLAVIER NE SE VOIT PAS DANS LA ZONE VISIBLE =====
@@ -17057,7 +17077,7 @@ try{
     }, { capture:true, passive:true });
     document.addEventListener("focusin", (e)=>{
       const el = e.target;
-      if(redim || !el || !(el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+      if(redim || !ouvreUnClavier(el)) return;
       if(performance.now() - toucheChamp > 1200) return;        // un foyer sans doigt n'ouvre pas de clavier
       const h0 = vv.height;
       clearTimeout(guet);
@@ -17102,7 +17122,7 @@ try{
     }, { capture:true, passive:true });
     document.addEventListener("focusin", (e)=>{
       const el = e.target;
-      if(!el || !(el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+      if(!ouvreUnClavier(el)) return;
       if(performance.now() - doigtChamp > 1200) return;
       h0 = vv.height; i0 = innerHeight; aParle = false;
       clearTimeout(guetAveugle);
@@ -17322,7 +17342,7 @@ try{
   };
   document.addEventListener("focusin", (e)=>{
     const el = e.target;
-    if(ANDROID && el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && !de.classList.contains("kb")){ ouvertureT = performance.now(); apprisVus.clear(); poseOuverture = true; }
+    if(ANDROID && ouvreUnClavier(el) && !de.classList.contains("kb")){ ouvertureT = performance.now(); apprisVus.clear(); poseOuverture = true; }
   }, true);
   let borne = 0;       // ce que la borne a retenu à la dernière mesure (pour le relevé)
   let finBorneT = 0;
@@ -17471,7 +17491,7 @@ try{
   let filmOuv = null;
   document.addEventListener("focusin", (e)=>{
     const el = e.target;
-    if(!ANDROID || !el || !(el.tagName === "INPUT" || el.tagName === "TEXTAREA") || de.classList.contains("kb")) return;
+    if(!ANDROID || !ouvreUnClavier(el) || de.classList.contains("kb")) return;
     const t0 = performance.now(), l = [];
     filmOuv = l;
     let der = "";
@@ -38656,7 +38676,7 @@ function renderEndSolo(){
   return `
     <div class="end-hero">
       <div class="end-medal"><span class="em-cup">${idsPropres(TROPHY_GOLD)}</span></div>
-      <div class="end-eyebrow${state.soloIsRecord?' record':''}">${state.soloIsRecord?T("★ Nouveau record personnel !"):(state.lecon?(state.lecon.quete !== undefined ? T("Quête") : T("Leçon terminée")):state.revision?T("Seconde chance"):T("Partie terminée"))}</div>
+      <div class="end-eyebrow${state.soloIsRecord?' record':''}">${state.soloIsRecord?`<span class="ee-ico" aria-hidden="true">${ICONS.etoile}</span>${T("Nouveau record personnel !")}`:(state.lecon?(state.lecon.quete !== undefined ? T("Quête") : T("Leçon terminée")):state.revision?T("Seconde chance"):T("Partie terminée"))}</div>
       ${state.lecon ? leconFinHtml() : state.revision?(()=>{
           /* LA SECONDE CHANCE SE COMPTE EN ERREURS RATTRAPÉES, pas en points :
              c'est ce qu'on est venu faire. Ce qui reste se dit d'après la porte
@@ -43460,8 +43480,7 @@ function toucheUnChamp(e){
   return !!t.closest("input, textarea, select, [contenteditable], label");
 }
 function champEnCours(){
-  const a = document.activeElement;
-  return !!(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"));
+  return ouvreUnClavier(document.activeElement);
 }
 /* ===== LE PLEIN ÉCRAN S'INSTALLE ENTRE DEUX ÉCRANS, JAMAIS DEDANS (v319) =====
    « Sur Android, lorsque j'ajoute ou que je retire des joueurs, ça ne fait pas

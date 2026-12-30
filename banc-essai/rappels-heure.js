@@ -26,7 +26,13 @@
         l'interrupteur revient à l'arrêt — on ne promet pas un rappel que le
         serveur ne gardera pas ;
     10. sur le plus petit écran, la rangée tient : l'heure et l'interrupteur
-        dans la carte, le nom entier.
+        dans la carte, le nom entier ;
+    11. (v424) « Sur Android, l'horloge de la prière bugue en se fermant » :
+        toucher l'heure ouvre l'horloge du téléphone, PAS un clavier. Le
+        module du clavier n'y voit plus un champ d'écriture : il n'estime
+        aucun clavier (la page ne monte pas, rien ne redescend à la
+        fermeture) et ne bascule pas le téléphone dans le mode des
+        navigateurs muets (bt_clavier_redim).
    Usage : node banc-essai/rappels-heure.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
@@ -36,7 +42,7 @@ const dire = (bon, txt) => { if (!bon) ko++; console.log('  ' + (bon ? 'OK  ' : 
 
 async function telephone(nav, opts) {
   opts = opts || {};
-  const ctx = await nav.newContext({ viewport: opts.vue || { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const ctx = await nav.newContext(Object.assign({ viewport: opts.vue || { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' }, opts.ua ? { userAgent: opts.ua } : {}));
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*.html*', async (route) => {
@@ -196,6 +202,24 @@ const regler = async (p, sel, v) => { await p.evaluate(([s, v]) => { const i = d
   dire(r10.length === 1 && r10.every(x => x.dedans && x.entier && x.couvre && x.cible >= 36 && x.uneLigne), '10. sur 320 px, les rangées tiennent : ' + r10.map(x => x.nom + ' (' + x.h + ' px, cible ' + x.cible + ' px'
     + (x.entier ? '' : ', nom coupé') + (x.dedans ? '' : ', déborde') + (x.couvre ? '' : ', heure hors de la cible') + (x.uneLigne ? '' : ', sous-titre sur deux lignes') + ')').join(', '));
   if (process.env.CAPTURE) await p.locator('#rowPriere').screenshot({ path: process.env.CAPTURE });
+  await ctx.close();
+
+  /* ---- 11 : Android, l'horloge n'est pas un clavier ---- */
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+  ({ ctx, p, errs } = await telephone(nav, { ua: ANDROID, vue: { width: 412, height: 915 } }));
+  await p.evaluate(() => { window.__kbVu = false; new MutationObserver(() => { if (document.documentElement.classList.contains('kb')) window.__kbVu = true; })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); document.getElementById('hPriere').scrollIntoView({ block: 'center' }); });
+  await p.waitForTimeout(300);
+  const ph = await p.evaluate(() => { const b = document.getElementById('hPriere').getBoundingClientRect(); return { x: b.x + 24, y: b.y + b.height / 2 }; });
+  const bas0 = await p.evaluate(() => Math.round(document.querySelector('.sheet-veil .settings-sheet').getBoundingClientRect().bottom));
+  await p.touchscreen.tap(ph.x, ph.y);
+  await p.evaluate(() => document.getElementById('hPriere').focus());   // l'horloge du téléphone est ouverte : le champ garde le foyer
+  await p.waitForTimeout(1500);
+  const r11 = await p.evaluate(() => ({ foyer: document.activeElement && document.activeElement.id, redim: localStorage.getItem('bt_clavier_redim'),
+    kb: window.__kbVu || document.documentElement.classList.contains('kb'), bas: Math.round(document.querySelector('.sheet-veil .settings-sheet').getBoundingClientRect().bottom) }));
+  dire(r11.foyer === 'hPriere' && r11.redim === null && !r11.kb && r11.bas === bas0,
+    '11. Android : toucher l\'heure n\'estime aucun clavier ni ne change de mode (foyer ' + r11.foyer + ', mémoire ' + r11.redim + ', clavier ' + (r11.kb ? 'supposé !' : 'aucun') + ', bas ' + bas0 + ' → ' + r11.bas + ')');
+  dire(!errs.length, '12. aucune erreur' + (errs.length ? ' (' + errs[0] + ')' : ''));
   await ctx.close();
   await nav.close();
   console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — la prière sonne à l\'heure choisie, la lecture d\'avant s\'éteint proprement, et rien ne promet ce que le serveur ne tiendra pas');
