@@ -896,7 +896,7 @@ const ouvrirLaLangue = async (p, lg) => {
        juste après le rendu (et la cache) — on la montre après lui. */
     ['Groupes · discussion', async () => { __fermerTout(); __grpDecor(); grp.courant = 'g-1'; state.screen='groupe'; render();
       await new Promise(r => setTimeout(r, 60));
-      const b = document.getElementById('filBas'); if(b) b.hidden = false; }],
+      const b = document.getElementById('filBas'); if(b) b.classList.add('vu', 'nouveaux'); }],
     /* Revenir d'une bulle dont la partie est finie : le mot s'affiche
        au-dessus de la discussion (voir sortirVersGroupe). */
     ['Groupes · partie finie', async () => { showMiniToast(T("Cette partie n'est plus ouverte."));

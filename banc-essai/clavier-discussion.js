@@ -139,8 +139,9 @@ async function telephone(nav){
     /* La pastille, montrée et TENUE montrée : le fil qui se recale au bas
        (le clavier vient de bouger) la recachait entre deux, et le toucher
        attendait un bouton disparu. On ne juge ici que son toucher. */
-    await p.evaluate(() => { const b = document.getElementById('filBas'); if (!b) return; b.hidden = false;
-      Object.defineProperty(b, 'hidden', { configurable: true, get: () => false, set: () => {} }); });
+    await p.evaluate(() => { const b = document.getElementById('filBas'); if (!b) return;
+      /* (v424) la capsule se montre par la classe « vu » : on la tient montrée */
+      b.classList.add('vu', 'nouveaux'); montrerFilBas = () => {}; });
     await p.locator('#filBas').tap();
     await p.waitForTimeout(500);
     const f = await p.evaluate(() => ({ foyer: (document.activeElement || {}).id || '', pertes: window.__pertes }));

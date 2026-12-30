@@ -502,11 +502,11 @@ function vignetteMessage(c){ return ICONES + (c.moderation === true ? "moderatio
    Android. La toucher ouvre la discussion (notificationclick). Le jeu la
    retire quand on lit le groupe (voir effacerNotifsGroupe dans index.html). */
 const MOTS_MESSAGE = {
-  fr: { ligne: "{de} : {texte}", partie: "{de} a lancé une partie", mention: "{de} te mentionne : {texte}",
+  fr: { ligne: "{de} : {texte}", partie: "{de} a lancé une partie", mention: "{de} te mentionne : {texte}", sondage: "{de} a lancé un sondage : {texte}",
         titre: "{nom} · {n} nouveaux messages", quelquun: "Quelqu'un", moderation: "La modération" },
-  en: { ligne: "{de}: {texte}", partie: "{de} started a game", mention: "{de} mentioned you: {texte}",
+  en: { ligne: "{de}: {texte}", partie: "{de} started a game", mention: "{de} mentioned you: {texte}", sondage: "{de} started a poll: {texte}",
         titre: "{nom} · {n} new messages", quelquun: "Someone", moderation: "Moderators" },
-  es: { ligne: "{de}: {texte}", partie: "{de} inició una partida", mention: "{de} te menciona: {texte}",
+  es: { ligne: "{de}: {texte}", partie: "{de} inició una partida", mention: "{de} te menciona: {texte}", sondage: "{de} creó una encuesta: {texte}",
         titre: "{nom} · {n} mensajes nuevos", quelquun: "Alguien", moderation: "La moderación" },
 };
 /* (v335) Un signalement, pour la modération : combien de choses attendent
@@ -549,6 +549,7 @@ function motsMessage(c, langue){
   const de = c.moderation === true ? mots.moderation : (String(c.de || "").trim() || mots.quelquun);
   const texte = String(c.texte || "");
   if(c.partie) return dire(mots.partie, { de });
+  if(c.sondage) return dire(mots.sondage, { de, texte });   // (v424) un sondage dit sa question
   return dire(c.mention ? mots.mention : mots.ligne, { de, texte });
 }
 /* ===== (v380) UNE PARTIE LANCÉE A SA PROPRE NOTIFICATION =====

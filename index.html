@@ -6937,7 +6937,7 @@
      blanc), et la couleur choisie ne colore plus que l'icône du groupe : sa
      pastille, dans la liste, l'en-tête et la page du groupe. */
   :root{ --msg-c:linear-gradient(150deg, #F04A26, #DA3414); --msg-fonce:#DA3414; --msg-rgb:214,60,34; }
-  .groupe-ecran .b-moi .b-bulle:not(.b-partie):not(.b-vide){ background:var(--msg-c); color:#fff;
+  .groupe-ecran .b-moi .b-bulle:not(.b-partie):not(.b-vide):not(.b-sondage){ background:var(--msg-c); color:#fff;
     box-shadow:var(--relief); }
   .groupe-ecran .compo-envoi{ background:var(--msg-c); color:#fff;
     box-shadow:var(--relief); }
@@ -7143,11 +7143,22 @@
   .bp-visages{ display:inline-flex; flex-shrink:0; }
   .bp-visages .avatar{ box-shadow:0 0 0 2px rgb(252,248,241); }
   .bp-visages .avatar + .avatar{ margin-left:-0.42rem; }
-  .fil-bas{ position:absolute; left:50%; bottom:0.6rem; transform:translateX(-50%); z-index:2; border:0; border-radius:var(--r-full);
-    padding:0.5rem 0.95rem; min-height:2.2rem; background:rgba(30,22,14,0.86); color:#fff; font-family:'Poppins',sans-serif; font-weight:600; font-size:0.8rem;
-    box-shadow:var(--relief); }
+  /* (v424) REVENIR EN BAS. « Un bouton pour revenir en bas des messages. »
+     La capsule ne paraissait qu'à l'arrivée d'un message pendant qu'on lisait
+     plus haut. Elle paraît maintenant dès qu'on est remonté d'un écran : une
+     flèche, en bas à droite — et, s'il est arrivé quelque chose, « Nouveaux
+     messages » à côté. Elle vient et part en fondu, sans rien pousser. */
+  .fil-bas{ position:absolute; right:0.7rem; bottom:0.6rem; z-index:2; border:0; border-radius:var(--r-full);
+    display:inline-flex; align-items:center; gap:0.4rem; padding:0 0.62rem; min-height:2.4rem; min-width:2.4rem; justify-content:center;
+    background:rgba(30,22,14,0.86); color:#fff; font-family:'Poppins',sans-serif; font-weight:600; font-size:0.8rem;
+    box-shadow:var(--relief); opacity:0; transform:translateY(0.4rem) scale(0.92); pointer-events:none;
+    transition:opacity 0.22s ease, transform 0.22s cubic-bezier(0.32,0.72,0,1); }
+  .fil-bas.vu{ opacity:1; transform:none; pointer-events:auto; }
+  .fil-bas .fb-ico{ display:inline-flex; width:1.15rem; height:1.15rem; }
+  .fil-bas .fb-ico svg{ width:100%; height:100%; }
+  .fil-bas .fb-mot{ display:none; padding-right:0.2rem; }
+  .fil-bas.nouveaux .fb-mot{ display:inline; }
   .fil-bas::after{ content:""; position:absolute; left:0; right:0; top:50%; height:44px; transform:translateY(-50%); }
-  .fil-bas[hidden]{ display:none; }
   /* LE COMPOSITEUR : une capsule de verre, un bouton partie à gauche, l'envoi à droite. */
   .compo{ flex-shrink:0; border-radius:calc(var(--r-l) + 6px); padding:0.45rem; margin-bottom:0.1rem; }
   /* (v331) POURQUOI UN MESSAGE N'EST PAS PARTI (voir alerteCompo) : juste
@@ -7199,6 +7210,47 @@
      suivent ; mes bulles au nom de la modération prennent l'ardoise, assez
      sombre pour un texte blanc, et « La modération » au-dessus. */
   .compo-jeu[hidden]{ display:none; }
+  /* ===== (v424) LES SONDAGES =====
+     La bulle d'un sondage est une carte de la discussion : la question, puis
+     chaque réponse sur une rangée qui se remplit de son pourcentage — un
+     fond qui monte, jamais un liseré de couleur. Une question de quiz garde
+     sa bonne réponse cachée jusqu'au vote ; ensuite la bonne se teinte de
+     vert, la mienne (si elle est fausse) d'un rose doux. */
+  .compo-sondage{ margin-left:-0.15rem; }
+  /* le mien aussi est une carte claire : sur le rouge de mes bulles, les
+     barres et les pourcentages ne se lisaient plus */
+  .b-moi .b-bulle.b-sondage{ background:rgb(252,248,241); color:var(--ink); }
+  .b-sondage{ display:flex; flex-direction:column; gap:0.45rem; text-align:left; min-width:min(15.5rem, 68vw); max-width:100%; cursor:default; }
+  .bs-tete{ display:flex; align-items:center; gap:0.35rem; font-size:0.72rem; font-weight:600; letter-spacing:0.02em; color:var(--ink-soft); text-transform:uppercase; }
+  .bs-tete .bs-ico{ display:inline-flex; width:0.95rem; height:0.95rem; color:var(--primary); }
+  .bs-tete .bs-ico svg{ width:100%; height:100%; }
+  .bs-q{ font-family:'Poppins',sans-serif; font-weight:600; font-size:0.95rem; line-height:1.35; color:var(--ink); overflow-wrap:anywhere; }
+  .bs-opts{ display:flex; flex-direction:column; gap:0.34rem; }
+  .bs-opt{ position:relative; overflow:hidden; display:flex; align-items:center; gap:0.5rem; width:100%; min-height:2.45rem; padding:0.45rem 0.7rem;
+    border:0; border-radius:0.85rem; background:rgba(60,45,30,0.06); color:var(--ink); font:inherit; font-size:0.88rem; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .bs-opt:disabled{ cursor:default; }
+  .bs-barre{ position:absolute; left:0; top:0; bottom:0; width:var(--p, 0%); background:rgba(236,60,26,0.13); border-radius:inherit; transition:width 0.45s cubic-bezier(0.32,0.72,0,1); }
+  .bs-opt.bonne .bs-barre{ background:rgba(46,160,90,0.22); }
+  .bs-opt.fausse .bs-barre{ background:rgba(214,64,64,0.16); }
+  .bs-opt.bonne{ background:rgba(46,160,90,0.10); }
+  .bs-txt{ position:relative; flex:1; min-width:0; overflow-wrap:anywhere; }
+  .bs-n{ position:relative; font-variant-numeric:tabular-nums; font-weight:600; font-size:0.8rem; color:var(--ink-soft); }
+  .bs-ck{ position:relative; display:inline-flex; width:1.05rem; height:1.05rem; flex-shrink:0; color:var(--primary); }
+  .bs-opt.bonne .bs-ck{ color:var(--green); }
+  .bs-ck svg{ width:100%; height:100%; }
+  .bs-pied{ font-size:0.76rem; color:var(--ink-soft); }
+  .bs-pied b{ color:var(--ink); font-weight:600; }
+  /* la feuille de création */
+  .sd-reps{ display:flex; flex-direction:column; gap:0.5rem; }
+  .sd-rep{ display:flex; align-items:center; gap:0.5rem; }
+  .sd-rep .text-input{ flex:1; min-width:0; }
+  .sd-bonne{ width:2.5rem; height:2.5rem; flex-shrink:0; border:0; border-radius:50%; display:flex; align-items:center; justify-content:center; padding:0.6rem;
+    background:var(--page-carte); color:rgba(60,45,30,0.32); box-shadow:var(--relief); position:relative; }
+  .sd-bonne::after{ content:""; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%); }
+  .sd-bonne svg{ width:100%; height:100%; }
+  .sd-bonne.oui{ background:var(--green); color:#fff; }
+  .sd-ajout{ align-self:flex-start; }
+  .sd-ajout[hidden]{ display:none; }
   .compo-voix{ width:2.6rem; height:2.6rem; flex-shrink:0; border:0; padding:0; border-radius:50%; background:none; position:relative;
     display:flex; align-items:center; justify-content:center; --press-tint:transparent; -webkit-tap-highlight-color:transparent; }
   .compo-voix::after{ content:""; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%); }
@@ -9415,6 +9467,48 @@ const TEXTES = {
     "Mon compte":"My account",
     "Identifiant":"Player ID",
     "Identifiant copié !":"Player ID copied!",
+    "Revenir en bas":"Back to the bottom",
+    "Créer un sondage":"Create a poll",
+    "Bonne réponse !":"Correct answer!",
+    "Raté : c'était « {r} ».":"Missed: it was “{r}”.",
+    "Choisis ta réponse.":"Pick your answer.",
+    "Touche une réponse pour voter.":"Tap an answer to vote.",
+    "1 vote":"1 vote",
+    "{n} votes":"{n} votes",
+    "Question de quiz":"Quiz question",
+    "Sondage":"Poll",
+    "Rejoins le groupe pour voter.":"Join the group to vote.",
+    "Le vote n'est pas passé. Réessaie.":"The vote didn't go through. Try again.",
+    "Tu es en sourdine.":"You are muted.",
+    "Nouveau sondage":"New poll",
+    "Ta question":"Your question",
+    "Réponse {n}":"Answer {n}",
+    "Bonne réponse":"Correct answer",
+    "Ajouter une réponse":"Add an answer",
+    "Facultatif : coche la bonne réponse pour en faire une question de quiz.":"Optional: tick the correct answer to turn it into a quiz question.",
+    "Envoyer le sondage":"Send the poll",
+    "Écris ta question.":"Write your question.",
+    "Il faut au moins deux réponses.":"You need at least two answers.",
+    "La bonne réponse cochée est vide.":"The ticked correct answer is empty.",
+    "Un mot n'est pas permis ici.":"A word isn't allowed here.",
+    "Pas de coordonnées dans un groupe public.":"No contact details in a public group.",
+    "Un peu trop vite : attends un instant.":"A bit too fast: wait a moment.",
+    "Le sondage n'est pas complet.":"The poll isn't complete.",
+    "Les sondages arrivent bientôt dans ce groupe.":"Polls are coming soon to this group.",
+    "Le sondage n'est pas parti. Réessaie.":"The poll wasn't sent. Try again.",
+    "Sondage : {q}":"Poll: {q}",
+    "{nom} a lancé un sondage : {texte}":"{nom} started a poll: {texte}",
+    "{nom} a renommé le groupe « {nouveau} »":"{nom} renamed the group “{nouveau}”",
+    "{nom} a changé la description du groupe":"{nom} changed the group description",
+    "{nom} a rendu le groupe public":"{nom} made the group public",
+    "{nom} a rendu le groupe privé":"{nom} made the group private",
+    "La modération a renommé le groupe « {nouveau} »":"Moderators renamed the group “{nouveau}”",
+    "La modération a changé la description du groupe":"Moderators changed the group description",
+    "La modération a rendu le groupe public":"Moderators made the group public",
+    "La modération a rendu le groupe privé":"Moderators made the group private",
+    "La modération a supprimé un message de {nom}":"Moderators deleted a message from {nom}",
+    "Tu as supprimé un message":"You deleted a message",
+    "{nom} a supprimé un message":"{nom} deleted a message",
     "Pas de réseau : ton compte se reconnectera tout seul.":"No network: your account will reconnect on its own.",
     "Cette page a besoin d'Internet. Elle s'ouvrira dès que le réseau reviendra.":"This page needs the Internet. It will open as soon as the network is back.",
     "Lecture seule · modération":"Read only · moderation",
@@ -10500,6 +10594,48 @@ const TEXTES = {
     "Mon compte":"Mi cuenta",
     "Identifiant":"ID de jugador",
     "Identifiant copié !":"¡ID de jugador copiado!",
+    "Revenir en bas":"Volver abajo",
+    "Créer un sondage":"Crear una encuesta",
+    "Bonne réponse !":"¡Respuesta correcta!",
+    "Raté : c'était « {r} ».":"Fallaste: era «{r}».",
+    "Choisis ta réponse.":"Elige tu respuesta.",
+    "Touche une réponse pour voter.":"Toca una respuesta para votar.",
+    "1 vote":"1 voto",
+    "{n} votes":"{n} votos",
+    "Question de quiz":"Pregunta de quiz",
+    "Sondage":"Encuesta",
+    "Rejoins le groupe pour voter.":"Únete al grupo para votar.",
+    "Le vote n'est pas passé. Réessaie.":"El voto no se registró. Inténtalo de nuevo.",
+    "Tu es en sourdine.":"Estás silenciado.",
+    "Nouveau sondage":"Nueva encuesta",
+    "Ta question":"Tu pregunta",
+    "Réponse {n}":"Respuesta {n}",
+    "Bonne réponse":"Respuesta correcta",
+    "Ajouter une réponse":"Añadir una respuesta",
+    "Facultatif : coche la bonne réponse pour en faire une question de quiz.":"Opcional: marca la respuesta correcta para convertirla en una pregunta de quiz.",
+    "Envoyer le sondage":"Enviar la encuesta",
+    "Écris ta question.":"Escribe tu pregunta.",
+    "Il faut au moins deux réponses.":"Hacen falta al menos dos respuestas.",
+    "La bonne réponse cochée est vide.":"La respuesta correcta marcada está vacía.",
+    "Un mot n'est pas permis ici.":"Hay una palabra no permitida.",
+    "Pas de coordonnées dans un groupe public.":"Nada de datos de contacto en un grupo público.",
+    "Un peu trop vite : attends un instant.":"Un poco rápido: espera un momento.",
+    "Le sondage n'est pas complet.":"La encuesta no está completa.",
+    "Les sondages arrivent bientôt dans ce groupe.":"Las encuestas llegarán pronto a este grupo.",
+    "Le sondage n'est pas parti. Réessaie.":"La encuesta no se envió. Inténtalo de nuevo.",
+    "Sondage : {q}":"Encuesta: {q}",
+    "{nom} a lancé un sondage : {texte}":"{nom} creó una encuesta: {texte}",
+    "{nom} a renommé le groupe « {nouveau} »":"{nom} cambió el nombre del grupo a «{nouveau}»",
+    "{nom} a changé la description du groupe":"{nom} cambió la descripción del grupo",
+    "{nom} a rendu le groupe public":"{nom} hizo público el grupo",
+    "{nom} a rendu le groupe privé":"{nom} hizo privado el grupo",
+    "La modération a renommé le groupe « {nouveau} »":"La moderación cambió el nombre del grupo a «{nouveau}»",
+    "La modération a changé la description du groupe":"La moderación cambió la descripción del grupo",
+    "La modération a rendu le groupe public":"La moderación hizo público el grupo",
+    "La modération a rendu le groupe privé":"La moderación hizo privado el grupo",
+    "La modération a supprimé un message de {nom}":"La moderación eliminó un mensaje de {nom}",
+    "Tu as supprimé un message":"Eliminaste un mensaje",
+    "{nom} a supprimé un message":"{nom} eliminó un mensaje",
     "Pas de réseau : ton compte se reconnectera tout seul.":"Sin red: tu cuenta se volverá a conectar sola.",
     "Cette page a besoin d'Internet. Elle s'ouvrira dès que le réseau reviendra.":"Esta página necesita Internet. Se abrirá en cuanto vuelva la red.",
     "Lecture seule · modération":"Solo lectura · moderación",
@@ -11229,6 +11365,8 @@ const ICONS = {
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
   chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5.5 8.5 12 15 18.5"/></svg>`,
   chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5.5 15.5 12 9 18.5"/></svg>`,
+  sondage: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11"/><path d="M12 20V5"/><path d="M19 20v-6.5"/><path d="M3 20h18"/></svg>`,
+  flecheBas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13.5"/><polyline points="6 12.5 12 18.5 18 12.5"/></svg>`,
   users: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M3.2 19.6c0-3.3 2.6-5.7 5.8-5.7s5.8 2.4 5.8 5.7"/><path d="M15.4 4.9a3.4 3.4 0 0 1 0 6.3"/><path d="M17.6 14.2c1.9.7 3.2 2.7 3.2 5.4"/></svg>`,
   user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 20c0-3.8 3.2-6.6 7.2-6.6s7.2 2.8 7.2 6.6"/></svg>`,
   trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4h9v5.2a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.2H5.6A1.6 1.6 0 0 0 4 7.8c0 2 1.6 3.6 3.6 3.6"/><path d="M16.5 6.2h1.9A1.6 1.6 0 0 1 20 7.8c0 2-1.6 3.6-3.6 3.6"/><path d="M12 13.8v3.7"/><path d="M8.2 20.2h7.6"/></svg>`,
@@ -30627,7 +30765,13 @@ function texteSysteme(m){
     plus_admin:"{nom} n'est plus admin du groupe",
     proprietaire:"{nom} est maintenant propriétaire du groupe",
     photo:"{nom} a changé la photo du groupe",
-    photo_retiree:"{nom} a retiré la photo du groupe"
+    photo_retiree:"{nom} a retiré la photo du groupe",
+    /* (v424) Ce qui change ce qu'est le groupe se dit aussi (groupes/table.sql,
+       modifier_groupe) : son nom, sa description, public ou privé. */
+    renomme:"{nom} a renommé le groupe « {nouveau} »",
+    description:"{nom} a changé la description du groupe",
+    public:"{nom} a rendu le groupe public",
+    prive:"{nom} a rendu le groupe privé"
   };
   /* (v336) Ce que la modération a fait au-delà du rôle de la personne se dit
      en son nom à elle — jamais du nom de qui l'a fait. */
@@ -30640,15 +30784,36 @@ function texteSysteme(m){
     photo_retiree:"La modération a retiré la photo du groupe",
     /* (v338) La modération confie un groupe ; le suivant qui prend la main
        après un retrait garde la ligne de tous les jours. */
-    proprietaire:"La modération a nommé {nom} propriétaire du groupe"
+    proprietaire:"La modération a nommé {nom} propriétaire du groupe",
+    renomme:"La modération a renommé le groupe « {nouveau} »",
+    description:"La modération a changé la description du groupe",
+    public:"La modération a rendu le groupe public",
+    prive:"La modération a rendu le groupe privé"
   };
-  if(d.moderation === true && deLaModo[m.texte]) return Tf(deLaModo[m.texte], { nom });
+  const nouveau = String(d.nouveau || "");
+  if(d.moderation === true && deLaModo[m.texte]) return Tf(deLaModo[m.texte], { nom, nouveau });
   /* (v336) L'ABSENCE DU PROPRIÉTAIRE : le groupe est passé au suivant parce
      que l'ancien ne venait plus (voir groupes/table.sql) — la ligne dit
      pourquoi, et à qui. */
   if(m.texte === "proprietaire" && d.absence === true)
     return Tf("Le groupe passe à {nom} : sans nouvelles de {ancien} depuis trois mois", { nom, ancien:d.ancien || T("Quelqu'un") });
-  return phrases[m.texte] ? Tf(phrases[m.texte], { nom }) : "";
+  return phrases[m.texte] ? Tf(phrases[m.texte], { nom, nouveau }) : "";
+}
+/* ===== (v424) UN MESSAGE SUPPRIMÉ DIT PAR QUI =====
+   « Lorsqu'un message est supprimé, il faut dire par qui, modération
+     comprise. » Le message reste parti — rien de son texte ne revient —, et
+   une ligne du jeu prend sa place : « Benoît a supprimé un message », « Tu as
+   supprimé un message », ou « La modération a supprimé un message de
+   Benoît » (jamais le nom de qui modère). Le serveur range qui l'a fait
+   depuis la v424 ; un message supprimé avant reste simplement absent. */
+function texteSupprime(m){
+  const d = m.donnees || {};
+  /* le nom de l'auteur tel que le groupe le connaît (nomAuteur lirait ici
+     la marque « moderation » du message supprimé, et dirait « la modération ») */
+  if(d.moderation === true) return Tf("La modération a supprimé un message de {nom}", { nom: (grp.profils[m.auteur] || {}).nom || T("Quelqu'un") });
+  if(!d.nom && !d.par) return "";
+  if(d.par && d.par === monId()) return T("Tu as supprimé un message");
+  return Tf("{nom} a supprimé un message", { nom: d.nom || T("Quelqu'un") });
 }
 /* Le zéro et le un commandent le singulier en français ; l'anglais et
    l'espagnol ne mettent le singulier qu'à un. */
@@ -30667,6 +30832,7 @@ function apercuGroupe(g){
   if(a.masque) return T("Message masqué");
   const nom = deLaModeration(a) ? T("La modération") : (a.nom || ((grp.profils[a.auteur] || {}).nom) || T("Quelqu'un"));
   if(a.genre === "partie") return moi ? T("Tu as lancé une partie") : Tf("{nom} a lancé une partie", { nom });
+  if(a.genre === "sondage") return Tf("Sondage : {q}", { q:questionSondage(a) });
   const texte = a.texte || "";
   return (moi && !deLaModeration(a)) ? Tf("Toi : {texte}", { texte }) : Tf("{nom} : {texte}", { nom, texte });
 }
@@ -32807,7 +32973,7 @@ function renderGroupe(){
     </div>
     <div class="card fil-carte">
       <div id="fil" onscroll="surDefilementFil(this)">${filHtml(g.id)}</div>
-      <button class="fil-bas" id="filBas" hidden onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="descendreFil(true)">${T("Nouveaux messages")}</button>
+      <button class="fil-bas" id="filBas" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="descendreFil(true)" aria-label="${T("Revenir en bas")}"><span class="fb-ico">${ICONS.flecheBas}</span><span class="fb-mot">${T("Nouveaux messages")}</span></button>
       <div class="compo-noms" id="compoNoms" hidden></div>
     </div>
     ${enLecture() && !moderationEcrit()
@@ -32862,7 +33028,7 @@ function filHtml(id){
      pour toujours, jusque dans l'aperçu de la liste. Le serveur, lui, vide
      déjà le texte : le fil ne garde plus rien de lui. (Un message MASQUÉ par
      la modération, lui, garde sa bulle : c'est une décision en cours.) */
-  const msgs = f.messages.filter(m => !m.supprime_le && !grp.retires.has(m.id) && (!m.auteur || !grp.bloques.has(m.auteur)));
+  const msgs = f.messages.filter(m => (!m.supprime_le || texteSupprime(m)) && (!grp.retires.has(m.id) || (m.supprime_le && texteSupprime(m))) && (!m.auteur || !grp.bloques.has(m.auteur)));
   let h = f.tout ? "" : `<button class="grp-pill calme fil-plus" onclick="chargerPlusAncien(this)">${T("Messages plus anciens")}</button>`;
   if(!msgs.length) return h + `<div class="grp-vide">${T("Aucun message pour l'instant. Dis bonjour !")}</div>`;
   let jour = "", suite = [];
@@ -32871,6 +33037,7 @@ function filHtml(id){
     const j = cleJour(m.cree_le);
     if(j !== jour){ fermer(); jour = j; h += `<div class="b-jour" data-j="${escapeHtml(j)}">${escapeHtml(jourDuFil(m.cree_le))}</div>`; }
     if(m.genre === "systeme"){ fermer(); const t = texteSysteme(m); if(t) h += `<div class="b-sys" data-m="${m.id}">${escapeHtml(t)}</div>`; return; }
+    if(m.supprime_le){ fermer(); h += `<div class="b-sys b-suppr" data-m="${m.id}">${escapeHtml(texteSupprime(m))}</div>`; return; }
     const p = suite[suite.length - 1];
     if(p && (p.auteur !== m.auteur || deLaModeration(p) !== deLaModeration(m) || new Date(m.cree_le) - new Date(p.cree_le) > SUITE_MS)) fermer();
     suite.push(m);
@@ -33047,15 +33214,194 @@ function bulleHtml(m){
         ${code && !finie && !lancee && !ici ? `<button class="grp-pill" onclick="event.stopPropagation(); rejoindrePartieGroupe('${code}', '${m.id}')">${moiVenu ? T("Revenir dans la partie") : T("Rejoindre la partie")}</button>` : ""}
       </div>`;
   }
+  if(m.genre === "sondage") return bulleSondageHtml(m, moi);
   return `<button class="b-bulle${m.id < 0 ? " envoi" : ""}${mentionneMoi(m) ? " me-nomme" : ""}${citeDe(m) ? " a-cite" : ""}" data-m="${m.id}" onclick="toucherBulle('${m.id}')">${citeHtml(m)}${texteAvecMentions(m)}</button>`;
+}
+/* ===================== (v424) LES SONDAGES =====================
+   « Pouvoir faire des sondages dans les groupes : en créer, voter, et s'en
+     servir comme questions de quiz biblique. » Le bouton à côté de la
+   manette ouvre une petite feuille : la question, deux à quatre réponses,
+   et — facultatif — la bonne réponse marquée d'une coche : le sondage
+   devient une question de quiz pour le groupe. Le serveur range les comptes
+   dans le message (groupes/table.sql, voter_sondage) ; le direct les apporte
+   à tous. Mon vote, lui, n'est lu que par moi (sondages_votes) et gardé sur
+   ce téléphone (bt_sondages).
+   Un sondage simple se revote ; une question de quiz, non. Les résultats se
+   montrent à qui a voté (et à l'auteur) : on ne vote pas en suivant la
+   foule, et une question de quiz ne se devine pas en regardant les barres. */
+const CLE_SONDAGES = "bt_sondages";
+function questionSondage(x){ return String((x && x.donnees && x.donnees.q) || (x && x.texte) || ""); }
+function mesVotes(){
+  if(grp.votes) return grp.votes;
+  try{ const v = JSON.parse(localStorage.getItem(CLE_SONDAGES) || "{}"); grp.votes = (v && typeof v === "object") ? v : {}; }catch(e){ grp.votes = {}; }
+  return grp.votes;
+}
+function noterVote(id, k){
+  const v = mesVotes();
+  if(k === null || k === undefined) delete v[id]; else v[id] = k;
+  const cles = Object.keys(v);
+  if(cles.length > 300) cles.sort((a, b) => +a - +b).slice(0, cles.length - 300).forEach(c => { delete v[c]; });
+  try{ localStorage.setItem(CLE_SONDAGES, JSON.stringify(v)); }catch(e){}
+}
+/* Les votes de ce compte sur les sondages affichés, lus une fois au serveur
+   (un autre téléphone a pu voter). */
+let votesDemandes = new Set(), votesT = null;
+function demanderVotes(id){
+  if(votesDemandes.has(id) || !(+id > 0)) return;
+  votesDemandes.add(id);
+  clearTimeout(votesT);
+  votesT = setTimeout(async ()=>{
+    const ids = [...votesDemandes].filter(x => !(x in mesVotes())).map(Number);
+    const supa = initSupa();
+    if(!ids.length || !supa || !supa.from) return;
+    try{
+      const r = await supa.from("sondages_votes").select("message,choix").in("message", ids);
+      if(r && !r.error && Array.isArray(r.data) && r.data.length){
+        r.data.forEach(x => noterVote(String(x.message), +x.choix));
+        majFil();
+      }
+    }catch(e){}
+  }, 120);
+}
+function bulleSondageHtml(m, moi){
+  const d = m.donnees || {};
+  const opts = Array.isArray(d.o) ? d.o.slice(0, 4) : [];
+  const n = opts.map((_, k) => Math.max(0, +((d.n || [])[k]) || 0));
+  const total = n.reduce((a, b) => a + b, 0);
+  const quiz = typeof d.b === "number" && d.b >= 0 && d.b < opts.length;
+  const id = String(m.id);
+  const v = mesVotes();
+  const mien = (id in v) ? +v[id] : null;
+  if(mien === null && m.id > 0) demanderVotes(id);
+  const vu = mien !== null || (moi && !quiz);
+  const fermee = m.id < 0 || (quiz && mien !== null);
+  const rangs = opts.map((o, k) => {
+    const pc = vu && total ? Math.round(n[k] * 100 / total) : 0;
+    const bonne = quiz && mien !== null && k === d.b;
+    const fausse = quiz && mien !== null && k === mien && k !== d.b;
+    return `<button class="bs-opt${mien === k ? " choisi" : ""}${bonne ? " bonne" : ""}${fausse ? " fausse" : ""}" onclick="event.stopPropagation(); voterSondage('${id}', ${k})"${fermee ? " disabled" : ""}>
+        <span class="bs-barre" style="--p:${pc}%"></span>
+        <span class="bs-txt">${escapeHtml(String(o))}</span>
+        ${mien === k || bonne ? `<span class="bs-ck">${ACH_CHECK}</span>` : ""}
+        ${vu ? `<span class="bs-n">${pc} %</span>` : ""}
+      </button>`;
+  }).join("");
+  let pied;
+  if(quiz && mien !== null) pied = mien === d.b ? `<b>${T("Bonne réponse !")}</b>` : escapeHtml(Tf("Raté : c'était « {r} ».", { r:String(opts[d.b]) }));
+  else if(mien === null && !moi) pied = escapeHtml(quiz ? T("Choisis ta réponse.") : T("Touche une réponse pour voter."));
+  else pied = escapeHtml(total === 1 ? T("1 vote") : Tf("{n} votes", { n:total }));
+  if(quiz && mien !== null) pied += " · " + escapeHtml(total === 1 ? T("1 vote") : Tf("{n} votes", { n:total }));
+  return `<div class="b-bulle b-sondage${m.id < 0 ? " envoi" : ""}" data-m="${m.id}" onclick="toucherBulle('${m.id}')">
+      <span class="bs-tete"><span class="bs-ico">${ICONS.sondage}</span>${quiz ? T("Question de quiz") : T("Sondage")}</span>
+      <b class="bs-q">${escapeHtml(String(d.q || m.texte || ""))}</b>
+      <div class="bs-opts">${rangs}</div>
+      <small class="bs-pied">${pied}</small>
+    </div>`;
+}
+async function voterSondage(id, k){
+  const m = trouverMessage(id);
+  if(!m || m.id < 0 || m.genre !== "sondage") return;
+  const d = m.donnees || {};
+  const quiz = typeof d.b === "number";
+  const v = mesVotes();
+  const avant = (String(id) in v) ? +v[String(id)] : null;
+  if(avant === k || (quiz && avant !== null)) return;
+  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(T("Pas de réseau. Réessaie dans un instant.")); return; }
+  /* Le doigt d'abord : la barre bouge tout de suite, le serveur confirme. */
+  const n0 = Array.isArray(d.n) ? d.n.slice() : [];
+  const n1 = n0.slice(); n1[k] = (+n1[k] || 0) + 1; if(avant !== null) n1[avant] = Math.max(0, (+n1[avant] || 0) - 1);
+  m.donnees = Object.assign({}, d, { n:n1 });
+  noterVote(String(id), k);
+  try{ playTap(); }catch(e){}
+  majFil();
+  const r = await appelGroupe("voter_sondage", { p_message:+id, p_choix:k });
+  const m2 = trouverMessage(id) || m;
+  if(r.ok){ if(Array.isArray(r.n)) m2.donnees = Object.assign({}, m2.donnees || {}, { n:r.n }); }
+  else if(r.erreur === "deja"){ noterVote(String(id), +r.choix); }
+  else {
+    m2.donnees = Object.assign({}, m2.donnees || {}, { n:n0 });
+    noterVote(String(id), avant);
+    showMiniToast(r.erreur === "pas_membre" ? T("Rejoins le groupe pour voter.") : T("Le vote n'est pas passé. Réessaie."));
+  }
+  majFil();
+}
+/* --- la feuille de création --- */
+let sondageNeuf = null;
+function ouvrirSondage(){
+  const g = groupeCourant(); if(!g) return;
+  if(monMuetJusqu()){ showMiniToast(T("Tu es en sourdine.")); return; }
+  sondageNeuf = { b:null, n:2 };
+  ouvrirFeuilleGroupe("sondageVeil", T("Nouveau sondage"), ICONS.sondage, `
+    <input class="text-input" id="sdQ" maxlength="140" placeholder="${T("Ta question")}" autocomplete="off" enterkeyhint="next">
+    <div class="sd-reps" id="sdReps">${[0, 1, 2, 3].map(k => `<div class="sd-rep"${k >= 2 ? " hidden" : ""} data-k="${k}">
+        <input class="text-input" id="sdR${k}" maxlength="60" placeholder="${escapeHtml(Tf("Réponse {n}", { n:k + 1 }))}" autocomplete="off" enterkeyhint="next">
+        <button class="sd-bonne" onclick="marquerBonne(${k})" aria-label="${escapeHtml(T("Bonne réponse"))}" aria-pressed="false">${ACH_CHECK}</button>
+      </div>`).join("")}</div>
+    <button class="grp-pill calme sd-ajout" id="sdAjout" onclick="ajouterReponse()">${T("Ajouter une réponse")}</button>
+    <p class="grp-aide">${T("Facultatif : coche la bonne réponse pour en faire une question de quiz.")}</p>
+    <button class="btn-primary" onclick="envoyerSondage(this)">${T("Envoyer le sondage")}</button>
+    <div class="grp-mot"><span></span></div>`);
+  setTimeout(()=>{ const q = document.getElementById("sdQ"); if(q){ try{ q.focus({ preventScroll:true }); }catch(e){} } }, 380);
+}
+function ajouterReponse(){
+  if(!sondageNeuf || sondageNeuf.n >= 4) return;
+  const r = document.querySelector(`#sdReps .sd-rep[data-k="${sondageNeuf.n}"]`);
+  if(r){ r.hidden = false; const i = r.querySelector("input"); if(i){ try{ i.focus({ preventScroll:true }); }catch(e){} } }
+  sondageNeuf.n++;
+  const a = document.getElementById("sdAjout"); if(a) a.hidden = sondageNeuf.n >= 4;
+}
+function marquerBonne(k){
+  if(!sondageNeuf) return;
+  sondageNeuf.b = sondageNeuf.b === k ? null : k;
+  document.querySelectorAll("#sdReps .sd-bonne").forEach((b, i) => { const oui = i === sondageNeuf.b; b.classList.toggle("oui", oui); b.setAttribute("aria-pressed", String(oui)); });
+}
+async function envoyerSondage(btn){
+  const g = groupeCourant(); if(!g || !sondageNeuf) return;
+  const q = valeurChamp("sdQ");
+  const reps = [];
+  let bonne = null;
+  for(let k = 0; k < sondageNeuf.n; k++){
+    const t = valeurChamp("sdR" + k);
+    if(!t) continue;
+    if(k === sondageNeuf.b) bonne = reps.length;
+    reps.push(t);
+  }
+  const dire = (t) => { const z = document.querySelector("#sondageVeil .grp-mot span"); if(z) z.textContent = t; };
+  if(q.length < 3){ dire(T("Écris ta question.")); return; }
+  if(reps.length < 2){ dire(T("Il faut au moins deux réponses.")); return; }
+  if(sondageNeuf.b !== null && bonne === null){ dire(T("La bonne réponse cochée est vide.")); return; }
+  if(!navigator.onLine || !onlineConfigured()){ dire(T("Pas de réseau. Réessaie dans un instant.")); return; }
+  if(btn) btn.disabled = true;
+  const donnees = { q, o:reps };
+  if(bonne !== null) donnees.b = bonne;
+  const r = await appelGroupe("envoyer_message", { p_groupe:g.id, p_texte:"", p_genre:"sondage", p_donnees:donnees });
+  if(btn) btn.disabled = false;
+  if(r.ok){
+    if(r.id) noterVote(String(r.id), null);
+    sondageNeuf = null;
+    fermerFeuilleGroupe("sondageVeil");
+    return;
+  }
+  const mots = { mot_interdit:T("Un mot n'est pas permis ici."), coordonnees:T("Pas de coordonnées dans un groupe public."),
+                 trop_vite:T("Un peu trop vite : attends un instant."), sondage_invalide:T("Le sondage n'est pas complet."),
+                 genre:T("Les sondages arrivent bientôt dans ce groupe."), muet:T("Tu es en sourdine.") };
+  dire(mots[r.erreur] || T("Le sondage n'est pas parti. Réessaie."));
 }
 function descendreFil(doux){
   const z = document.getElementById("fil");
   if(z){ try{ z.scrollTo({ top:z.scrollHeight, behavior:doux ? "smooth" : "auto" }); }catch(e){ z.scrollTop = z.scrollHeight; } voilerFil(z); }
-  const b = document.getElementById("filBas"); if(b) b.hidden = true;
+  montrerFilBas(false);
+}
+function montrerFilBas(vu, nouveaux){
+  const b = document.getElementById("filBas"); if(!b) return;
+  if(b.classList.contains("vu") !== !!vu) b.classList.toggle("vu", !!vu);
+  if(!vu) b.classList.remove("nouveaux");
+  else if(nouveaux) b.classList.add("nouveaux");
 }
 function surDefilementFil(z){
-  if(z.scrollHeight - z.scrollTop - z.clientHeight < 40){ const b = document.getElementById("filBas"); if(b && !b.hidden) b.hidden = true; }
+  const reste = z.scrollHeight - z.scrollTop - z.clientHeight;
+  if(reste < 40) montrerFilBas(false);
+  else if(reste > z.clientHeight * 0.8) montrerFilBas(true);
   voilerFil(z);
 }
 /* Le voile suit ce qui reste à lire, en haut comme en bas. */
@@ -33122,7 +33468,7 @@ function poserFil(z, html){
   if(enBas) descendreFil(false);
   else {
     z.scrollTop = haut;
-    if(dernierMessageDuFil(z) > avant){ const b = document.getElementById("filBas"); if(b) b.hidden = false; }
+    if(dernierMessageDuFil(z) > avant) montrerFilBas(true, true);
   }
   voilerFil(z);
 }
@@ -33299,7 +33645,7 @@ function compoHtml(){
      pas : un second toucher au même endroit rend la parole en son nom. */
   const mod = voixImposee(), voix = voixModeration();
   return `${moderationPleine() && !mod ? voixHtml(voix) : ""}
-    ${mod ? `<span class="compo-mod" aria-hidden="true">${ICONS.bouclier}</span>` : `<button class="compo-jeu" onclick="lancerPartieGroupe(this)" aria-label="${T("Lancer une partie")}"${voix ? " hidden" : ""}>${ICONS.manette}</button>`}
+    ${mod ? `<span class="compo-mod" aria-hidden="true">${ICONS.bouclier}</span>` : `<button class="compo-jeu" onclick="lancerPartieGroupe(this)" aria-label="${T("Lancer une partie")}"${voix ? " hidden" : ""}>${ICONS.manette}</button><button class="compo-jeu compo-sondage" onclick="ouvrirSondage()" aria-label="${T("Créer un sondage")}"${voix ? " hidden" : ""}>${ICONS.sondage}</button>`}
     <textarea class="compo-texte" id="compoTexte" rows="1" maxlength="500" placeholder="${voix ? T("Au nom de la modération…") : T("Écris un message…")}" enterkeyhint="send"
       oninput="surSaisie(this); cacherAlerteCompo()" onkeydown="toucheCompo(event)" onclick="majNoms(this)" onkeyup="if(/^Arrow|^Home|^End/.test(event.key)) majNoms(this)" onblur="setTimeout(cacherNoms, 150)"></textarea>
     <button class="compo-envoi${voix ? " mod" : ""}" id="compoEnvoi" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="envoyerMessageGroupe()" aria-label="${T("Envoyer")}" disabled>${ICONS.envoyer}</button>`;
@@ -33336,8 +33682,7 @@ function majVoix(geste){
   if(t) t.placeholder = voix ? T("Au nom de la modération…") : T("Écris un message…");
   const e = document.getElementById("compoEnvoi");
   if(e) e.classList.toggle("mod", voix);
-  const j = document.querySelector("#compo .compo-jeu");
-  if(j) j.hidden = voix;
+  document.querySelectorAll("#compo .compo-jeu").forEach(j => { j.hidden = voix; });
 }
 /* Le compositeur suit l'état de sourdine sans perdre ce qui est en cours de
    frappe : on ne le redessine que si l'état change. */
@@ -34314,7 +34659,7 @@ async function surMessageDirect(m, evt, direct){
     grp.liste.sort((a, b)=> String(b.dernier_message || "").localeCompare(String(a.dernier_message || "")));
     /* Quelqu'un arrive, part, change de rôle : la liste des membres suit. */
     if(m.genre === "systeme" && m.texte !== "cree"){
-      if(m.texte === "photo" || m.texte === "photo_retiree"){ chargerGroupe(m.groupe); }
+      if(m.texte === "photo" || m.texte === "photo_retiree" || m.texte === "renomme" || m.texte === "description" || m.texte === "public" || m.texte === "prive"){ chargerGroupe(m.groupe); }
       else if(grp.courant === m.groupe) chargerMembres(m.groupe);
       if(m.texte === "rejoint") g.nb_membres = (+g.nb_membres || 0) + 1;
       if(m.texte === "parti" || m.texte === "exclu" || m.texte === "banni") g.nb_membres = Math.max(1, (+g.nb_membres || 1) - 1);
@@ -34376,7 +34721,7 @@ let bandeauT = null, bandeauAttente = 0;
 const partiesAnnoncees = new Set();
 function annoncerDansLeJeu(m, g){
   if(!m || !g || document.hidden) return;
-  if(m.genre !== "texte" && m.genre !== "partie") return;
+  if(m.genre !== "texte" && m.genre !== "partie" && m.genre !== "sondage") return;
   if(m.masque || m.supprime_le || !m.auteur || m.auteur === monId()) return;
   if(grp.bloques && grp.bloques.has(m.auteur)) return;
   const partie = m.genre === "partie";
@@ -34393,6 +34738,7 @@ function annoncerDansLeJeu(m, g){
   const nom = nomAuteur(m);
   const texte = String(m.texte || "").replace(/\s+/g, " ").trim();
   const ligne = partie ? Tf("{nom} a lancé une partie", { nom })
+              : m.genre === "sondage" ? Tf("{nom} a lancé un sondage : {texte}", { nom, texte })
               : Tf(nomme ? "{nom} te mentionne : {texte}" : "{nom} : {texte}", { nom, texte });
   montrerBandeau(g, ligne, partie);
 }
@@ -34435,7 +34781,7 @@ function annoncerPartieManquee(){
    seulement quand on est nommé). */
 function gouttePourLaDiscussion(m, g){
   if(!m || !g || document.hidden) return;
-  if(m.genre !== "texte" && m.genre !== "partie") return;
+  if(m.genre !== "texte" && m.genre !== "partie" && m.genre !== "sondage") return;
   if(m.masque || m.supprime_le || !m.auteur || m.auteur === monId()) return;
   if(grp.bloques && grp.bloques.has(m.auteur)) return;
   const mode = modeNotifs(g);
@@ -34782,6 +35128,7 @@ function resumeCite(o){
   if(o.supprime_le) texte = T("Message supprimé");
   else if(o.masque) texte = T("Message masqué");
   else if(o.genre === "partie") texte = moi ? T("Tu as lancé une partie") : Tf("{nom} a lancé une partie", { nom });
+  else if(o.genre === "sondage") texte = Tf("Sondage : {q}", { q:questionSondage(o) });
   else texte = String(o.texte || "").replace(/\s+/g, " ").trim();
   if(texte.length > 140) texte = texte.slice(0, 139) + "…";
   return { nom, texte, moi };

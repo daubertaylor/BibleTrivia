@@ -77,7 +77,7 @@ const ABSENCES = [3, 7, 30];
 const FENETRE = 60;
 /* La version de ce code, dans chaque réponse : la page « Rappels » de la
    Modération dit ainsi si la fonction déployée est bien celle-ci. */
-const VERSION = 380;   // (v380) une partie lancée appelle aussi les membres en « Mentions »
+const VERSION = 424;   // (v424) un sondage prévient comme un message, et dit sa question
 /* Un essai demandé par un téléphone pour lui-même : un par minute au plus. */
 const ESSAI_DELAI = 60000;
 /* ===== LES MESSAGES DES GROUPES (v329) =====
@@ -385,7 +385,7 @@ Deno.serve(async (req: Request) => {
     };
     try {
       const m = (await lire("messages", "id,groupe,auteur,genre,texte,donnees,masque,supprime_le", (q) => q.eq("id", id)))[0];
-      if (!m || m.supprime_le || m.masque || !["texte", "partie"].includes(m.genre)) return repondre({ sorte: "message", envoyes: 0, rien: "message absent, retiré ou du jeu" });
+      if (!m || m.supprime_le || m.masque || !["texte", "partie", "sondage"].includes(m.genre)) return repondre({ sorte: "message", envoyes: 0, rien: "message absent, retiré ou du jeu" });
       /* Les quatre lectures en même temps : chacune attendait la précédente. */
       const [gs, membres, blocs, auteurs] = await Promise.all([
         lire("groupes", "id,nom,supprime_le", (q) => q.eq("id", m.groupe)),
@@ -414,7 +414,7 @@ Deno.serve(async (req: Request) => {
       const abos = await lire("push_subs", "*", (q) => q.in("membre", dest.map((x) => x.membre)));
       let envoyesM = 0, retiresM = 0, echecsM = 0, presentsM = 0;
       let dernierEchecM: Record<string, unknown> | null = null;
-      const texte = m.genre === "texte" ? String(m.texte ?? "").replace(/\s+/g, " ").trim() : "";
+      const texte = (m.genre === "texte" || m.genre === "sondage") ? String(m.texte ?? "").replace(/\s+/g, " ").trim() : "";
       const maintenant = Date.now();
       /* (v338) UN JETON PAR MEMBRE PRÉVENU : son téléphone le renverra en
          recevant la notification, et le message sera « arrivé » chez lui
@@ -445,7 +445,7 @@ Deno.serve(async (req: Request) => {
           /* (v334) Pour la modération, son nom ne quitte pas le serveur. */
           genre: "message", groupe: g.id, nom: g.nom, de: d.moderation === true ? "" : de, id: m.id,
           texte: texte.length > TEXTE_MAX ? texte.slice(0, TEXTE_MAX - 1) + "…" : texte,
-          partie: m.genre === "partie", mention: nommes.has(a.membre),
+          partie: m.genre === "partie", ...(m.genre === "sondage" ? { sondage: true } : {}), mention: nommes.has(a.membre),
           decalage: a.decalage | 0,
           /* (v334) La modération parle : le téléphone signe « La modération »
              (dans la langue du joueur), pas du nom de la personne. La marque

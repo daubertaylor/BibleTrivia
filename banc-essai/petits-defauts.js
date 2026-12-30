@@ -115,17 +115,17 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
       fil.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:200px;overflow:auto';
       document.body.appendChild(fil);
       let b = document.getElementById('filBas'), cree = false;
-      if (!b) { b = document.createElement('button'); b.id = 'filBas'; b.hidden = true; document.body.appendChild(b); cree = true; }
+      if (!b) { b = document.createElement('button'); b.id = 'filBas'; document.body.appendChild(b); cree = true; }
       const html = (n, vu) => Array.from({ length: n }, (_, i) => `<div class="b b-eux"><div class="bl" data-m="${i + 1}" style="height:60px">message ${i + 1}${vu && i === n - 1 ? ' · Vu' : ''}</div></div>`).join('');
       poserFil(fil, html(20, false));
-      fil.scrollTop = 0; b.hidden = true;
+      fil.scrollTop = 0; b.classList.remove('vu', 'nouveaux');
       poserFil(fil, html(20, true));            // un « Vu » qui passe : rien de nouveau
-      const apresVu = !b.hidden;
+      const apresVu = b.classList.contains('nouveaux');
       poserFil(fil, html(20, true));            // un redessin pour rien
-      const apresRien = !b.hidden;
+      const apresRien = b.classList.contains('nouveaux');
       poserFil(fil, html(21, true));            // un message arrive
-      const apresMessage = !b.hidden, resteEnHaut = fil.scrollTop < 5;
-      fil.remove(); if (cree) b.remove(); else b.hidden = true;
+      const apresMessage = b.classList.contains('nouveaux'), resteEnHaut = fil.scrollTop < 5;
+      fil.remove(); if (cree) b.remove(); else b.classList.remove('vu', 'nouveaux');
       return { apresVu, apresRien, apresMessage, resteEnHaut };
     });
     dit('4. « Nouveaux messages » ne paraît que pour un message nouveau (pas pour un « Vu », pas pour un redessin), et la lecture reste où elle était',
