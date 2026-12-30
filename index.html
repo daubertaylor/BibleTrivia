@@ -1359,7 +1359,7 @@
      Le second : « width » est une longueur, donc une mise en page recalculée à
      chaque image. « scaleX » est une pure affaire de compositeur. Même dessin,
      zéro recalcul. */
-  .progress-fill{ position:absolute; left:0; top:0; bottom:0; width:100%; border-radius:var(--r-full); background:linear-gradient(90deg, #FB6A45, #EFAD26); box-shadow:0 0 10px rgba(241,80,47,0.5); transform-origin:0 50%; transform:scaleX(var(--p, 0)); transition:transform var(--tr-plie); will-change:transform; }
+  .progress-fill{ position:absolute; left:0; top:0; bottom:0; width:100%; border-radius:var(--r-full); background:linear-gradient(90deg, #F1502F, #EFAD26); box-shadow:none; transform-origin:0 50%; transform:scaleX(var(--p, 0)); transition:transform var(--tr-plie); will-change:transform; }
   /* La lèvre blanche interne a sauté ici comme partout ailleurs. */
 
   .question-card{ position:relative; background:var(--surface); border:0; border-radius:var(--r-l); padding:calc(1.4rem + 1px) calc(1.2rem + 1px); margin-bottom:var(--e-3); text-align:center; }
@@ -3352,8 +3352,11 @@
   /* ---------- Chrono par question ---------- */
   .timer-chip{ display:inline-flex; align-items:center; gap:0.3rem; font-size:0.8rem; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink); background:rgba(255,255,255,0.5); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border:0; padding:calc(0.34rem + 1px) calc(0.6rem + 1px); border-radius:var(--r-full); min-width:3.9rem; justify-content:center; }
   .timer-chip .ico{ width:1rem; height:1rem; color:var(--ink-soft); display:inline-flex; }
-  .timer-chip.low{ background:linear-gradient(180deg, rgba(251,106,69,0.95), rgba(234,74,40,0.95)); color:#fff; border-color:transparent; animation:timerPulse 1s ease-in-out infinite; box-shadow:inset 0 1px 0 rgba(255,255,255,0.3), 0 3px 12px rgba(241,80,47,0.45); }
-  .timer-chip.low .ico{ color:rgba(255,255,255,0.9); }
+  /* (v423) Les cinq dernières secondes : la teinte d'une réponse fausse, qui
+     bat une fois par seconde (le fond pâlit puis revient), l'horloge en
+     rouge. Il battait par un halo corail — une ombre de couleur. */
+  .timer-chip.low{ background-image:none; background-color:rgb(255,220,214); color:var(--ink); border-color:transparent; animation:timerPulse 1s ease-in-out infinite; }
+  .timer-chip.low .ico{ color:var(--error); }
   /* ===== RÉVÉLÉE, LA QUESTION GARDE SON CHRONO, ARRÊTÉ (v335) =====
      Le chrono disparaissait à la réponse, et les pastilles d'à côté se
      répartissaient aussitôt autrement : « 1/15 » sautait d'une quarantaine
@@ -3375,9 +3378,14 @@
      réponse faisait glisser les pastilles d'à côté. Des chiffres de même
      largeur, comme ceux du chrono et du compteur. */
   .streak-chip{ font-variant-numeric:tabular-nums; }
-  @keyframes timerPulse{ 0%,100%{ box-shadow:inset 0 1px 0 rgba(255,255,255,0.3), 0 3px 12px rgba(241,80,47,0.45); } 50%{ box-shadow:inset 0 1px 0 rgba(255,255,255,0.3), 0 3px 20px rgba(241,80,47,0.85); } }
-  .timeout-note{ display:flex; align-items:center; justify-content:center; gap:0.4rem; background:linear-gradient(180deg, rgba(251,106,69,0.92), rgba(234,74,40,0.92)); color:#fff; font-weight:700; font-size:0.85rem; border:1px solid var(--bord); border-radius:var(--r-s); padding:0.55rem 0.8rem; margin-bottom:0.7rem; box-shadow:var(--relief); }
-  .timeout-note .ico{ width:1.1rem; height:1.1rem; display:inline-flex; }
+  @keyframes timerPulse{ 0%,100%{ background-color:rgb(255,220,214); } 50%{ background-color:rgb(255,238,233); } }
+  /* (v423) « Temps écoulé ! » n'est pas un bouton : il portait le dégradé
+     corail des anciens boutons, juste au-dessus du vrai bouton rouge
+     (IMG_4425). Il prend la teinte d'une réponse fausse — c'en est une : le
+     fond rose pâle, le texte à l'encre, l'horloge en rouge comme la lettre
+     d'une réponse fausse. Ni bordure ni ombre de couleur. */
+  .timeout-note{ display:flex; align-items:center; justify-content:center; gap:0.4rem; background:rgb(255,220,214); color:var(--ink); font-weight:700; font-size:0.85rem; border:0; border-radius:var(--r-s); padding:0.55rem 0.8rem; margin-bottom:0.7rem; box-shadow:var(--relief); }
+  .timeout-note .ico{ width:1.1rem; height:1.1rem; display:inline-flex; color:var(--error); }
 
   /* ---------- Astuce plein écran ---------- */
   .fs-hint{ display:flex; align-items:center; gap:0.6rem; background:rgba(255,255,255,0.55); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%); border:0; border-radius:var(--r-m); padding:calc(0.65rem + 1px) calc(0.75rem + 1px); margin-bottom:0.4rem; font-size:0.8rem; line-height:1.45; color:var(--ink); }
@@ -3409,6 +3417,20 @@
   .modal-card.modal-deroule{ background:var(--page-fond); box-shadow:var(--relief), 0 22px 54px rgba(24,16,10,0.2); backdrop-filter:none; -webkit-backdrop-filter:none;
     max-width:22rem; padding:1.3rem 1.05rem 1.05rem; }
   .modal-card.modal-deroule > :is(.gs, .glass-rim, .glass-refl){ display:none !important; }
+  /* ===== (v423) TOUTES LES FENÊTRES SONT PLEINES =====
+     « Lorsque je clique sur un succès, l'affichage en glacement… je me
+       demande si ça serait pas mieux de le changer pour qu'il soit plus
+       cohérent. Même cas pour le truc lorsqu'on n'a pas de réseau. »
+     (IMG_4426.) Ce qui valait pour « Comment jouer » vaut pour toutes : une
+     fenêtre, on la LIT. Le moteur de verre ne prend plus rien dans un voile
+     de fenêtre (GLASS_VIVANT), comme dans un voile de page ; la carte est
+     crème comme les pages, l'action en rouge plein, l'autre choix (et le
+     « Quitter » calme d'une sortie) en blanc, un champ en blanc. Le relief
+     commun, aucune ombre ni bordure de couleur. */
+  .modal-veil .modal-card{ background:var(--page-fond); box-shadow:var(--relief), 0 22px 54px rgba(24,16,10,0.2); backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .modal-veil .modal-card > :is(.gs, .glass-rim, .glass-refl){ display:none !important; }
+  .modal-veil :is(.modal-btn.cancel:not(.keep), .modal-btn.ok.danger, .text-input){ background-image:none; background-color:var(--page-carte); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .modal-veil :is(.modal-btn.ok:not(.danger), .modal-btn.cancel.keep){ background-image:none; background-color:rgb(236,60,26); -webkit-backdrop-filter:none; backdrop-filter:none; color:#fff; }
   .modal-deroule .deroule-tete{ width:3.1rem; height:3.1rem; margin:0 auto 0.7rem; border-radius:50%; display:flex; align-items:center; justify-content:center;
     background:#fff; color:var(--primary); box-shadow:var(--relief); }
   .modal-deroule .deroule-tete svg{ width:1.55rem; height:1.55rem; }
@@ -5374,8 +5396,8 @@
      le banc le vérifie (voir doigt.js : l'interrupteur au-dessus garde sa
      propre zone). */
   input[type=range].vol{ -webkit-appearance:none; appearance:none; flex:1; height:2.75rem; margin:-1.05rem 0; border-radius:var(--r-full); outline:none; background:none; }
-  input[type=range].vol::-webkit-slider-runnable-track{ height:0.6rem; border-radius:var(--r-full); background:linear-gradient(90deg, #FB6A45 var(--vol,80%), rgba(42,36,30,0.14) var(--vol,80%)); }
-  input[type=range].vol::-moz-range-track{ height:0.6rem; border-radius:var(--r-full); background:linear-gradient(90deg, #FB6A45 var(--vol,80%), rgba(42,36,30,0.14) var(--vol,80%)); }
+  input[type=range].vol::-webkit-slider-runnable-track{ height:0.6rem; border-radius:var(--r-full); background:linear-gradient(90deg, var(--pal-vert-b) var(--vol,80%), rgba(42,36,30,0.14) var(--vol,80%)); }
+  input[type=range].vol::-moz-range-track{ height:0.6rem; border-radius:var(--r-full); background:linear-gradient(90deg, var(--pal-vert-b) var(--vol,80%), rgba(42,36,30,0.14) var(--vol,80%)); }
   input[type=range].vol::-webkit-slider-thumb{ -webkit-appearance:none; appearance:none; width:1.75rem; height:1.75rem; border-radius:50%; background:#fff; border:none; box-shadow:0 2px 8px rgba(0,0,0,0.3), 0 0 0 1px rgba(42,36,30,0.08); margin-top:calc((0.6rem - 1.75rem) / 2); }
   input[type=range].vol::-moz-range-thumb{ width:1.75rem; height:1.75rem; border-radius:50%; background:#fff; border:none; box-shadow:0 2px 8px rgba(0,0,0,0.3), 0 0 0 1px rgba(42,36,30,0.08); }
   .vol-val{ min-width:3rem; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; font-size:0.9rem; color:var(--ink); }
@@ -6473,8 +6495,9 @@
      que Taylor a entouré. Il prend le relief de toutes les pilules. */
   .grp-pill.calme{ background:rgb(252,248,241); color:var(--ink); }
   /* « Rejoindre » est une pilule dans la liste et un grand bouton dans la page
-     du code : la même couleur, le même dégradé, juste en plus petit (v322). */
-  .grp-pill:not(.calme){ background-image:linear-gradient(180deg, #FB6A45, #EA4A28); }
+     du code : la même couleur, juste en plus petit (v322). (v423) Le grand
+     bouton est passé au rouge plein ; la pilule avait gardé l'ancien dégradé
+     corail. Elle prend le rouge plein (son fond, plus haut). */
   .grp-pill:disabled{ opacity:0.55; }
   .grp-vide{ padding:1.1rem 0.8rem; text-align:center; color:var(--ink-soft); font-size:0.88rem; line-height:1.5; }
   .grp-vide .spinner{ margin:0 auto; }
@@ -40465,7 +40488,7 @@ const GLASS_SEL = ".app-header,.card,.mode-card,.question-card,.solo-summary,.so
    reflet, ni calage par image — la page est pleine, et ce qu'elle porte aussi. */
 /* (v335) Ni les pastilles du haut d'une partie (voir LES PASTILLES DU HAUT DE
    LA PARTIE SONT PLEINES) : elles se peignent elles-mêmes. */
-const GLASS_VIVANT = ":is(" + GLASS_SEL + "):not(.sheet-veil *):not(.play-meta > *):not(.modal-deroule):not(.sem-flamme:not(.eteinte))";   // (v375) « Comment jouer » est pleine ; (v379) la flamme allumée est peinte (voir LA FLAMME EST PEINTE AVEC SA CARTE)
+const GLASS_VIVANT = ":is(" + GLASS_SEL + "):not(.sheet-veil *):not(.play-meta > *):not(.modal-veil *):not(.sem-flamme:not(.eteinte))";   // (v375) « Comment jouer » est pleine, (v423) toutes les fenêtres aussi ; (v379) la flamme allumée est peinte (voir LA FLAMME EST PEINTE AVEC SA CARTE)
 const GLASS_SKIP = ".timer-chip.low,.btn-primary:disabled,.btn-next:disabled";
 /* LES SURFACES PLEINES (voir « UNE SURFACE PLEINE N'A PAS DE DÉCOR À
    MONTRER » dans la feuille de style). Ce sont les familles qui portent déjà
