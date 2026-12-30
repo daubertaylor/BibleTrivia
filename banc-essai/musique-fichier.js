@@ -136,6 +136,27 @@ const lireWav = (p, url) => p.evaluate(async (url) => {
       'niveau ' + v6.niveau + ', reprise à ' + v6.t.toFixed(2) + ' s (avant : ' + t6.toFixed(2) + ' s), RMS ' + wav6.rms.toFixed(1) + ' contre ' + wav.rms.toFixed(1)
       + ' : rapport ' + rapport6.toFixed(4) + ' pour ' + v6.rapport.toFixed(4) + ' attendu');
 
+    /* ---- 6 bis ---- (v423) « Lorsque je monte, je baisse le son de manière
+       excessive, le son peut bugger. » Au doigt, le fichier se refaisait à
+       chaque pause de 350 ms PENDANT le geste. Désormais : rien pendant le
+       geste (même avec des pauses de 420 ms), une seule fois au lâcher, dans
+       la seconde (au moment le plus calme du morceau). */
+    const g6 = await p.evaluate(async () => {
+      const el = document.createElement('input');
+      const url0 = mf.url;
+      for (const v of [0.3, 0.45, 0.6, 0.75, 0.9, 0.5, 0.35]) { setVolume(v, el); await new Promise(r => setTimeout(r, 420)); }
+      const pendant = mf.url === url0;
+      const avant = mf.audio.currentTime, t = performance.now(); volumeLache();
+      while (mf.url === url0 && performance.now() - t < 2500) await new Promise(r => setTimeout(r, 20));
+      const delai = Math.round(performance.now() - t);
+      /* La reprise : le nouveau fichier, au même endroit (pas depuis le début). */
+      while ((mf.audio.src !== mf.url || mf.audio.paused || mf.audio.currentTime < avant) && performance.now() - t < 4000) await new Promise(r => setTimeout(r, 20));
+      return { pendant, delai, refait: mf.url !== url0, niveau: mf.niveau, attendu: Math.round(volCurve(0.35) * 1000) / 1000,
+        joue: !mf.audio.paused, avant: +avant.toFixed(2), apres: +mf.audio.currentTime.toFixed(2) };
+    });
+    dit('6 bis. au doigt, le fichier ne se refait pas pendant le geste, mais une seule fois au lâcher, dans la seconde',
+      g6.pendant && g6.refait && g6.delai <= 1300 && g6.niveau === g6.attendu && g6.joue && g6.apres >= g6.avant && g6.apres < g6.avant + 3, JSON.stringify(g6));
+
     /* ---- 7 ---- */
     const t7 = await p.evaluate(() => mf.audio.currentTime);
     await p.evaluate(() => {

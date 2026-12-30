@@ -475,6 +475,8 @@
      suffit pas à Safari), sauf dans les champs de saisie. */
   *{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   input, textarea{ -webkit-user-select:text; user-select:text; }
+  /* (v423) Rien ne se traîne : le glisser-déposer d'Android vibre en partant. */
+  img, a{ -webkit-user-drag:none; }
   html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; -webkit-tap-highlight-color:transparent; height:100%; overscroll-behavior:none; background-color:#15100B; background-image:linear-gradient(180deg, rgba(18,14,10,0.6) 0%, rgba(18,14,10,0.28) 22%, rgba(18,14,10,0.26) 62%, rgba(18,14,10,0.5) 100%), var(--scene); background-size:cover; background-position:center; background-repeat:no-repeat; }
   /* iOS 27 / plein écran : on étire le fond jusqu'au plus GRAND viewport (lvh),
      au-delà de la barre d'accueil -> plus de bande noire en bas. */
@@ -15884,12 +15886,15 @@ function poserNiveauFichier(){
   if(!mf.pcm) return;
   const niveau = niveauVoulu();
   if(mf.url && niveau === mf.niveau) return;
+  /* (v423) Le fichier d'abord, la position ensuite : lue avant le calcul,
+     elle faisait reculer le morceau de la durée du calcul. */
+  const url = URL.createObjectURL(wavMusique(mf.pcm, niveau / mf.norm));
   const a = elementMusique();
   const surMorceau = !!mf.url && a.src === mf.url;
   const jouait = surMorceau && !a.paused;
   const pos = surMorceau ? a.currentTime : (mf.position || 0);
   const ancien = mf.url;
-  mf.url = URL.createObjectURL(wavMusique(mf.pcm, niveau / mf.norm));
+  mf.url = url;
   mf.niveau = niveau;
   mf.position = pos;
   if(jouait || mf.voulu){
@@ -15900,8 +15905,25 @@ function poserNiveauFichier(){
 }
 function planifierVolumeFichier(){
   clearTimeout(mf.volT);
-  if(!mf.pcm) return;
-  mf.volT = setTimeout(poserNiveauFichier, 350);   // quand on lâche le curseur
+  if(!mf.pcm || mf.glisse) return;   // (v423) au doigt, le fichier attend le lâcher
+  mf.volT = setTimeout(poserNiveauFichier, 350);
+}
+/* (v423) LE MOMENT LE PLUS CALME DE LA SECONDE QUI VIENT. Le fichier refait
+   repart avec un court blanc : posé entre deux notes plutôt que sur un
+   accord, il ne s'entend plus. On cherche, de 0,15 à 1,2 s devant la
+   lecture, la tranche de 25 ms la plus faible du morceau. */
+function momentCalme(a){
+  try{
+    const pcm = mf.pcm, total = pcm.length / 2, t0 = a.currentTime;
+    const pas = Math.round(MUSIQUE_SR * 0.025), debut = Math.round((t0 + 0.15) * MUSIQUE_SR), fin = Math.round((t0 + 1.2) * MUSIQUE_SR);
+    let mieux = -1, min = Infinity;
+    for(let s = debut; s + pas < fin; s += pas){
+      let e = 0;
+      for(let k = 0; k < pas; k += 3){ const i = ((s + k) % total) * 2; const v = pcm[i] + pcm[i + 1]; e += v * v; }
+      if(e < min){ min = e; mieux = s; }
+    }
+    return mieux < 0 ? 0 : Math.max(0, (mieux / MUSIQUE_SR - t0) * 1000 - 40);
+  }catch(e){ return 0; }
 }
 function lancerFichier(){
   const a = mf.audio;
@@ -16274,7 +16296,7 @@ function reglagesHtml(){
       <div class="set-row vol-ligne">
         <span class="set-ico vol">${ICONS.speakerOn}</span>
         <span class="set-txt"><b>${T("Volume")}</b></span>
-        <input type="range" class="vol" id="volSlider" min="0" max="1" step="0.05" value="${settings.volume}" style="--vol:${pct}%" aria-label="${T("Volume de la musique")}" oninput="setVolume(parseFloat(this.value), this)">
+        <input type="range" class="vol" id="volSlider" min="0" max="1" step="0.01" value="${settings.volume}" style="--vol:${pct}%" aria-label="${T("Volume de la musique")}" oninput="setVolume(parseFloat(this.value), this)" onchange="volumeLache()">
         <span class="vol-val" id="volPct">${pct}%</span>
       </div>
       </div>
@@ -16432,11 +16454,27 @@ function setRapport(on){
   if(!settings.rapport){ try{ localStorage.removeItem("bt_erreurs"); }catch(e){} }
   if(settings.sfx){ playTap(); }
 }
+/* (v423) Au doigt (el donné), le fichier de musique de l'iPhone attend le
+   lâcher (voir volumeLache) ; l'enregistrement aussi, à 0,4 s près. */
+let volSauveT = 0;
 function setVolume(v, el){
-  settings.volume = Math.min(1, Math.max(0, v)); saveSettings(); applyVolume();
+  settings.volume = Math.min(1, Math.max(0, v));
+  if(el){ mf.glisse = true; clearTimeout(mf.lacheT); mf.lacheT = setTimeout(volumeLache, 1500); }
+  applyVolume();
   const pct = Math.round(settings.volume*100);
   const t = document.getElementById("volPct"); if(t) t.textContent = pct + "%";
   if(el) el.style.setProperty("--vol", pct + "%");
+  clearTimeout(volSauveT); volSauveT = setTimeout(saveSettings, 400);
+}
+function volumeLache(){
+  clearTimeout(mf.lacheT);
+  mf.glisse = false;
+  clearTimeout(volSauveT); saveSettings();
+  if(!musiqueFichier() || !mf.pcm) return;
+  clearTimeout(mf.volT);
+  const a = mf.audio;
+  const joue = !!(a && mf.url && a.src === mf.url && !a.paused);
+  mf.volT = setTimeout(poserNiveauFichier, joue ? momentCalme(a) : 0);
 }
 
 document.addEventListener("visibilitychange", ()=>{
@@ -30900,6 +30938,7 @@ function brancherSite(veil, f){
   }
   if(doc._brancheParLeJeu) return;
   doc._brancheParLeJeu = true;
+  protegerAppuiLong(doc);   // (v423) le site dans le jeu ne vibre pas non plus
   doc.addEventListener("click", (e)=>{
     const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if(!a || e.defaultPrevented) return;
@@ -42363,8 +42402,64 @@ function inTextField(t){
   if(t && t.nodeType !== 1) t = t.parentElement;
   return !!(t && t.closest && t.closest("input, textarea"));
 }
-document.addEventListener("selectstart", (e)=>{ if(!inTextField(e.target)) e.preventDefault(); });
-document.addEventListener("contextmenu", (e)=>{ if(!inTextField(e.target)) e.preventDefault(); });
+/* ===== (v423) L'APPUI LONG NE VIBRE PLUS SUR ANDROID =====
+   « Sur Android, la vibration n'a pas été retirée… je l'ai ressentie quand
+     j'ouvre un volet déroulant, ou lorsque je fais un appui prolongé. »
+   Le jeu ne fait jamais vibrer (aucun navigator.vibrate) : c'est Chrome. Il
+   vibre quand un appui long est « pris » par la page — et c'est précisément
+   ce que faisait la ceinture qui était ici : en refusant le menu contextuel
+   PARTOUT, elle disait à Chrome « appui long traité », et Chrome le
+   signalait d'une vibration, à chaque appui long (sur une bulle, avant que
+   son menu ne s'ouvre ; sur une carte ; n'importe où).
+   Au doigt, on ne refuse donc plus le menu là où il n'y en a pas : ni lien,
+   ni image, rien à sélectionner (user-select:none partout) — Chrome n'ouvre
+   rien, ne prend rien, ne vibre pas. Restent les liens (le site dans le
+   jeu) : leur adresse est mise de côté le temps d'un appui long, pour que
+   Chrome n'y voie plus de lien à proposer (rendue au lâcher, avant le clic).
+   Et rien ne se traîne (le glisser-déposer d'Android vibre en partant).
+   À la souris (ordinateur), le clic droit reste refusé comme avant ; iOS ne
+   lance pas cet événement au doigt (sa loupe est coupée par le style). */
+let doigtAppuiLong = 0;
+function protegerAppuiLong(doc){
+  if(!doc || doc._appuiLong) return;
+  doc._appuiLong = true;
+  const elt = (t) => (t && t.nodeType !== 1) ? t.parentElement : t;
+  const champ = (t) => { t = elt(t); return !!(t && t.closest && t.closest("input, textarea")); };
+  doc.addEventListener("selectstart", (e)=>{ if(!champ(e.target)) e.preventDefault(); });
+  doc.addEventListener("contextmenu", (e)=>{
+    const t = elt(e.target);
+    if(champ(t)) return;
+    const auDoigt = e.pointerType === "touch" || performance.now() - doigtAppuiLong < 2500;
+    if(auDoigt && !(t && t.closest && t.closest("a[href], img, video, audio"))) return;   // rien ne s'ouvrirait : Chrome ne vibre pas
+    e.preventDefault();
+  });
+  doc.addEventListener("dragstart", (e)=>{ if(!champ(e.target)) e.preventDefault(); });
+  if(doc !== document && doc.head){
+    const st = doc.createElement("style");
+    st.textContent = "*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}img{pointer-events:none}img,a{-webkit-user-drag:none}";
+    doc.head.appendChild(st);
+  }
+  /* L'adresse d'un lien, mise de côté pendant un appui long. */
+  let lien = null, minuteur = 0, x0 = 0, y0 = 0;
+  const rendre = ()=>{
+    clearTimeout(minuteur); minuteur = 0;
+    if(lien && lien.hasAttribute("data-href-tenu")){ lien.setAttribute("href", lien.getAttribute("data-href-tenu")); lien.removeAttribute("data-href-tenu"); }
+    lien = null;
+  };
+  doc.addEventListener("pointerdown", (e)=>{
+    rendre();
+    if(e.pointerType !== "touch") return;
+    doigtAppuiLong = performance.now();
+    const t = elt(e.target), a = t && t.closest ? t.closest("a[href]") : null;
+    if(!a) return;
+    lien = a; x0 = e.clientX; y0 = e.clientY;
+    minuteur = setTimeout(()=>{ minuteur = 0; if(lien === a && a.isConnected){ a.setAttribute("data-href-tenu", a.getAttribute("href")); a.removeAttribute("href"); } }, 280);
+  }, { capture:true, passive:true });
+  doc.addEventListener("pointermove", (e)=>{ if(lien && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) rendre(); }, { capture:true, passive:true });
+  doc.addEventListener("pointerup", rendre, { capture:true, passive:true });
+  doc.addEventListener("pointercancel", rendre, { capture:true, passive:true });
+}
+protegerAppuiLong(document);
 
 let fsPending = false;
 /* JAMAIS de bascule plein écran quand on touche un CHAMP DE SAISIE, ni quand un

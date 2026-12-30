@@ -1,102 +1,92 @@
-/* ====== L'APPUI LONG OUVRE SOUS LE DOIGT (v314) ======
-   « Quand je reste appuyé, au bout d'un certain délai, j'aimerais que ça
-     s'ouvre avant que j'aie eu le temps de lâcher mon doigt. »
-   Une discussion de groupe, de vrais touchers (CDP) :
-     1. doigt posé 0,65 s sur une bulle, SANS lâcher : le menu du message est
-        déjà ouvert ;
-     2. on lâche : il reste ouvert (le clic du lâcher ne referme rien) ;
-     3. une action du menu, touchée ensuite, répond (« Copier » le referme) ;
-     4. (v343) un simple toucher ne fait RIEN — ni menu, ni réponse : c'est
-        l'appui long qui ouvre le menu, « Répondre » en tête (« ça suit la
-        norme, ce qui est fait partout sur les réseaux »). Pareil avec un
-        serveur qui ne sait pas encore les réponses. (En v332, le toucher
-        préparait la réponse ; ce banc touchait alors « la première action
-        du menu » pour toucher « Copier » — c'est maintenant « Répondre » :
-        il cherche « Copier » par son nom.) ;
-     5. un doigt qui glisse (on fait défiler) n'ouvre rien ;
-     6. aucune erreur.
+/* ====== BANC « L'APPUI LONG NE VIBRE PLUS » (v423) ======
+   « Sur Android, la vibration n'a pas été retirée… je l'ai ressentie quand
+     j'ouvre un volet déroulant, ou lorsque je fais un appui prolongé. »
+   Chrome vibre quand la page « prend » un appui long — et refuser le menu
+   contextuel, c'est le prendre. Ce banc exige :
+     1. au doigt, sur une surface sans lien ni image (une carte, une bulle),
+        le menu contextuel n'est PAS refusé : il n'y a rien à ouvrir, Chrome
+        ne prend rien, ne vibre pas ;
+     2. au doigt, sur un lien ou une image, il l'est toujours (sinon le menu
+        « Ouvrir dans un onglet » s'ouvrirait) ;
+     3. à la souris (clic droit d'ordinateur), il l'est toujours, partout ;
+     4. dans un champ de saisie, il ne l'est jamais (coller, copier) ;
+     5. un lien tenu du doigt perd son adresse le temps de l'appui long (rien
+        à proposer pour Chrome), et la retrouve au lâcher, avant le clic ;
+     6. rien ne se traîne : ni image ni lien (dragstart refusé) ;
+     7. le site dans le jeu reçoit les mêmes protections ;
+     8. aucune erreur.
    Usage : node banc-essai/appui-long.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
-const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const AND = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Mobile Safari/537.36';
 let ko = 0;
-const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  ') + q + (d ? '   (' + d + ')' : '')); };
-const attends = (ms) => new Promise(r => setTimeout(r, ms));
-
+const dit = (m, ok, d) => { if (!ok) ko++; console.log('  ' + (ok ? 'OK' : 'KO') + '  ' + m + (d ? '   (' + d + ')' : '')); };
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-  const ctx = await nav.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1, userAgent: IOS, hasTouch: true, isMobile: true, serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
-  const p = await ctx.newPage();
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
-  const cdp = await ctx.newCDPSession(p);
-  await p.addInitScript(() => { localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1'); });
-  await p.goto(URL);
-  await p.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 20000 });
-  await p.evaluate(() => {
-    document.documentElement.classList.add('is-standalone');
-    compte.dispo = true; compte.session = { user: { id: 'moi-0', email: 'j@e.net' } }; compte.etape = 'connecte';
-    grp.installe = true; grp.ouverts = true; grp.etat = { participe: 'ok', moderateur: false, reponses: true };
-    grp.liste = [{ id: 'g1', nom: 'Les amis du jeudi', teinte: 2, non_lus: 0, nb_membres: 2, code: '7UHF5T', role: 'membre' }];
-    grp.membres = { g1: [{ membre: 'moi-0', role: 'membre', muet_jusqu: null }, { membre: 'u-2', role: 'proprietaire', muet_jusqu: null }] };
-    grp.profils = { 'moi-0': { nom: 'Taylor', couleur: '#4C86E8' }, 'u-2': { nom: 'Sam', couleur: '#E8574C' } };
-    const t = Date.now(), msgs = [];
-    for (let i = 1; i <= 12; i++) msgs.push({ id: i, groupe: 'g1', auteur: i % 3 ? 'u-2' : 'moi-0', genre: 'texte', texte: 'Message numéro ' + i, cree_le: new Date(t - (30 - i) * 60000).toISOString() });
-    grp.fils = { g1: { charge: true, tout: true, messages: msgs } };
-    grp.courant = 'g1'; state.screen = 'groupe'; render();
-  });
-  await attends(1300);
-  const bulle = () => p.evaluate(() => { const b = [...document.querySelectorAll('#fil .b-eux .b-bulle')].pop(); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-  const pose = (x, y) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  const glisse = (x, y) => cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
-  const leve = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  const feuille = () => p.evaluate(() => { const v = document.querySelectorAll('#grpActionsVeil'); return { n: v.length, ouverte: v.length === 1 && !v[0].classList.contains('closing'), cite: !!document.querySelector('#compo .compo-cite') }; });
-  const fermer = async () => { await p.evaluate(() => { try { fermerFeuilleGroupe('grpActionsVeil'); } catch (e) {} }); await attends(700); };
-
-  /* 1-2 : l'appui long */
-  let b = await bulle();
-  await pose(b.x, b.y);
-  await attends(650);
-  const pendant = await feuille();
-  dit('doigt posé 0,65 s, sans lâcher : le menu du message est ouvert', pendant.ouverte, JSON.stringify(pendant));
-  await leve();
-  await attends(500);
-  const apres = await feuille();
-  dit('… on lâche : il reste ouvert, une seule fois — et aucune réponse ne se prépare', apres.ouverte && apres.n === 1 && !apres.cite, JSON.stringify(apres));
-  /* 3 : une action du menu répond */
-  const copier = await p.evaluate(() => { const l = [...document.querySelectorAll('#grpActionsVeil .grp-liste-act > *')].find(x => /Copier/.test(x.textContent)); const r = l.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-  await pose(copier.x, copier.y); await attends(60); await leve();
-  await attends(700);
-  dit('une action touchée ensuite répond (« Copier » referme le menu)', !(await feuille()).ouverte);
-  await fermer();
-
-  /* 4 : (v343) le simple toucher ne fait rien */
-  await p.evaluate(() => { try { annulerReponse(); } catch (e) {} });
-  await attends(300);
-  b = await bulle();
-  await pose(b.x, b.y); await attends(80); await leve();
-  await attends(500);
-  const t4 = await feuille();
-  dit('(v343) un simple toucher ne fait rien : ni menu, ni réponse', !t4.ouverte && !t4.cite, JSON.stringify(t4));
-  await p.evaluate(() => { grp.etat.reponses = false; });
-  b = await bulle();
-  await pose(b.x, b.y); await attends(80); await leve();
-  await attends(500);
-  const t4b = await feuille();
-  dit('   un serveur qui ne sait pas encore les réponses : pareil, rien', !t4b.ouverte && !t4b.cite, JSON.stringify(t4b));
-  await fermer();
-  await p.evaluate(() => { grp.etat.reponses = true; });
-
-  /* 5 : on fait défiler */
-  b = await bulle();
-  await pose(b.x, b.y);
-  for (let i = 1; i <= 6; i++) { await glisse(b.x, b.y + i * 8); await attends(30); }
-  await attends(600);
-  const defile = await feuille();
-  await leve(); await attends(400);
-  dit('un doigt qui glisse fait défiler, et n\'ouvre rien (ni menu, ni réponse)', !defile.ouverte && !defile.cite && !(await feuille()).ouverte, JSON.stringify(defile));
-
-  dit('aucune erreur', errs.length === 0, errs.slice(0, 2).join(' | '));
+  const errs = [];
+  try {
+    const ctx = await nav.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: AND, serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message));
+    await p.route('**/supabase-js@2*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+    await p.route(/supabase\.co|googlesyndication/, r => r.abort());
+    await p.addInitScript(() => { localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1'); });
+    await p.goto(URL);
+    await p.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 25000 });
+    await p.waitForTimeout(500);
+    const r = await p.evaluate(async () => {
+      const zone = document.createElement('div');
+      zone.innerHTML = '<div id="t-carte" style="height:60px">carte</div><a id="t-lien" href="#ailleurs" style="display:block;height:40px">lien</a><img id="t-img" alt="" width="20" height="20" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><input id="t-champ">';
+      document.body.appendChild(zone);
+      const menu = (el, doigt) => {
+        if (doigt) el.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, clientX: 5, clientY: 5 }));
+        else el.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true }));
+        const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        el.dispatchEvent(ev);
+        el.dispatchEvent(new PointerEvent('pointerup', { pointerType: doigt ? 'touch' : 'mouse', bubbles: true }));
+        return ev.defaultPrevented;
+      };
+      const carte = document.getElementById('t-carte'), lien = document.getElementById('t-lien'), img = document.getElementById('t-img'), champ = document.getElementById('t-champ');
+      doigtAppuiLong = 0;
+      const auDoigt = { carte: menu(carte, true), lien: menu(lien, true), img: menu(img, true), champ: menu(champ, true) };
+      await new Promise(res => setTimeout(res, 2600));   // plus de doigt récent : la souris décide
+      doigtAppuiLong = 0;
+      const souris = { carte: menu(carte, false), lien: menu(lien, false), champ: menu(champ, false) };
+      /* 5. un lien tenu */
+      lien.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, clientX: 5, clientY: 5 }));
+      await new Promise(res => setTimeout(res, 420));
+      const tenu = !lien.hasAttribute('href') && lien.getAttribute('data-href-tenu') === '#ailleurs';
+      lien.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
+      const rendu = lien.getAttribute('href') === '#ailleurs' && !lien.hasAttribute('data-href-tenu');
+      /* 6. rien ne se traîne */
+      const glisse = (el) => { const ev = new DragEvent('dragstart', { bubbles: true, cancelable: true }); el.dispatchEvent(ev); return ev.defaultPrevented; };
+      const traine = { img: glisse(img), lien: glisse(lien), champ: glisse(champ) };
+      const style = getComputedStyle(img).webkitUserDrag || getComputedStyle(img).getPropertyValue('-webkit-user-drag');
+      zone.remove();
+      return { auDoigt, souris, tenu, rendu, traine, style };
+    });
+    dit('1. au doigt, sur une carte, le menu n\'est pas refusé (Chrome ne prend rien, ne vibre pas)', r.auDoigt.carte === false, JSON.stringify(r.auDoigt));
+    dit('2. au doigt, sur un lien ou une image, il l\'est toujours', r.auDoigt.lien === true && r.auDoigt.img === true, JSON.stringify(r.auDoigt));
+    dit('3. à la souris, il l\'est partout hors des champs', r.souris.carte === true && r.souris.lien === true, JSON.stringify(r.souris));
+    dit('4. dans un champ, jamais', r.auDoigt.champ === false && r.souris.champ === false);
+    dit('5. un lien tenu perd son adresse pendant l\'appui long et la retrouve au lâcher', r.tenu && r.rendu, JSON.stringify({ tenu: r.tenu, rendu: r.rendu }));
+    dit('6. rien ne se traîne (image, lien), un champ garde son glisser', r.traine.img && r.traine.lien && !r.traine.champ && r.style === 'none', JSON.stringify(r.traine) + ' style ' + r.style);
+    const site = await p.evaluate(async () => {
+      const f = document.createElement('iframe'); f.src = 'faq/'; document.body.appendChild(f);
+      await new Promise(res => f.addEventListener('load', res, { once: true }));
+      brancherSite(document.createElement('div'), f);
+      const d = f.contentDocument, a = d.querySelector('a[href]');
+      const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      d.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+      d.body.dispatchEvent(ev);
+      const out = { protege: !!d._appuiLong, corps: ev.defaultPrevented, style: [...d.querySelectorAll('style')].some(s => /user-drag:none/.test(s.textContent)), lien: !!a };
+      f.remove();
+      return out;
+    });
+    dit('7. le site dans le jeu reçoit les mêmes protections', site.protege && site.corps === false && site.style, JSON.stringify(site));
+  } catch (e) { ko++; console.log('  KO  le banc s\'est arrêté : ' + e.message); }
+  dit('8. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));
   await nav.close();
-  console.log(ko ? '\n  ECHEC — ' + ko + ' point(s)' : '\n  OK — l\'appui long ouvre sous le doigt');
+  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — l\'appui long ne vibre plus');
   process.exit(ko ? 1 : 0);
 })();
