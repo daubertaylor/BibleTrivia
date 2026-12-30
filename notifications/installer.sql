@@ -318,7 +318,7 @@ grant execute on function public.rappels_etat(text) to anon, authenticated;
 create or replace function public._messages_a_prevenir() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.genre in ('texte', 'partie') and to_regnamespace('net') is not null then
+  if new.genre in ('texte', 'partie', 'sondage') and to_regnamespace('net') is not null then   -- (v424) un sondage prévient comme un message
     begin
       perform net.http_post(
         url     := 'https://chyuckryusxzssezesuw.supabase.co/functions/v1/rappels',

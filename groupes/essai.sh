@@ -373,6 +373,49 @@ dit "E supprime son compte, seul dans son groupe" "$(F_ $E "supprimer_mon_compte
 dit "  ... le groupe vide s'éteint" "$(Q -c "select (supprime_le is not null)::text from public.groupes where id = '$GE'")" "true"
 dit "un non-connecté ne supprime rien" "$(refuse "$(Q -c "begin; set local role anon; select supprimer_mon_compte(); commit;" 2>&1 | head -1)")" "refusé"
 
+# ---- 10 bis. (v424) supprimé par qui, changements écrits, sondages ----------
+titre "(v424) supprimé par qui, changements du groupe, sondages"
+R $B "select rejoindre_groupe('$GO', null)" >/dev/null
+MS=$(vieillir; R $B "select envoyer_message('$GO', 'je me suis trompé', 'texte', null)->>'id'")
+dit "B supprime son propre message" "$(F_ $B "supprimer_message($MS)")" "ok"
+dit "  ... la ligne dit qui (son nom)" "$(R $C "select donnees->>'nom' from messages where id = $MS")" "$(R $B "select nom from profils where id = '$B'")"
+dit "  ... et pas la modération" "$(R $C "select coalesce(donnees->>'moderation', 'non') from messages where id = $MS")" "non"
+MS2=$(vieillir; R $C "select envoyer_message('$GO', 'message de C', 'texte', null)->>'id'")
+dit "la modération (A) supprime le message de C" "$(F_ $A "supprimer_message($MS2)")" "ok"
+dit "  ... la ligne dit « la modération »" "$(R $B "select donnees->>'moderation' from messages where id = $MS2")" "true"
+dit "  ... sans le nom de qui modère" "$(R $B "select coalesce(donnees->>'nom', 'aucun') from messages where id = $MS2")" "aucun"
+dit "  ... et le texte est parti" "$(R $B "select texte from messages where id = $MS2")" ""
+dit "B ne supprime pas le message d'un autre" "$(F_ $B "supprimer_message((select max(id) from messages where groupe = '$GO' and auteur = '$C' and supprime_le is null))")" "interdit"
+dit "A renomme le groupe" "$(F_ $A "modifier_groupe('$GO', 'Bible pour tous et toutes', 'Ouvert à tous', true, 0, null)")" "ok"
+dit "  ... la discussion le dit, avec le nouveau nom" "$(R $B "select donnees->>'nouveau' from messages where groupe = '$GO' and texte = 'renomme' order by id desc limit 1")" "Bible pour tous et toutes"
+dit "  ... une description inchangée ne dit rien" "$(R $B "select count(*) from messages where groupe = '$GO' and texte = 'description'")" "0"
+dit "A change la description et passe le groupe en privé" "$(F_ $A "modifier_groupe('$GO', 'Bible pour tous et toutes', 'Entre amis', false, 0, null)")" "ok"
+dit "  ... deux lignes : description, privé" "$(R $B "select string_agg(texte, ',' order by id) from (select texte, id from messages where groupe = '$GO' and genre = 'systeme' order by id desc limit 2) z")" "description,prive"
+R $A "select modifier_groupe('$GO', 'Bible pour tous et toutes', 'Entre amis', false, 3, null)" >/dev/null
+dit "  ... la couleur seule ne dit rien" "$(R $B "select count(*) from messages where groupe = '$GO' and texte in ('renomme','description','public','prive')")" "3"
+R $A "select modifier_groupe('$GO', 'Bible pour tous et toutes', 'Entre amis', true, 3, null)" >/dev/null
+vieillir
+SD=$(R $B "select envoyer_message('$GO', '', 'sondage', '{\"q\":\"Quel livre lire ensemble ?\",\"o\":[\"Jean\",\"Marc\",\"Ruth\"]}'::jsonb)->>'id'")
+dit "B crée un sondage à trois réponses" "$(R $C "select genre || ':' || jsonb_array_length(donnees->'o') || ':' || (donnees->>'n') from messages where id = '$SD'")" "sondage:3:[0, 0, 0]"
+dit "une seule réponse ne fait pas un sondage" "$(vieillir; F_ $B "envoyer_message('$GO', '', 'sondage', '{\"q\":\"Une question ?\",\"o\":[\"Oui\"]}'::jsonb)")" "sondage_invalide"
+dit "les mots interdits valent aussi dans un sondage" "$(vieillir; F_ $C "envoyer_message('$GO', '', 'sondage', '{\"q\":\"Une question ?\",\"o\":[\"merde\",\"non\"]}'::jsonb)")" "mot_interdit"
+dit "C vote « Marc »" "$(F_ $C "voter_sondage($SD, 1)")" "ok"
+dit "A vote « Marc »" "$(F_ $A "voter_sondage($SD, 1)")" "ok"
+dit "  ... les comptes sont dans le message" "$(R $B "select donnees->>'n' from messages where id = $SD")" "[0, 2, 0]"
+dit "C change d'avis (un sondage simple se revote)" "$(F_ $C "voter_sondage($SD, 2)")" "ok"
+dit "  ... les comptes suivent" "$(R $B "select donnees->>'n' from messages where id = $SD")" "[0, 1, 1]"
+dit "chacun ne relit que son vote" "$(R $C "select count(*) || ':' || max(choix) from sondages_votes where message = $SD")" "1:2"
+dit "un choix hors des réponses est refusé" "$(F_ $C "voter_sondage($SD, 3)")" "choix"
+dit "personne n'écrit un vote à la main" "$(refuse "$(R $C "insert into sondages_votes values ($SD, '$C', 0)")")" "refusé"
+vieillir
+SQ=$(R $A "select envoyer_message('$GO', '', 'sondage', '{\"q\":\"Qui a construit l arche ?\",\"o\":[\"Moise\",\"Noe\"],\"b\":1}'::jsonb)->>'id'")
+dit "A pose une question de quiz (bonne réponse : Noé)" "$(R $B "select donnees->>'b' from messages where id = $SQ")" "1"
+dit "B répond « Moïse »" "$(F_ $B "voter_sondage($SQ, 0)")" "ok"
+dit "  ... une question de quiz ne se revote pas" "$(F_ $B "voter_sondage($SQ, 1)")" "deja"
+dit "supprimer le sondage" "$(F_ $B "supprimer_message($SD)")" "ok"
+dit "  ... emporte ses votes" "$(Q -c "select count(*) from public.sondages_votes where message = $SD")" "0"
+dit "un sondage compte comme non-lu (pas une ligne du jeu)" "$(R $C "select (x->>'non_lus')::int > 0 from mes_groupes() x where x->>'id' = '$GO'")" "t"
+
 # ---- 11. le direct -------------------------------------------------------------
 titre "le direct"
 dit "les messages sont diffusés" "$(Q -c "select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'messages'")" "1"

@@ -115,15 +115,33 @@ create table if not exists public.messages (
   id           bigint generated always as identity primary key,
   groupe       uuid not null references public.groupes(id) on delete cascade,
   auteur       uuid references auth.users(id) on delete cascade,    -- null : un mot du jeu
-  genre        text not null default 'texte' check (genre in ('texte','partie','systeme')),
+  genre        text not null default 'texte' check (genre in ('texte','partie','systeme','sondage')),
   texte        text not null default '' check (char_length(texte) <= 500),
   donnees      jsonb not null default '{}'::jsonb check (pg_column_size(donnees) < 2000),
   cree_le      timestamptz not null default now(),
   masque       boolean not null default false,    -- retiré par la modération ou par signalements
   supprime_le  timestamptz
 );
+-- (v424) LES SONDAGES : un genre de plus. La contrainte se refait pour une
+-- table déjà installée (create table if not exists ne la touche pas).
+alter table public.messages drop constraint if exists messages_genre_check;
+alter table public.messages add constraint messages_genre_check check (genre in ('texte','partie','systeme','sondage'));
 create index if not exists messages_par_groupe on public.messages (groupe, id desc);
 create index if not exists messages_par_auteur on public.messages (auteur, cree_le desc);
+
+-- (v424) LES VOTES D'UN SONDAGE. Un vote par membre et par sondage. Chacun
+-- ne relit que le sien (pour savoir ce qu'il a coché) ; les autres ne voient
+-- que les comptes, rangés dans le message lui-même (donnees.n) — le direct
+-- les apporte à tout le groupe à chaque vote. Personne n'y écrit
+-- directement : voter_sondage() seulement.
+create table if not exists public.sondages_votes (
+  message  bigint not null references public.messages(id) on delete cascade,
+  membre   uuid   not null references auth.users(id) on delete cascade,
+  choix    int    not null check (choix between 0 and 3),
+  le       timestamptz not null default now(),
+  primary key (message, membre)
+);
+alter table public.sondages_votes enable row level security;
 
 -- Le texte d'un message MASQUÉ ne reste pas dans la table que les membres
 -- lisent : il part ici, où seuls les modérateurs et les admins du groupe le
@@ -456,6 +474,11 @@ drop policy if exists "les messages de ses groupes" on public.messages;
 create policy "les messages de ses groupes" on public.messages for select to authenticated
   using ((public._membre(groupe, auth.uid()) or public._moderateur(auth.uid()))
          and not public._bloque(auth.uid(), auteur));
+
+drop policy if exists "son propre vote" on public.sondages_votes;
+create policy "son propre vote" on public.sondages_votes for select to authenticated
+  using (membre = auth.uid());
+revoke insert, update, delete on public.sondages_votes from anon, authenticated;
 
 drop policy if exists "les textes cachés, pour décider" on public.messages_caches;
 create policy "les textes cachés, pour décider" on public.messages_caches for select to authenticated
@@ -869,7 +892,7 @@ begin
     if p_donnees is not null and coalesce(p_donnees->>'reponse', '') ~ '^[0-9]{1,18}$' then
       select x.id into rep from public.messages x
        where x.id = (p_donnees->>'reponse')::bigint and x.groupe = p_groupe
-         and x.genre in ('texte','partie') and not coalesce(x.masque, false) and x.supprime_le is null;
+         and x.genre in ('texte','partie','sondage') and not coalesce(x.masque, false) and x.supprime_le is null;
       if rep is not null then d := d || jsonb_build_object('reponse', rep); end if;
     end if;
   elsif genre = 'partie' then
@@ -897,6 +920,31 @@ begin
       return jsonb_build_object('ok', false, 'erreur', 'parties_trop_vite'); end if;
     t := '';
     d := jsonb_build_object('code', p_donnees->>'code');
+  elsif genre = 'sondage' then
+    -- (v424) UN SONDAGE : une question, de deux à quatre réponses, et — si
+    -- l'auteur en marque une — la bonne : le sondage devient alors une
+    -- question de quiz pour le groupe. Les mêmes règles que le texte (mots,
+    -- coordonnées dans un public), et jamais en rafale : cinq secondes entre
+    -- deux sondages, dix par heure.
+    t := btrim(coalesce(p_donnees->>'q', ''));
+    if char_length(t) < 3 or char_length(t) > 140 then return jsonb_build_object('ok', false, 'erreur', 'sondage_invalide'); end if;
+    if jsonb_typeof(p_donnees->'o') <> 'array' or jsonb_array_length(p_donnees->'o') not between 2 and 4 then
+      return jsonb_build_object('ok', false, 'erreur', 'sondage_invalide'); end if;
+    select coalesce(jsonb_agg(btrim(e) order by k), '[]'::jsonb) into nommes
+      from jsonb_array_elements_text(p_donnees->'o') with ordinality as x(e, k);
+    if exists (select 1 from jsonb_array_elements_text(nommes) e where char_length(e) < 1 or char_length(e) > 60) then
+      return jsonb_build_object('ok', false, 'erreur', 'sondage_invalide'); end if;
+    if public._interdit(t) or exists (select 1 from jsonb_array_elements_text(nommes) e where public._interdit(e)) then
+      return jsonb_build_object('ok', false, 'erreur', 'mot_interdit'); end if;
+    if g.ouvert and (public._coordonnees(t) or exists (select 1 from jsonb_array_elements_text(nommes) e where public._coordonnees(e))) then
+      return jsonb_build_object('ok', false, 'erreur', 'coordonnees'); end if;
+    if exists (select 1 from public.messages x where x.auteur = moi and x.genre = 'sondage' and x.cree_le > now() - interval '5 seconds')
+       or (select count(*) from public.messages x where x.auteur = moi and x.genre = 'sondage' and x.cree_le > now() - interval '1 hour') >= 10 then
+      return jsonb_build_object('ok', false, 'erreur', 'trop_vite'); end if;
+    d := jsonb_build_object('q', t, 'o', nommes,
+           'n', (select jsonb_agg(0) from generate_series(1, jsonb_array_length(nommes))));
+    if coalesce(p_donnees->>'b', '') ~ '^[0-3]$' and (p_donnees->>'b')::int < jsonb_array_length(nommes) then
+      d := d || jsonb_build_object('b', (p_donnees->>'b')::int); end if;
   else
     return jsonb_build_object('ok', false, 'erreur', 'genre');
   end if;
@@ -905,6 +953,39 @@ begin
   update public.groupes set dernier_message = now() where id = p_groupe;
   update public.membres set lu_jusqu = id_, recu_jusqu = greatest(recu_jusqu, id_) where groupe = p_groupe and membre = moi;
   return jsonb_build_object('ok', true, 'id', id_);
+end $$;
+
+-- (v424) VOTER À UN SONDAGE. Un membre du groupe (pas la modération de
+-- l'extérieur : un sondage se vit dedans), un choix parmi les réponses. Un
+-- sondage simple se revote ; une question de quiz (une bonne réponse
+-- marquée), non : la première réponse compte. Les comptes, recalculés,
+-- repartent dans le message : le direct les apporte à tout le groupe.
+create or replace function public.voter_sondage(p_message bigint, p_choix int) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  moi uuid := auth.uid();
+  etat text := public._peut_participer(moi);
+  x public.messages;
+  nb int;
+  avant int;
+  comptes jsonb;
+begin
+  if etat <> 'ok' then return jsonb_build_object('ok', false, 'erreur', etat); end if;
+  select * into x from public.messages where id = p_message;
+  if x.id is null or x.genre <> 'sondage' or x.supprime_le is not null or coalesce(x.masque, false) then
+    return jsonb_build_object('ok', false, 'erreur', 'introuvable'); end if;
+  if not public._membre(x.groupe, moi) then return jsonb_build_object('ok', false, 'erreur', 'pas_membre'); end if;
+  nb := jsonb_array_length(coalesce(x.donnees->'o', '[]'::jsonb));
+  if p_choix is null or p_choix < 0 or p_choix >= nb then return jsonb_build_object('ok', false, 'erreur', 'choix'); end if;
+  select v.choix into avant from public.sondages_votes v where v.message = p_message and v.membre = moi;
+  if avant is not null and x.donnees ? 'b' then
+    return jsonb_build_object('ok', false, 'erreur', 'deja', 'choix', avant); end if;
+  insert into public.sondages_votes (message, membre, choix) values (p_message, moi, p_choix)
+    on conflict (message, membre) do update set choix = excluded.choix, le = now();
+  select jsonb_agg((select count(*) from public.sondages_votes v where v.message = p_message and v.choix = k) order by k)
+    into comptes from generate_series(0, nb - 1) k;
+  update public.messages set donnees = donnees || jsonb_build_object('n', comptes) where id = p_message;
+  return jsonb_build_object('ok', true, 'choix', p_choix, 'n', comptes);
 end $$;
 
 -- FERMER SA PARTIE (v314) : celui qui l'a lancée, et lui seul. La bulle de
@@ -1093,8 +1174,16 @@ begin
   if m.id is null then return jsonb_build_object('ok', false, 'erreur', 'introuvable'); end if;
   if not (m.auteur = moi or public._moderateur(moi)) then
     return jsonb_build_object('ok', false, 'erreur', 'interdit'); end if;
-  update public.messages set texte = '', donnees = '{}'::jsonb, supprime_le = now() where id = p_message;
+  -- (v424) QUI L'A SUPPRIMÉ. « Le message supprimé dit par qui, modération
+  -- comprise. » Le texte part toujours ; il reste une ligne : « Benoît a
+  -- supprimé un message », ou « La modération a supprimé un message de
+  -- Benoît » — jamais le nom de la personne qui modère.
+  update public.messages set texte = '', supprime_le = now(),
+         donnees = case when m.auteur is distinct from moi then jsonb_build_object('moderation', true)
+                        else jsonb_build_object('par', moi, 'nom', public._nom(moi)) end
+   where id = p_message;
   delete from public.messages_caches where message = p_message;
+  delete from public.sondages_votes where message = p_message;
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -1320,6 +1409,8 @@ declare
   moi uuid := auth.uid();
   n text := btrim(coalesce(p_nom, ''));
   d text := btrim(coalesce(p_description, ''));
+  av public.groupes;
+  qui jsonb;
 begin
   if not (public._role(p_groupe, moi) in ('proprietaire','admin') or public._moderateur(moi)) then
     return jsonb_build_object('ok', false, 'erreur', 'interdit'); end if;
@@ -1327,9 +1418,25 @@ begin
   if char_length(d) > 160 then return jsonb_build_object('ok', false, 'erreur', 'description_longueur'); end if;
   if public._interdit(n) or public._interdit(d) then return jsonb_build_object('ok', false, 'erreur', 'mot_interdit'); end if;
   if coalesce(p_ouvert, false) and (public._coordonnees(n) or public._coordonnees(d)) then return jsonb_build_object('ok', false, 'erreur', 'coordonnees'); end if;
+  select * into av from public.groupes where id = p_groupe and supprime_le is null;
   update public.groupes set nom = n, description = d, ouvert = coalesce(p_ouvert, ouvert),
          teinte = greatest(0, least(7, coalesce(p_teinte, teinte))),
          logo = greatest(0, least(63, coalesce(p_logo, logo))) where id = p_groupe and supprime_le is null;
+  -- (v424) CE QUI CHANGE SE DIT DANS LA DISCUSSION : le nom, la
+  -- description, public ou privé — ce qui change ce que le groupe est. La
+  -- couleur et le logo, non : ils se voient. Un modérateur qui n'est ni
+  -- propriétaire ni admin du groupe agit au nom de la modération.
+  if av.id is not null then
+    qui := case when public._moderateur(moi) and coalesce(public._role(p_groupe, moi), '') not in ('proprietaire','admin')
+                then jsonb_build_object('moderation', true)
+                else jsonb_build_object('par', moi, 'nom', public._nom(moi)) end;
+    if av.nom is distinct from n then
+      perform public._annoncer(p_groupe, 'renomme', qui || jsonb_build_object('nouveau', n)); end if;
+    if av.description is distinct from d then
+      perform public._annoncer(p_groupe, 'description', qui); end if;
+    if p_ouvert is not null and av.ouvert is distinct from p_ouvert then
+      perform public._annoncer(p_groupe, case when p_ouvert then 'public' else 'prive' end, qui); end if;
+  end if;
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -1670,7 +1777,7 @@ begin
                                 '_maintenant_ms','_photo_valide','poser_photo','poser_photo_groupe','_borne','poser_stats',
                                 'mon_etat_groupes','poser_profil','accepter_regles','creer_groupe','groupe_par_code',
                                 'rejoindre_groupe','quitter_groupe','envoyer_message','fermer_partie','marquer_lu','marquer_recu','marquer_recus',
-                                'regler_notifs','supprimer_message',
+                                'regler_notifs','supprimer_message','voter_sondage',
                                 'signaler','bloquer','debloquer','moderer_membre','modifier_groupe','nouveau_code',
                                 'supprimer_groupe','groupes_publics','mes_groupes','moderation_ouverte',
                                 'traiter_signalement','bannis_du_groupe','venir_partie','commencer_partie','resultat_partie')
