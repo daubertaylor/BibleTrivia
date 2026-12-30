@@ -136,6 +136,22 @@ function secours(req, res) {
    Seulement la page du jeu : la page d'essai (essai/) vit sous le même
    service worker et garde l'ancienne règle. Et sans copie en cache (tout
    premier lancement), c'est le réseau, comme avant. */
+/* ===== (v424) UNE PAGE DU SITE, HORS LIGNE, DANS LE JEU =====
+   « Hors connexion, À propos ou les versets lancent une page bizarre. »
+   Une page du site jamais ouverte n'est pas rangée ; hors ligne, le secours
+   rendait alors la page du JEU, dans le cadre du site : le jeu entier,
+   imbriqué dans la fenêtre « À propos ». Le cadre reçoit maintenant cette
+   petite page, marquée « yada-hors-ligne » : le jeu la reconnaît et pose à
+   sa place, dans la langue du joueur, une carte « Pas de connexion » qui se
+   recharge toute seule quand le réseau revient (voir LE SITE HORS LIGNE dans
+   index.html). Le texte ci-dessous ne se lit que si le jeu ne la remplace
+   pas. */
+const PAGE_HORS_LIGNE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="yada-hors-ligne" content="1"><title>Yada</title>'
+  + '<style>html,body{margin:0;height:100%;background:#F4EFE7;color:#2A211B;font:16px/1.5 system-ui,sans-serif}body{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}b{display:block;font-size:1.1rem;margin-bottom:.4rem}</style>'
+  + '</head><body><div><b>Pas de connexion</b>Cette page a besoin d\u2019Internet.<br>No connection \u00b7 Sin conexi\u00f3n</div></body></html>';
+function siteHorsLigne() {
+  return new Response(PAGE_HORS_LIGNE, { status: 503, statusText: "hors ligne", headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
 const PAGE = new URL("./", self.registration.scope).href;
 function estLaPage(url) {
   const u = new URL(url); u.search = ""; u.hash = "";
@@ -188,7 +204,7 @@ self.addEventListener("fetch", (e) => {
         return res;
       }).catch(() => null);
       if (hit) { e.waitUntil(frais); return sansDetour(hit); }
-      return frais.then((res) => (res && (res.ok || res.type === "opaqueredirect")) ? res : secours(req, res));
+      return frais.then((res) => (res && (res.ok || res.type === "opaqueredirect")) ? res : siteHorsLigne());
     })));
     return;
   }

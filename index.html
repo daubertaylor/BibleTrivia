@@ -8159,6 +8159,13 @@
   .site-attente{ position:absolute; left:50%; top:32%; margin:0 0 0 -1rem; }
   #siteVeil.site-pret .site-attente{ display:none; }
   #siteVeil.site-pret.site-charge .site-attente{ display:block; z-index:3; top:40%; }
+  /* (v424) LE SITE HORS LIGNE : une carte calme à la place du cadre. */
+  .site-hors-ligne{ position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.55rem; padding:1.5rem 1.6rem 4rem; text-align:center; background:var(--page-fond); }
+  .site-hors-ligne .shl-ico{ display:inline-flex; width:2.6rem; height:2.6rem; color:var(--ink-soft); margin-bottom:0.2rem; }
+  .site-hors-ligne .shl-ico svg{ width:100%; height:100%; }
+  .site-hors-ligne b{ font-family:'Poppins',sans-serif; font-size:1.06rem; font-weight:700; color:var(--ink); }
+  .site-hors-ligne p{ margin:0; max-width:19rem; font-size:0.9rem; line-height:1.5; color:var(--ink-soft); }
+  .site-hors-ligne .grp-pill{ margin-top:0.5rem; }
   .site-bord{ position:absolute; left:0; top:0; bottom:0; width:18px; z-index:2; }
   .page-tete .sheet-title{ margin:0; min-width:0; justify-content:center; font-size:var(--t-page); font-weight:600; gap:0.45rem; }
   .page-tete .sheet-title .st-ico{ width:1.3rem; height:1.3rem; }
@@ -9408,6 +9415,8 @@ const TEXTES = {
     "Mon compte":"My account",
     "Identifiant":"Player ID",
     "Identifiant copié !":"Player ID copied!",
+    "Pas de réseau : ton compte se reconnectera tout seul.":"No network: your account will reconnect on its own.",
+    "Cette page a besoin d'Internet. Elle s'ouvrira dès que le réseau reviendra.":"This page needs the Internet. It will open as soon as the network is back.",
     "Lecture seule · modération":"Read only · moderation",
     "Tous les groupes":"All groups",
     "Voir le groupe":"View group",
@@ -10491,6 +10500,8 @@ const TEXTES = {
     "Mon compte":"Mi cuenta",
     "Identifiant":"ID de jugador",
     "Identifiant copié !":"¡ID de jugador copiado!",
+    "Pas de réseau : ton compte se reconnectera tout seul.":"Sin red: tu cuenta se volverá a conectar sola.",
+    "Cette page a besoin d'Internet. Elle s'ouvrira dès que le réseau reviendra.":"Esta página necesita Internet. Se abrirá en cuanto vuelva la red.",
     "Lecture seule · modération":"Solo lectura · moderación",
     "Tous les groupes":"Todos los grupos",
     "Voir le groupe":"Ver el grupo",
@@ -28066,14 +28077,25 @@ async function compteDemarrer(){
     compte.session = (data && data.session) || null;
   }catch(e){}
   /* Une session était rangée sur ce téléphone, et le serveur n'a pas voulu
-     la renouveler pendant que le jeu dormait. */
-  if(rangee && !compte.session) deconnexionImprevue("start");
+     la renouveler pendant que le jeu dormait.
+     (v424) … OU LE RÉSEAU N'A PAS RÉPONDU. « Une mauvaise connexion ne doit
+     pas déconnecter la session. » Supabase rend une session vide dans les
+     deux cas, mais ne l'efface du téléphone que si le serveur l'a refusée :
+     faute de réseau (requête qui n'aboutit pas, serveur qui hoquette en
+     5xx), elle reste rangée, intacte. On ne dit donc « ta session s'est
+     fermée » que si elle a vraiment disparu ; sinon on attend le réseau, en
+     silence, et elle revient toute seule (voir ATTENDRE LE RÉSEAU). */
+  if(rangee && !compte.session){
+    if(sessionRangee() && sansReseauPourLeJeton()) attendreLeReseau();
+    else deconnexionImprevue("start");
+  }
   try{
     supa.auth.onAuthStateChange((evt, sess)=>{
-      if(evt === "SIGNED_OUT" && compteConnecte() && !compte.sortieVoulue) deconnexionImprevue("play");
+      if(evt === "SIGNED_OUT" && (compteConnecte() || compte.attenteReseau) && !compte.sortieVoulue) deconnexionImprevue(compte.attenteReseau ? "start" : "play");
       if(evt === "SIGNED_OUT" || evt === "SIGNED_IN") compte.sortieVoulue = false;
+      if(evt === "SIGNED_OUT") compte.attenteReseau = false;
       compte.session = sess || null;
-      if(compte.session){ compte.etape = "connecte"; compte.message = ""; synchroniser(); }
+      if(compte.session){ compte.attenteReseau = false; compte.etape = "connecte"; compte.message = ""; synchroniser(); }
       else { compte.etape = "repos"; }
       majCarteCompte();
       surChangementDeCompte();
@@ -28087,6 +28109,63 @@ async function compteDemarrer(){
    progression ne bouge pas, il suffit de se reconnecter, et l'adresse est
    déjà écrite — et part dans les rapports de bug avec la dernière réponse
    du serveur de connexion (voir fetchSuivi). */
+/* ===== (v424) ATTENDRE LE RÉSEAU =====
+   La session est rangée, son jeton a expiré pendant que le jeu dormait, et
+   le renouveler n'a pas abouti faute de réseau. Rien n'est perdu : on le
+   dit d'une ligne calme sur la carte du compte (pas de bandeau), et on
+   réessaie dès que le téléphone retrouve le réseau, quand on revient sur le
+   jeu, et de loin en loin (15 s, 30 s, 1 min… jusqu'à 5 min). Supabase
+   réessaie aussi de son côté : la première des deux qui réussit rend la
+   session (onAuthStateChange). Si le serveur finit par la refuser, elle
+   disparaît du téléphone, et là seulement on dit qu'elle s'est fermée. */
+function sansReseauPourLeJeton(){
+  if(!navigator.onLine) return true;
+  const d = suiviJeton;
+  return !d || d.statut === 0 || d.statut >= 500;
+}
+let attenteReseauT = null, attenteReseauN = 0, attenteReseauBranchee = false;
+function attendreLeReseau(){
+  compte.attenteReseau = true;
+  compte.message = T("Pas de réseau : ton compte se reconnectera tout seul.");
+  try{ majCarteCompte(); }catch(e){}
+  if(!attenteReseauBranchee){
+    attenteReseauBranchee = true;
+    window.addEventListener("online", reprendreSession);
+    document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) reprendreSession(); });
+  }
+  attenteReseauN = 0;
+  relancerReprise();
+}
+function relancerReprise(){
+  clearTimeout(attenteReseauT);
+  if(!compte.attenteReseau) return;
+  const d = Math.min(300000, 15000 * Math.pow(2, attenteReseauN++));
+  attenteReseauT = setTimeout(()=>{ reprendreSession().finally(relancerReprise); }, d);
+}
+let repriseEnCours = null;
+function reprendreSession(){
+  if(!compte.attenteReseau) return Promise.resolve();
+  if(repriseEnCours) return repriseEnCours;
+  const supa = initSupa();
+  if(!supa || !supa.auth || !navigator.onLine) return Promise.resolve();
+  repriseEnCours = (async ()=>{
+    try{
+      const { data } = await supa.auth.getSession();
+      const sess = (data && data.session) || null;
+      if(sess){
+        compte.attenteReseau = false; clearTimeout(attenteReseauT);
+        compte.session = sess; compte.etape = "connecte"; compte.message = "";
+        synchroniser(); majCarteCompte(); surChangementDeCompte();
+      } else if(!sessionRangee()){
+        /* Le serveur l'a refusée pour de bon : là, on le dit. */
+        compte.attenteReseau = false; clearTimeout(attenteReseauT);
+        deconnexionImprevue("start");
+      }
+    }catch(e){}
+    finally{ repriseEnCours = null; }
+  })();
+  return repriseEnCours;
+}
 function deconnexionImprevue(quand){
   const d = suiviJeton;
   /* Le rapport est TECHNIQUE (jamais montré) : en anglais, comme les autres
@@ -31102,11 +31181,50 @@ function majCoupes(nav, vers){
   nav.classList.toggle("coupe-g", x > 2);
   nav.classList.toggle("coupe-d", x < max - 2);
 }
+/* ===== (v424) LE SITE HORS LIGNE =====
+   Une page du site jamais ouverte, sans réseau : le service worker rend une
+   petite page marquée « yada-hors-ligne » (voir sw.js) — et, sans service
+   worker, le navigateur rend sa propre page d'erreur, illisible pour le jeu.
+   Dans les deux cas, le jeu pose à la place du cadre une carte calme, dans
+   la langue du joueur : « Pas de connexion », ce que ça veut dire, et
+   « Réessayer ». Le réseau revient : la page se recharge toute seule. Les
+   pages déjà ouvertes une fois, elles, s'affichent hors ligne comme avant
+   (le service worker les a rangées). */
+function siteHorsLigne(veil, f){
+  const couche = f && f.closest ? f.closest(".site-couche") : null;
+  if(!couche || couche.querySelector(".site-hors-ligne")) return;
+  const carte = document.createElement("div");
+  carte.className = "site-hors-ligne";
+  carte.innerHTML = `<span class="shl-ico">${ICONS.reseauCoupe}</span><b>${T("Pas de connexion")}</b>`
+    + `<p>${T("Cette page a besoin d'Internet. Elle s'ouvrira dès que le réseau reviendra.")}</p>`
+    + `<button class="grp-pill calme">${T("Réessayer")}</button>`;
+  const relancer = () => {
+    if(!navigator.onLine || !carte.isConnected) return;
+    carte.remove();
+    window.removeEventListener("online", relancer);
+    veil.classList.remove("site-pret");
+    try{ f.contentWindow.location.replace(couche._url || f.src); }catch(e){ f.src = couche._url || f.src; }
+  };
+  carte.querySelector("button").addEventListener("click", () => {
+    if(navigator.onLine) relancer(); else { try{ showMiniToast(T("Pas de connexion")); }catch(e){} }
+  });
+  window.addEventListener("online", relancer);
+  couche.appendChild(carte);
+}
+function pageHorsLigne(doc){
+  try{ return !!doc.querySelector('meta[name="yada-hors-ligne"]'); }catch(e){ return false; }
+}
 function brancherSite(veil, f){
   let doc = null;
   try{ doc = f.contentDocument; }catch(e){}
   veil.classList.add("site-pret");
-  if(!doc || !doc.documentElement) return;
+  if(!doc || !doc.documentElement){
+    /* la page d'erreur du navigateur : on ne peut pas la lire, mais hors
+       ligne, c'est elle */
+    if(!navigator.onLine) siteHorsLigne(veil, f);
+    return;
+  }
+  if(pageHorsLigne(doc)){ siteHorsLigne(veil, f); return; }
   /* Les autres rubriques, rangées d'avance par le service worker : on passe
      de l'une à l'autre sans attendre le réseau. Une fois par lancement. */
   if(!siteChaud){
@@ -31122,7 +31240,13 @@ function brancherSite(veil, f){
     let u;
     try{ u = new URL(a.getAttribute("href"), doc.baseURI); }catch(err){ return; }
     if(u.protocol === "mailto:" || u.protocol === "tel:"){ e.preventDefault(); try{ window.location.href = u.href; }catch(err){} return; }
-    if(u.origin !== location.origin){ e.preventDefault(); try{ window.open(u.href, "_blank", "noopener"); }catch(err){} return; }
+    if(u.origin !== location.origin){
+      e.preventDefault();
+      /* (v424) Hors ligne, un lien vers ailleurs ouvrait la page d'erreur du
+         navigateur par-dessus le jeu installé : on le dit, simplement. */
+      if(!navigator.onLine){ try{ showMiniToast(T("Pas de connexion")); }catch(err){} return; }
+      try{ window.open(u.href, "_blank", "noopener"); }catch(err){} return;
+    }
     /* Le jeu lui-même (« Jouer », la marque, le fil d'Ariane) : on y revient. */
     const racine = new URL("./", location.href).pathname;
     e.preventDefault();
