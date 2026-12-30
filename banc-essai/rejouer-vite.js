@@ -8,7 +8,9 @@
      1. Rejouer, Quitter, Rejouer un jeu partent tout de suite
         (moins de 0,3 s), et aucune demande ne part vers un domaine
         publicitaire ;
-     2. le point d'accroche est bien là et armé à la fin d'une partie ;
+     2. le point d'accroche est bien là, et (v424) NEUTRE : depuis la coupure
+        de la publicité (v422), il n'arme plus rien à la fin d'une partie —
+        aucune annonce n'attend le joueur ;
      3. aucune erreur.
    Usage : node banc-essai/rejouer-vite.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -63,8 +65,8 @@ const FINIR = async (p, quoi) => {
     dit('1. Rejouer, Quitter, Rejouer un jeu partent tout de suite (moins de 0,3 s), sans aucune demande publicitaire',
       mesures.every(m => m.ms < 300) && mesures.map(m => m.ecran).join() === 'play,setup,jeu' && pub.length === 0,
       JSON.stringify({ mesures, pub: pub.slice(0, 2) }));
-    dit('2. le point d\'accroche neutre est là, armé à la fin de chaque partie',
-      accroche === 'function/function' && mesures.every(m => m.arme === true), JSON.stringify({ accroche, mesures }));
+    dit('2. le point d\'accroche neutre est là, et n\'arme rien à la fin d\'une partie (publicité coupée)',
+      accroche === 'function/function' && mesures.every(m => m.arme === false), JSON.stringify({ accroche, mesures }));
     await ctx.close();
   } catch (e) { errs.push('banc : ' + e.message); }
   dit('3. aucune erreur', errs.length === 0, errs.slice(0, 3).join(' | '));

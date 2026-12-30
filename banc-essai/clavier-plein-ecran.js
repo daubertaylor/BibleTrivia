@@ -231,7 +231,11 @@ const DISCUSSION = () => {
     await t.descendre();
     await t.p.evaluate(() => { const z = document.getElementById('compoTexte'); if (z) z.blur(); });
     await t.p.waitForTimeout(600);
-    /* 6b. L'appui long sur « Rapports de bug » */
+    /* 6b. L'appui long sur « Rapports de bug » — (v423) l'outil caché est
+       RETIRÉ (« le souci d'Android est réglé ») : ni un toucher bref ni un
+       appui long ne copient quoi que ce soit, et l'interrupteur reste tel
+       qu'il était. Les relevés, eux, restent écrits sur le téléphone : ce
+       sont les instruments de ce banc. */
     await t.p.evaluate(() => { window.__copie = null; openSettings(); });
     await t.p.waitForTimeout(900);
     const rangee = await t.p.evaluate(() => { const s = document.getElementById('swRapport'); const r = s.closest('.set-row').getBoundingClientRect(); return { x: Math.round(r.left + 30), y: Math.round(r.top + r.height / 2), on: s.classList.contains('on') }; });
@@ -246,8 +250,8 @@ const DISCUSSION = () => {
     await t.p.waitForTimeout(400);
     const copie = await t.p.evaluate(() => ({ t: window.__copie, on: document.getElementById('swRapport').classList.contains('on') }));
     let lu = null; try { lu = JSON.parse(copie.t || 'null'); } catch (e) {}
-    dire(bref === null && !!lu && Array.isArray(lu.clavier) && lu.clavier.length >= 3 && Array.isArray(lu.appris) && lu.appris.length === 1 && lu.version === version && copie.on === rangee.on,
-      '6b. appui long sur « Rapports de bug » : le relevé copié (' + (lu ? lu.clavier.length + ' relevés, ' + lu.appris.length + ' correction apprise, ' + lu.version : 'rien') + '), l\'interrupteur intact ; un toucher bref ne copie rien (' + (bref === null ? 'rien' : 'copié !') + ')');
+    dire(bref === null && copie.t === null && copie.on === rangee.on,
+      '6b. (outil retiré) appui long sur « Rapports de bug » : rien n\'est copié (' + (copie.t === null ? 'rien' : 'copié !') + '), l\'interrupteur intact ; un toucher bref non plus (' + (bref === null ? 'rien' : 'copié !') + ')');
     await t.ctx.close();
   }
 

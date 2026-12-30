@@ -96,9 +96,12 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/6
     dit('« Annuler » de la recherche n\'est plus en corail', !/236, ?60, ?26/.test(recherche.tint) && recherche.texte !== 'rgb(255, 255, 255)', JSON.stringify(recherche));
 
     /* 4. la pilule « Rejoindre » */
-    const pilule = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button class="grp-pill">Rejoindre</button><button class="grp-pill calme">Ouvrir</button>';
-      document.body.appendChild(d); const a = getComputedStyle(d.children[0]).backgroundImage, b = getComputedStyle(d.children[1]).backgroundImage; d.remove(); return { a, b }; });
-    dit('la pilule « Rejoindre » a le dégradé corail des grands boutons', /linear-gradient/.test(pilule.a) && /251, 106, 69/.test(pilule.a) && pilule.b === 'none', JSON.stringify(pilule).slice(0, 200));
+    /* (v423) « Plus aucun bouton corail » (IMG_4425) : le grand bouton est
+       passé au rouge plein, la pilule avec lui — le même rouge, sans dégradé. */
+    const pilule = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button class="grp-pill">Rejoindre</button><button class="grp-pill calme">Ouvrir</button><i style="background:var(--primary)"></i>';
+      document.body.appendChild(d); const c0 = getComputedStyle(d.children[0]), c1 = getComputedStyle(d.children[1]);
+      const r = { a: c0.backgroundImage, fond: c0.backgroundColor, rouge: getComputedStyle(d.children[2]).backgroundColor, b: c1.backgroundImage, fondB: c1.backgroundColor }; d.remove(); return r; });
+    dit('la pilule « Rejoindre » a le rouge plein des grands boutons (plus de corail)', pilule.a === 'none' && pilule.fond === pilule.rouge && pilule.b === 'none' && pilule.fondB !== pilule.rouge, JSON.stringify(pilule).slice(0, 220));
 
     /* 6. la photo du profil : le petit appareil, et le menu des groupes */
     await p.evaluate(() => { state.screen = 'profile'; render(); });

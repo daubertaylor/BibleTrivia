@@ -29,7 +29,10 @@
      6. DANS LE JEU, L'ADRESSE EN TOUTES LETTRES : la Confidentialité et les
         Mentions légales montrent leur adresse ; « Copier le lien » copie
         l'adresse complète ; « Ouvrir » montre la page dans le jeu ; la ligne
-        « La publicité » dit qu'il n'y en a pas pour le moment ;
+        « La publicité » dit qu'il n'y en a pas pour le moment — (v424) depuis
+        la coupure de la v422 : « La publicité est actuellement désactivée :
+        aucune annonce n'est affichée et aucun cookie publicitaire n'est
+        déposé. » ;
      7. UNE SEULE ADRESSE : une page du site ouverte à github.io ou à
         workers.dev renvoie à la même page sur yadaquiz.app ; le jeu, lui,
         reste (la progression d'un ancien joueur est là) ; une page montrée
@@ -245,7 +248,7 @@ const deco = (t) => String(t || '').replace(/&#x27;/g, "'").replace(/&#39;/g, "'
       a6.url === 'yadaquiz.app/confidentialite' && a6.copie === 'https://yadaquiz.app/confidentialite' && a6.cadre.src === 'confidentialite.html' && /^Politique de confidentialité/.test(a6.cadre.titre)
       && b6.url === 'yadaquiz.app/mentions-legales/' && b6.copie === 'https://yadaquiz.app/mentions-legales/' && b6.cadre.src === 'mentions-legales/' && /^Mentions légales/.test(b6.cadre.titre)
       && a6.mot && b6.mot && a6.titre === 'Adresse de la page' && a6.boutons.join('|') === 'Ouvrir|Copier le lien'
-      && /pas pour le moment/.test(a6.pub || '') && /entre deux parties/.test(a6.pub || '') && !/AdSense/.test(a6.pub || ''), JSON.stringify(r6));
+      && /(pas pour le moment|actuellement désactivée)/.test(a6.pub || '') && /aucune annonce/.test(a6.pub || '') && !/AdSense/.test(a6.pub || ''), JSON.stringify(r6));
     await c6.close();
 
     /* ---------- 7. une seule adresse ---------- */

@@ -69,14 +69,25 @@ const URL = process.argv[2] || process.env.URL_ESSAI || 'http://127.0.0.1:8099/i
     if (!(voile.opacite > 0)) soucis.push('le voile est invisible (opacité ' + voile.opacite + ')');
   }
 
-  await p.waitForTimeout(2600);
+  /* (v424) L'écran de chargement ne dure plus que 1,75 s (« la page de
+     chargement doit être très rapide ») : on ne le cherche plus à un instant
+     fixe, on le GUETTE pendant le rechargement — vu une fois dans la
+     nouvelle langue, c'est gagné. */
+  let apres = { langue: null, ecran: null }, vuChargement = false;
+  for (let t0 = Date.now(); Date.now() - t0 < 2600;) {
+    try {
+      const e = await p.evaluate(() => ({ langue: LANGUE, ecran: state.screen }));
+      if (e && e.ecran === 'splash' && e.langue === 'en') vuChargement = true;
+      if (e) apres = e;
+    } catch (err) { /* la page recharge : on réessaie */ }
+    await p.waitForTimeout(40);
+  }
   /* 2. le rechargement */
   const n = charges - chargesAvant;
   if (n !== 1) soucis.push('la page a rechargé ' + n + ' fois au lieu d\'une');
 
   /* 3. l'écran de chargement */
-  const apres = await p.evaluate(() => ({ langue: LANGUE, ecran: state.screen }));
-  if (apres.ecran !== 'splash') soucis.push('le jeu ne repasse pas par l\'écran de chargement (écran « ' + apres.ecran + ' »)');
+  if (!vuChargement) soucis.push('le jeu ne repasse pas par l\'écran de chargement (écran « ' + apres.ecran + ' »)');
   if (apres.langue !== 'en') soucis.push('la langue n\'a pas suivi le redémarrage (' + apres.langue + ')');
 
   /* 4. l'accueil, dans la nouvelle langue */
