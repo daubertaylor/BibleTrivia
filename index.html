@@ -7886,14 +7886,27 @@
      court. Une page trop courte garde ses tuiles à leur taille et défile,
      comme avant. */
   .screen.jeux-ecran .jx-grille{ flex:1 1 0; align-content:stretch; }
-  .screen.jeux-ecran .mode-card.jx-tuile:not(.large) .jx-tuile-txt{ margin-top:auto; }
-  .screen.jeux-ecran .mode-card.jx-tuile:not(.large) .jx-record{ margin-top:0; }
-  /* Sur un PC assez haut, les tuiles dépassent 180 px : leur icône et leur nom
-     grandissent avec elles (un timbre dans une grande carte se perdrait). */
-  @media (min-width:900px) and (min-height:860px) and (hover:hover) and (pointer:fine){
-    .screen.jeux-ecran .jx-tuile .jx-ico{ width:3.5rem; height:3.5rem; padding:0.78rem; }
-    .screen.jeux-ecran .jx-tuile .jx-nom{ font-size:1.1rem; }
-  }
+  /* ===== (v424) DES RANGÉES, PLUS DE GROS PAVÉS =====
+     « Disposition du mode jeu : revoir la DA actuelle si tu penses, comme
+       moi, que ça fait un gros pavé mal optimisé sur l'écran. » Oui : pour
+     remplir la page (v386), les tuiles s'étiraient, et chacune portait un
+     grand vide entre son icône, en haut, et son nom, en bas — quatre blocs
+     crème de 200 px de haut pour trois lignes de texte.
+     Les jeux sont maintenant des RANGÉES, celles du menu de l'accueil :
+     l'icône à gauche, le nom et sa phrase, puis le record (ou « Nouveau »)
+     et le chevron. Elles se partagent la hauteur qui reste jusqu'à la barre
+     (la page reste remplie, v386), le contenu au milieu de chaque rangée —
+     l'air est autour du texte, plus dans un trou. Une page trop courte
+     garde des rangées à leur taille et défile. */
+  .screen.jeux-ecran .jx-grille{ display:flex; flex-direction:column; gap:var(--e-2, 0.7rem); }
+  .screen.jeux-ecran .mode-card.jx-tuile{ flex:1 1 auto; flex-direction:row; align-items:center; gap:0.85rem; max-height:7.5rem; }
+  .screen.jeux-ecran .mode-card.jx-tuile .jx-tuile-txt{ flex:1; margin-top:0; }
+  .screen.jeux-ecran .mode-card.jx-tuile .jx-desc{ text-wrap:pretty; }
+  .screen.jeux-ecran .mode-card.jx-tuile .jx-record{ margin-top:0; flex-shrink:0; }
+  .screen.jeux-ecran .mode-card.jx-tuile .chev{ flex-shrink:0; }
+  /* Un record (ou « Nouveau ») dit déjà qu'on peut y aller : il prend la place
+     du chevron, comme une pastille au bout d'une rangée. */
+  .screen.jeux-ecran .mode-card.jx-tuile .jx-record + .chev{ display:none; }
   .jx-record.jx-neuf{ color:var(--primary); }
   /* ===== UNE MANCHE ===== */
   .jx-chip{ display:inline-flex; align-items:center; gap:0.38rem; }
@@ -7930,6 +7943,13 @@
     background:rgba(24,16,10,0.06); opacity:1; color:var(--ink-soft); font-family:'Poppins',sans-serif; font-size:0.8rem; font-variant-numeric:tabular-nums; letter-spacing:0; }
   .jx-livre.correct .letter{ background:var(--green); color:#fff; }
   .jx-livre.incorrect .letter{ background:var(--error); color:#fff; }
+  /* (v424) La flèche d'un livre mal placé : vers le haut s'il fallait le
+     monter, vers le bas s'il fallait le descendre, et de combien. */
+  .jx-sens{ margin-left:auto; flex-shrink:0; display:inline-flex; align-items:center; gap:0.18rem; padding:0.22rem 0.5rem 0.22rem 0.36rem;
+    border-radius:var(--r-full); background:rgba(255,255,255,0.72); color:var(--error); font-family:'Poppins',sans-serif; font-size:0.82rem; font-variant-numeric:tabular-nums; }
+  .jx-sens svg{ width:1rem; height:1rem; flex-shrink:0; }
+  .jx-sens.haut svg{ transform:rotate(180deg); }
+  .jx-sens b{ font-weight:700; }
   /* Le livre porté se soulève — un peu plus grand, une ombre dessous — et
      suit le doigt sans retard (rien ne lisse sa position) ; les autres
      glissent pour lui faire sa place. Lâché, il descend dans son trou. */
@@ -9753,6 +9773,11 @@ const TEXTES = {
     "Touche ou glisse les morceaux ici":"Tap or drag the pieces here",
     "Valider":"Check",
     "Le numéro est la place du livre dans la Bible, sur 66.":"The number is the book's place in the Bible, out of 66.",
+    "La flèche dit où il fallait le déplacer.":"The arrow shows where it needed to go.",
+    "1 place plus haut":"1 place higher",
+    "{n} places plus haut":"{n} places higher",
+    "1 place plus bas":"1 place lower",
+    "{n} places plus bas":"{n} places lower",
     "Chaque paire se lit dans le chapitre indiqué.":"Each pair can be read in the chapter shown.",
     "La réponse\u00a0: {n} ({ref}).":"The answer: {n} ({ref}).",
     "Le texte dit «\u00a0{mot}\u00a0» ({ref}).":"The text says “{mot}” ({ref}).",
@@ -10882,6 +10907,11 @@ const TEXTES = {
     "Touche ou glisse les morceaux ici":"Toca o arrastra los pedazos aquí",
     "Valider":"Comprobar",
     "Le numéro est la place du livre dans la Bible, sur 66.":"El número es el lugar del libro en la Biblia, de 66.",
+    "La flèche dit où il fallait le déplacer.":"La flecha indica adónde había que moverlo.",
+    "1 place plus haut":"1 puesto más arriba",
+    "{n} places plus haut":"{n} puestos más arriba",
+    "1 place plus bas":"1 puesto más abajo",
+    "{n} places plus bas":"{n} puestos más abajo",
     "Chaque paire se lit dans le chapitre indiqué.":"Cada par se lee en el capítulo indicado.",
     "La réponse\u00a0: {n} ({ref}).":"La respuesta: {n} ({ref}).",
     "Le texte dit «\u00a0{mot}\u00a0» ({ref}).":"El texto dice «{mot}» ({ref}).",
@@ -30641,11 +30671,11 @@ function renderJeux(){
     </button>
     <div class="grp-h jx-h" role="heading" aria-level="2">${T("Tous les jeux")}</div>
     <div class="jx-grille">
-      ${JEUX.map((x, i) => `<button class="mode-card jx-tuile${i === JEUX.length - 1 && JEUX.length % 2 ? " large" : ""}" onclick="lancerJeu('${x.id}')">
+      ${JEUX.map((x) => `<button class="mode-card jx-tuile" onclick="lancerJeu('${x.id}')">
           <span class="jx-ico ${x.teinte}">${ICONS[x.ico]}</span>
           <span class="jx-tuile-txt"><span class="jx-nom">${escapeHtml(T(x.nom))}</span>
           <span class="jx-desc">${escapeHtml(T(x.desc))}</span></span>
-          ${recordHtml(x.id)}
+          ${recordHtml(x.id)}<span class="chev">${ICONS.chevronRight}</span>
         </button>`).join("")}
     </div>`;
   return el;
@@ -30711,13 +30741,27 @@ function zoneJeu(m){
    traductions.) */
 function carteLivre(m, b, r){
   const nom = escapeHtml(nomLivre(BIBLE_BOOKS[b]));
-  if(jeu.revele) return `<div class="option-btn jx-livre ${m.livres[r] === b ? "correct" : "incorrect"}" data-b="${b}"><span class="letter">${b + 1}</span><span class="opt-text">${nom}</span></div>`;
+  if(jeu.revele){
+    /* (v424) « On voit bien où j'ai eu bon, où j'ai eu une mauvaise réponse,
+       mais j'aimerais vraiment un indicateur : dans quel sens il fallait les
+       mettre. » La correction montre l'ordre juste ; un livre mal placé y
+       porte une flèche et un nombre : de combien de places il fallait le
+       monter (il était plus bas) ou le descendre (il était plus haut). */
+    const ok = m.livres[r] === b;
+    let sens = "";
+    if(!ok){
+      const d = m.livres.indexOf(b) - r, n = Math.abs(d);
+      const dit = d > 0 ? (n === 1 ? T("1 place plus haut") : Tf("{n} places plus haut", { n })) : (n === 1 ? T("1 place plus bas") : Tf("{n} places plus bas", { n }));
+      sens = `<span class="jx-sens ${d > 0 ? "haut" : "bas"}" title="${escapeHtml(dit)}" aria-label="${escapeHtml(dit)}">${ICONS.flecheBas}<b>${n}</b></span>`;
+    }
+    return `<div class="option-btn jx-livre ${ok ? "correct" : "incorrect"}" data-b="${b}"><span class="letter">${b + 1}</span><span class="opt-text">${nom}</span>${sens}</div>`;
+  }
   return `<button class="option-btn jx-livre${m.choisi === b ? " jx-pris" : ""}" data-b="${b}" onclick="toucherLivre(${b})"><span class="opt-text">${nom}</span><span class="jx-poignee" aria-hidden="true">${ICONS.poignee}</span></button>`;
 }
 /* Ce que dit la carte « Le savais-tu ? » une fois la manche jouée. */
 function faitJeu(m){
   const L = langueIdx();
-  if(jeu.id === "livres") return T("Le numéro est la place du livre dans la Bible, sur 66.");
+  if(jeu.id === "livres") return T("Le numéro est la place du livre dans la Bible, sur 66.") + (m.livres.some((b, r, l) => r > 0 && l[r - 1] > b) ? " " + T("La flèche dit où il fallait le déplacer.") : "");
   if(jeu.id === "quiou") return T("Chaque paire se lit dans le chapitre indiqué.");
   if(jeu.id === "combien") return Tf("La réponse\u00a0: {n} ({ref}).", { n:m.f[1].toLocaleString(LANGUE), ref:refLivre(m.f[0]) });
   if(jeu.id === "erreur") return Tf("Le texte dit «\u00a0{mot}\u00a0» ({ref}).", { mot:String(m.juste).replace(/[«»"“”,;:.!?]/g, ""), ref:refLivre(m.r) });
