@@ -2990,6 +2990,30 @@
   .photo-page .pv-img{ width:min(100%, 30rem); aspect-ratio:1 / 1; border-radius:var(--r-l);
     background-color:var(--page-carte); background-size:cover; background-position:50% 50%; background-repeat:no-repeat;
     box-shadow:var(--relief); }
+  /* ===== (v424) LA PHOTO S'OUVRE SUR PLACE =====
+     « Lorsque je clique sur une photo de profil pour afficher l'image, je ne
+       veux pas un défilement sur le côté avec une page qui s'ouvre sur le
+       côté. Je veux simplement l'image qui s'affiche avec le bord du haut et
+       le bord du bas. Pour éviter d'avoir des transitions sur le côté
+       partout. »
+     La page reste la même (le crème, l'en-tête et son nom, « Signaler » en
+     bas), mais elle n'arrive plus par la droite : le crème se lève sur place,
+     le haut et le bas avec lui, et la photo GRANDIT depuis l'avatar qu'on a
+     touché jusqu'à sa place, son rond devenant le carré aux coins des
+     cartes. Elle repart de même, en rapetissant jusqu'à l'avatar (ou, s'il
+     n'est plus à l'écran, en se fondant sur place). On la referme en la
+     touchant, par le retour, par le retour du téléphone, ou en la tirant
+     vers le bas — jamais vers le côté. */
+  html #photoGrandVeil.sheet-veil.page{ background:transparent; box-shadow:none; touch-action:none; }
+  html #photoGrandVeil.sheet-veil.page:not(.closing), html #photoGrandVeil.sheet-veil.page.closing{ animation:none; }
+  #photoGrandVeil .settings-sheet.settings-sheet, #photoGrandVeil .settings-sheet *{ touch-action:none; }
+  #photoGrandVeil .pv-fond{ position:absolute; inset:0; background:var(--page-fond); opacity:0; }
+  #photoGrandVeil .page-tete{ background:transparent; }
+  #photoGrandVeil :is(.pv-fond, .page-tete, .pv-signaler){ opacity:0; }
+  #photoGrandVeil.ouverte :is(.pv-fond, .page-tete, .pv-signaler){ opacity:1; transition:opacity var(--tr-ouvre); }
+  #photoGrandVeil.closing :is(.pv-fond, .page-tete, .pv-signaler){ opacity:0; transition:opacity var(--tr-ferme); }
+  #photoGrandVeil.tire-bas :is(.pv-fond, .page-tete, .pv-signaler){ transition:none; }
+  #photoGrandVeil .pv-img{ transform-origin:0 0; }
   /* ===== AJUSTER SA PHOTO =====
      UN CARRÉ, ET UN TROU ROND DEDANS. On voit EXACTEMENT ce qui sera gardé —
      le disque clair — et ce qu'on perd reste visible en plus sombre autour.
@@ -4360,6 +4384,28 @@
   .fete-page .fete-flamme .modal-msg{ font-size:1rem; max-width:20rem; text-align:center; }
   .fete-page .fete-flamme .ff-sem{ margin-top:1.3rem; --sj-l:2.35rem; }
   .fete-page .fete-flamme .ff-sem .sj{ height:2.9rem; }
+  /* (v424) la flamme vivante : chaque couche danse à son rythme, depuis sa base */
+  .fete-flamme .ff-vif{ width:100%; height:100%; overflow:visible; }
+  .fete-flamme .ff-vif g{ transform-box:fill-box; transform-origin:50% 100%; }
+  .fete-flamme .ffv-ext{ animation:ffvDanse 1.9s ease-in-out 0.7s infinite; }
+  .fete-flamme .ffv-mil{ animation:ffvDanse 1.3s ease-in-out 0.9s infinite reverse; }
+  .fete-flamme .ffv-coeur{ animation:ffvPalpite 0.9s ease-in-out 0.8s infinite; }
+  .fete-flamme .ffv-braise{ opacity:0; transform-box:fill-box; transform-origin:50% 50%; animation:ffvBraise 3s ease-out infinite; }
+  @keyframes ffvDanse{ 0%,100%{ transform:scale(1,1) skewX(0deg); } 25%{ transform:scale(1.035,0.965) skewX(-2.2deg); } 50%{ transform:scale(0.975,1.045) skewX(1.6deg); } 75%{ transform:scale(1.02,0.985) skewX(-1deg); } }
+  @keyframes ffvPalpite{ 0%,100%{ transform:scale(1,1); } 50%{ transform:scale(0.9,1.14); } }
+  @keyframes ffvBraise{ 0%{ opacity:0; transform:translateY(5px) scale(0.6); } 15%{ opacity:1; } 70%{ opacity:0.7; } 100%{ opacity:0; transform:translateY(-6px) scale(0.25); } }
+  /* (v424) la réserve de gels, en toutes lettres */
+  .fete-flamme .ff-gels{ display:flex; align-items:center; gap:0.75rem; width:min(100%, 21rem); margin:1.1rem auto 0; padding:0.75rem 0.95rem;
+    border-radius:1.1rem; background:var(--page-carte); box-shadow:var(--relief); text-align:left; animation:ffGels 0.5s cubic-bezier(0.2,1.2,0.4,1) 0.95s both; }
+  .fete-flamme .ffg-pions{ display:flex; gap:0.2rem; flex-shrink:0; }
+  .fete-flamme .ffg-pion{ display:inline-flex; width:2.1rem; height:2.1rem; opacity:0.22; filter:grayscale(1); }
+  .fete-flamme .ffg-pion.plein{ opacity:1; filter:none; animation:ffPion 0.45s cubic-bezier(0.2,1.4,0.4,1) calc(1.15s + var(--i) * 0.12s) both; }
+  .fete-flamme .ffg-pion svg{ width:100%; height:100%; }
+  .fete-flamme .ffg-txt{ display:flex; flex-direction:column; gap:0.1rem; min-width:0; }
+  .fete-flamme .ffg-txt b{ font-family:'Poppins',sans-serif; font-size:0.95rem; font-weight:700; color:var(--ink); }
+  .fete-flamme .ffg-txt small{ font-size:0.8rem; line-height:1.35; color:var(--ink-soft); }
+  @keyframes ffGels{ from{ opacity:0; transform:translateY(0.6rem); } to{ opacity:1; transform:none; } }
+  @keyframes ffPion{ from{ transform:scale(0.4); opacity:0; } to{ transform:none; opacity:1; } }
   .modal-veil.fete-page .modal-card.fete-flamme .modal-actions{ position:absolute; left:var(--page-marge); right:var(--page-marge);
     bottom:calc(var(--sab) + 1.4rem); width:auto; margin:0; }
   .fete-page .fete-flamme .modal-btn.ok{ padding:calc(1.08rem + 1px); font-size:1.02rem; }
@@ -8463,8 +8509,9 @@
      près, l'arrondi des pierres) : c'est la place réservée, et le navigateur
      retient la vraie dès qu'il l'a vue (« auto »). L'ombre de la dernière
      pierre garde sa place (une marge de peinture, rendue par la marge
-     négative). */
-  .ch-unite.fermee ~ .ch-unite.fermee ~ .ch-unite.fermee{ content-visibility:auto; contain-intrinsic-size:auto calc(43.09rem - 2px); padding-bottom:12px; margin-bottom:-12px; }
+     négative). (v424) 43,31 depuis que le bandeau de l'unité a pris du
+     relief en v423 (0,22 rem de plus sous son titre). */
+  .ch-unite.fermee ~ .ch-unite.fermee ~ .ch-unite.fermee{ content-visibility:auto; contain-intrinsic-size:auto calc(43.31rem - 2px); padding-bottom:12px; margin-bottom:-12px; }
   /* ===== (v391) LA CROIX D'UN JOUEUR EST LÀ DÈS LA PREMIÈRE IMAGE =====
      « La croix pour retirer un joueur s'affiche après, quand j'ouvre un
      mode. » Sur iPhone, les tuiles sont des couches à part (leur verre, .gs,
@@ -9479,6 +9526,8 @@ const TEXTES = {
     "Identifiant":"Player ID",
     "Identifiant copié !":"Player ID copied!",
     "Revenir en bas":"Back to the bottom",
+    "Hier, un gel a gardé ta flamme allumée.":"Yesterday, a freeze kept your flame alight.",
+    "Un jour manqué ? Un gel garde ta flamme allumée.":"Missed a day? A freeze keeps your flame alight.",
     "Créer un sondage":"Create a poll",
     "Bonne réponse !":"Correct answer!",
     "Raté : c'était « {r} ».":"Missed: it was “{r}”.",
@@ -10606,6 +10655,8 @@ const TEXTES = {
     "Identifiant":"ID de jugador",
     "Identifiant copié !":"¡ID de jugador copiado!",
     "Revenir en bas":"Volver abajo",
+    "Hier, un gel a gardé ta flamme allumée.":"Ayer, una congelación mantuvo tu llama encendida.",
+    "Un jour manqué ? Un gel garde ta flamme allumée.":"¿Un día perdido? Una congelación mantiene tu llama encendida.",
     "Créer un sondage":"Crear una encuesta",
     "Bonne réponse !":"¡Respuesta correcta!",
     "Raté : c'était « {r} ».":"Fallaste: era «{r}».",
@@ -24944,6 +24995,28 @@ function relacherToasts(ms){
    par jour — c'est la première partie qui la gagne. Les félicitations
    (objectifs, gels) attendent qu'elle soit refermée. */
 let flammeAFeter = 0;
+/* ===== (v424) UNE FLAMME QUI VIT =====
+   « La page de la flamme en fin de partie : qu'elle soit animée, que la
+     flamme soit vivante, belle, cohérente avec la DA. » La même flamme que
+   partout dans le jeu (ses trois couches, ses couleurs), mais chaque couche
+   danse à son propre rythme — l'enveloppe se balance, le cœur palpite —, et
+   des braises s'en échappent et montent. Rien qu'en mouvements de forme :
+   ni halo, ni ombre colorée. */
+function dessinFlammeVivante(){
+  const braises = [[7.2, 6.5, 0], [16.4, 5.2, 0.55], [10.6, 3.6, 1.1], [14.2, 7.8, 1.6], [8.8, 8.4, 2.05], [12.6, 2.4, 2.5]]
+    .map(([x, y, d]) => `<circle class="ffv-braise" cx="${x}" cy="${y}" r="0.62" style="animation-delay:${d}s"/>`).join("");
+  return `<svg class="ff-vif" viewBox="0 -3 24 27" aria-hidden="true">
+      <defs>
+        <linearGradient id="ffvA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB238"/><stop offset="1" stop-color="#E8452B"/></linearGradient>
+        <linearGradient id="ffvB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFDD8C"/><stop offset="1" stop-color="#FFAE3D"/></linearGradient>
+        <linearGradient id="ffvC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF7DC"/><stop offset="1" stop-color="#FFD978"/></linearGradient>
+      </defs>
+      <g class="ffv-braises" fill="#FFC24A">${braises}</g>
+      <g class="ffv-ext"><path fill="url(#ffvA)" d="M13.1 1.6c.3 2.75 1.75 4.35 3.3 5.95 1.65 1.7 3.05 3.5 3.05 6.3A7.45 7.45 0 0 1 12 21.3a7.45 7.45 0 0 1-7.45-7.25c0-2.6 1.2-4.4 2.75-5.95.5 1 1.25 1.7 2.25 2.05-.6-2.9.35-5.8 3.55-8.55Z"/></g>
+      <g class="ffv-mil"><path fill="url(#ffvB)" d="M12.25 9.8c1.95 1.95 3.1 3.4 3.1 5.45A3.48 3.48 0 0 1 12 18.7a3.5 3.5 0 0 1-3.35-3.45c0-1.35.55-2.4 1.45-3.3.35.6.9 1 1.55 1.1-.35-1.4 0-2.75.6-3.25Z"/></g>
+      <g class="ffv-coeur"><path fill="url(#ffvC)" d="M12 13.9c.85.9 1.3 1.6 1.3 2.5 0 .85-.55 1.45-1.3 1.45s-1.3-.6-1.3-1.45c0-.9.45-1.6 1.3-2.5Z"/></g>
+    </svg>`;
+}
 function feterFlamme(n, apres){
   closeModal();
   const faits = joursFaits(), gels = joursGeles(), cases = [];
@@ -24958,15 +25031,26 @@ function feterFlamme(n, apres){
   }
   const titre = n <= 1 ? T("Ta flamme est allumée !") : Tf("{n} jours d'affilée !", { n });
   const mot = n <= 1 ? T("Joue chaque jour pour la faire grandir.") : T("Reviens demain pour la garder allumée.");
+  /* (v424) LES GELS, BIEN EN VUE. « Les gels de série doivent être très
+     visibles : qu'on sache clairement combien on en a en réserve. » Une
+     rangée à eux, sous la semaine : un pion par place (deux), plein pour un
+     gel gardé, vide sinon — et en toutes lettres combien il en reste, à quoi
+     ils servent, et si l'un d'eux vient de servir. */
+  const nGels = Math.max(0, Math.min(GEL_MAX, loadDaily().gels | 0));
+  const hierGele = gels.has(dayKey(-1));
+  const pions = Array.from({ length:GEL_MAX }, (_, i) => `<span class="ffg-pion${i < nGels ? " plein" : ""}" style="--i:${i}">${ICONS.flammeGelee}</span>`).join("");
+  const gelsTitre = nGels === 0 ? T("Aucun gel en réserve") : nGels === 1 ? T("1 gel en réserve") : Tf("{n} gels en réserve", { n:nGels });
+  const gelsMot = hierGele ? T("Hier, un gel a gardé ta flamme allumée.") : T("Un jour manqué ? Un gel garde ta flamme allumée.");
   const veil = document.createElement("div");
   /* (v352) Une PAGE entière, plus une carte (voir LA FLAMME EN PAGE ENTIÈRE). */
   veil.className = "modal-veil fete-page"; veil.id = "modalVeil";
   veil.innerHTML = `<div class="modal-card fete-flamme" role="dialog" aria-label="${escapeHtml(titre)}">
-      <div class="ff-feu" aria-hidden="true"><span class="ff-ico">${ICONS.flame}</span></div>
+      <div class="ff-feu" aria-hidden="true">${dessinFlammeVivante()}</div>
       <div class="ff-n" aria-hidden="true"><span class="ff-avant">${Math.max(0, n - 1)}</span><span class="ff-apres">${n}</span></div>
       <div class="modal-title">${escapeHtml(titre)}</div>
       <div class="modal-msg">${escapeHtml(mot)}</div>
       <div class="ff-sem" aria-hidden="true">${cases.join("")}</div>
+      <div class="ff-gels${nGels ? "" : " vide"}"><span class="ffg-pions" aria-hidden="true">${pions}</span><span class="ffg-txt"><b>${escapeHtml(gelsTitre)}</b><small>${escapeHtml(gelsMot)}</small></span></div>
       <div class="modal-actions"><button class="modal-btn ok" id="modalOk">${T("Continuer")}</button></div>
     </div>`;
   document.body.appendChild(veil);
@@ -26601,6 +26685,58 @@ function iconeEnFond(svg){
   const avecNs = svg.indexOf("xmlns") >= 0 ? svg : svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
   return 'url("data:image/svg+xml,' + encodeURIComponent(avecNs) + '")';
 }
+/* ===== (v424) LES CASES DE LA FLAMME, EN IMAGES TOUTES FAITES =====
+   « Pour la page flamme ici il faut qu'elle soit plus légère… lorsque je
+     slide vers le bas… pas autant fluide. » (IMG_4462.)
+   Chaque jour joué portait la flamme en SVG, dégradés compris. Safari
+   redessine un SVG à chaque fois qu'il peint la case, et en descendant il
+   peint les cases qui arrivent : des centaines de flammes vectorielles
+   recalculées pendant le geste.
+   Le dessin est donc converti UNE fois en image, à la taille réelle de la
+   case et à la densité de l'écran : peindre une case revient à poser une
+   image. Le rendu ne change pas (même dessin, même taille, aux pixels de
+   l'écran). L'image se prépare peu après le lancement ; si la page s'ouvre
+   avant (ou si le navigateur refuse la conversion), le SVG d'origine sert,
+   comme avant. */
+let fondsCases = null, fondsCasesEnCours = null;
+function pxFondCase(){
+  try{
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    return Math.round(2.4 * 0.88 * rem * dpr);   // --fj-cote × background-size (88 %)
+  }catch(e){ return 0; }
+}
+function fondsCasesPrets(){ return fondsCases && fondsCases.px === pxFondCase() ? fondsCases : null; }
+function preparerFondsCases(){
+  if(fondsCasesPrets()) return Promise.resolve(fondsCases);
+  if(fondsCasesEnCours) return fondsCasesEnCours;
+  const px = pxFondCase();
+  if(!(px > 8) || typeof Image !== "function") return Promise.resolve(null);
+  const enImage = (svg)=> new Promise((res)=>{
+    try{
+      const img = new Image();
+      img.onload = ()=>{
+        try{
+          const c = document.createElement("canvas");
+          c.width = c.height = px;
+          c.getContext("2d").drawImage(img, 0, 0, px, px);
+          res('url("' + c.toDataURL("image/png") + '")');
+        }catch(e){ res(null); }
+      };
+      img.onerror = ()=> res(null);
+      /* Une taille explicite : sans elle, un SVG qui n'a qu'un viewBox n'a pas
+         de dimensions propres, et le canevas le dessinerait à 300 × 150. */
+      img.src = iconeEnFond(svg.replace("<svg ", '<svg width="' + px + '" height="' + px + '" ')).slice(5, -2);
+    }catch(e){ res(null); }
+  });
+  fondsCasesEnCours = Promise.all([enImage(ICONS.flame), enImage(ICONS.flammeGelee)]).then(([feu, glace])=>{
+    fondsCasesEnCours = null;
+    if(feu && glace) fondsCases = { px, feu, glace };
+    return fondsCasesPrets();
+  });
+  return fondsCasesEnCours;
+}
+setTimeout(()=>{ try{ preparerFondsCases(); }catch(e){} }, 2500);
 function ouvrirFlamme(){
   if(!pageLibre("flammeVeil")) return;
   const d = loadDaily(), faits = joursFaits(), gels = joursGeles();
@@ -26682,11 +26818,19 @@ function ouvrirFlamme(){
       <div class="flam-leg"><span class="fj fait"></span><b>${T("joué")}</b><span class="fj gele"></span><b>${T("gelé")}</b></div>
       <div class="flam-list">${mois.map(carteMois).join("")}</div>
     </div>`;
-  /* Les deux flammes, fabriquées une fois pour toutes les cases. */
+  /* Les deux flammes, fabriquées une fois pour toutes les cases : en image
+     toute faite dès qu'elle est prête (voir LES CASES DE LA FLAMME, EN
+     IMAGES TOUTES FAITES), en SVG d'ici là. */
   try{
     const f = veil.querySelector(".settings-sheet");
-    f.style.setProperty("--fj-feu", iconeEnFond(ICONS.flame));
-    f.style.setProperty("--fj-glace", iconeEnFond(ICONS.flammeGelee));
+    const prets = fondsCasesPrets();
+    f.style.setProperty("--fj-feu", prets ? prets.feu : iconeEnFond(ICONS.flame));
+    f.style.setProperty("--fj-glace", prets ? prets.glace : iconeEnFond(ICONS.flammeGelee));
+    if(!prets) preparerFondsCases().then((p)=>{
+      if(!p || !f.isConnected) return;
+      f.style.setProperty("--fj-feu", p.feu);
+      f.style.setProperty("--fj-glace", p.glace);
+    }).catch(()=>{});
   }catch(e){}
   document.body.appendChild(veil);
   monterLaFeuille(veil);
@@ -39011,7 +39155,7 @@ function nomDuGroupe(gid){
   const g = l.find(x => x && String(x.id) === String(gid)) || (grp.courant === gid ? groupeCourant() : null);
   return (g && g.nom) || "";
 }
-function ouvrirPhotoGrand(pid){
+function ouvrirPhotoGrand(pid, depuis){
   if(!pageLibre("photoGrandVeil")) return;
   const groupe = typeof pid === "string" && pid.indexOf("g:") === 0;
   const v = groupe ? valeurPhotoSrv(pid) : photoValeur(pid === "moi" ? true : pid);
@@ -39032,17 +39176,143 @@ function ouvrirPhotoGrand(pid){
   const roleGrp = groupe ? (((grp.liste || []).find(x => x && String(x.id) === pid.slice(2)) || {}).role || null) : null;
   const signalable = compteConnecte() && !modeModeration()
     && (groupe ? !(roleGrp === "proprietaire" || roleGrp === "admin") : (!!cible && cible !== monId()));
-  veil.innerHTML = `<div class="settings-sheet photo-page" role="dialog" aria-label="${escapeHtml(titre)}">
+  veil.innerHTML = `<div class="pv-fond"></div><div class="settings-sheet photo-page" role="dialog" aria-label="${escapeHtml(titre)}">
       <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title sans-ico"><span class="st-ico"></span><span class="st-mot pv-nom">${escapeHtml(nom)}</span></div></div>
       <div class="pp-zone"><div class="pv-img${groupe ? " pv-groupe" : ""}" role="img" aria-label="${escapeHtml(titre)}" style="background-image:${v}"></div></div>
       ${signalable ? `<button class="grp-lien pv-signaler" onclick="event.stopPropagation(); signalerPhoto('${escapeHtml(String(pid))}')"><span class="ico">${ICONS.drapeau}</span>${T("Signaler cette photo")}</button>` : ""}
     </div>`;
-  /* Tout l'écran est la sortie : le retour, la photo, le fond. */
-  veil.addEventListener("click", fermerPhotoGrand);
+  /* Tout l'écran est la sortie : le retour, la photo, le fond. (Sauf juste
+     après l'avoir tirée vers le bas : le doigt qui se lève n'est pas un
+     toucher.) */
+  veil.addEventListener("click", ()=>{ if(veil._tiree) return; fermerPhotoGrand(); });
+  /* L'avatar touché : la photo en sort, et y retourne (voir LA PHOTO
+     S'OUVRE SUR PLACE). Son sélecteur le retrouve si l'écran a été redessiné
+     entre-temps. */
+  veil._depuis = depuis && depuis.isConnected ? depuis : null;
+  veil._sel = groupe ? '.grp-av.a-photo[data-gid="' + pid.slice(2) + '"]' : '.avatar.a-photo[data-pid="' + String(pid).replace(/["\\]/g, "") + '"]';
   document.body.appendChild(veil);
   monterLaFeuille(veil);
   glassTrack();
-  attachSheetDrag(veil.querySelector(".settings-sheet"), fermerPhotoGrand);
+  photoGrandit(veil);
+  photoTireeVersLeBas(veil);
+}
+/* ===== (v424) LA PHOTO SORT DE L'AVATAR, ET Y RETOURNE =====
+   Un seul transform pour tout le trajet — « translate puis scale », depuis le
+   coin haut gauche de la photo (transform-origin 0 0) —, à l'ouverture, au
+   doigt et à la fermeture : trois mouvements qui s'enchaînent sans saut,
+   puisqu'ils parlent la même langue. Le rond de l'avatar se lit dans son
+   propre style (un visage est rond, la photo d'un groupe a ses coins), ramené
+   à l'échelle de la grande photo. */
+function avatarDeLaPhoto(v){
+  const bon = (a)=>{
+    if(!a || !a.isConnected || v.contains(a)) return null;
+    const r = a.getBoundingClientRect();
+    if(r.width < 4 || r.bottom < 0 || r.right < 0 || r.top > window.innerHeight || r.left > window.innerWidth) return null;
+    return r;
+  };
+  let r = bon(v._depuis);
+  if(r) return { el:v._depuis, r };
+  try{
+    const l = document.querySelectorAll(v._sel);
+    for(let i = 0; i < l.length; i++){ r = bon(l[i]); if(r) return { el:l[i], r }; }
+  }catch(e){}
+  return null;
+}
+/* La place de la photo au repos, sans aucun transform (lue une fois, à
+   l'ouverture : la page ne bouge pas tant qu'elle est là). */
+function placePhoto(v, im){
+  if(v._place) return v._place;
+  const t = im.style.transform; im.style.transform = "none";
+  const r = im.getBoundingClientRect();
+  im.style.transform = t;
+  return (v._place = { left:r.left, top:r.top, width:r.width, height:r.height });
+}
+function versAvatar(place, av){
+  const s = av.r.width / Math.max(1, place.width);
+  let ray = av.r.width / 2;
+  try{
+    const b = getComputedStyle(av.el).borderTopLeftRadius;
+    ray = /%$/.test(b) ? parseFloat(b) / 100 * av.r.width : (parseFloat(b) || 0);
+  }catch(e){}
+  ray = Math.min(ray, av.r.width / 2);
+  return { transform:"translate3d(" + (av.r.left - place.left) + "px," + (av.r.top - place.top) + "px,0) scale(" + s + ")", rayon:(ray / s) + "px" };
+}
+/* Sur place, réduite au facteur s autour de son centre, descendue de dy. */
+function surPlace(place, s, dy){
+  return "translate3d(" + ((1 - s) * place.width / 2) + "px," + ((1 - s) * place.height / 2 + (dy || 0)) + "px,0) scale(" + s + ")";
+}
+function photoGrandit(v){
+  const im = v.querySelector(".pv-img");
+  if(!im) return;
+  const place = placePhoto(v, im);
+  const av = avatarDeLaPhoto(v);
+  im.style.transition = "none";
+  if(av){ const d = versAvatar(place, av); im.style.transform = d.transform; im.style.borderRadius = d.rayon; }
+  else { im.style.transform = surPlace(place, 0.92, 0); im.style.opacity = "0"; }
+  void im.offsetWidth;                       // le point de départ est posé avant la première image
+  im.style.transition = "transform var(--tr-ouvre), border-radius var(--tr-ouvre), opacity var(--tr-ouvre)";
+  im.style.transform = ""; im.style.borderRadius = ""; im.style.opacity = "";
+  v.classList.add("ouverte");
+}
+/* TIRER VERS LE BAS POUR REFERMER, comme la photo d'un message sur un
+   téléphone. La photo suit le doigt en rapetissant un peu, le crème
+   s'éclaircit ; lâchée assez loin (ou d'un geste vif), elle repart dans son
+   avatar ; sinon elle revient à sa place. Seulement vers le bas : un geste de
+   côté ou vers le haut n'est pas le nôtre. */
+function photoTireeVersLeBas(v){
+  const im = v.querySelector(".pv-img"), fond = v.querySelector(".pv-fond");
+  if(!im || !fond) return;
+  const bords = ()=> v.querySelectorAll(".page-tete, .pv-signaler");
+  let id = null, x0 = 0, y0 = 0, dy = 0, engage = false, yPrec = 0, tPrec = 0, vit = 0;
+  v.addEventListener("pointerdown", (e)=>{
+    if(v.classList.contains("closing") || id !== null || e.button) return;
+    if(e.target && e.target.closest && e.target.closest(".pv-signaler")) return;
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dy = 0; engage = false; vit = 0;
+    yPrec = e.clientY; tPrec = performance.now();
+  }, { passive:true });
+  v.addEventListener("pointermove", (e)=>{
+    if(id === null || e.pointerId !== id) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if(!engage){
+      if(Math.abs(mx) < 9 && Math.abs(my) < 9) return;   // la main tremble : ce n'est pas un geste
+      if(my <= 0 || Math.abs(mx) > Math.abs(my)){ id = null; return; }
+      engage = true; y0 += 9;
+      /* « tiree », comme une page qu'on tire du bord : l'écran du dessous
+         redevient visible (voir majPages), on le voit à travers le crème. */
+      clearTimeout(v._reposer);
+      v.classList.add("tire-bas", "tiree");
+      try{ v.setPointerCapture(e.pointerId); }catch(x){}
+    }
+    const now = performance.now();
+    if(now > tPrec){ vit = 0.7 * vit + 0.3 * ((e.clientY - yPrec) / (now - tPrec)); yPrec = e.clientY; tPrec = now; }
+    dy = Math.max(0, e.clientY - y0);
+    const k = Math.min(1, dy / 420);
+    const place = placePhoto(v, im);
+    im.style.transition = "none";
+    im.style.transform = surPlace(place, 1 - 0.22 * k, dy);
+    fond.style.opacity = String(1 - 0.9 * k);
+    bords().forEach(b => { b.style.opacity = String(Math.max(0, 1 - 2.2 * k)); });
+  }, { passive:true });
+  const lacher = (e)=>{
+    if(id === null || (e && e.pointerId !== id)) return;
+    id = null;
+    if(!engage) return;
+    engage = false;
+    v._tiree = true; setTimeout(()=>{ v._tiree = false; }, 350);
+    v.classList.remove("tire-bas");
+    if(dy > 110 || (dy > 24 && vit > 0.55)){ fermerPhotoGrand(); return; }
+    /* Pas assez loin : elle revient à sa place, et le crème avec elle. */
+    im.style.transition = "transform var(--tr-ouvre)";
+    im.style.transform = "";
+    fond.style.transition = "opacity var(--tr-ouvre)"; fond.style.opacity = "";
+    bords().forEach(b => { b.style.transition = "opacity var(--tr-ouvre)"; b.style.opacity = ""; });
+    v._reposer = setTimeout(()=>{
+      fond.style.transition = ""; bords().forEach(b => { b.style.transition = ""; });
+      v.classList.remove("tiree");           // le crème est revenu : le dessous se cache à nouveau
+    }, msPli() + 40);
+  };
+  v.addEventListener("pointerup", lacher);
+  v.addEventListener("pointercancel", lacher);
 }
 /* (v346) Le compte derrière une photo : un membre de groupe (« u:… »), ou
    un joueur en ligne qui a dit son compte en arrivant (meMeta). */
@@ -39099,7 +39369,21 @@ function ouvrirSignalPhoto(cible, groupe, v, nom){
 function fermerPhotoGrand(){
   const v = document.getElementById("photoGrandVeil");
   if(!v || v.classList.contains("closing")) return;
-  v.classList.add("closing");
+  /* (v424) Elle retourne dans son avatar (voir LA PHOTO SORT DE L'AVATAR,
+     ET Y RETOURNE), du point exact où elle est — à sa place, ou là où le
+     doigt l'a lâchée. Le haut, le bas et le crème s'effacent ensemble. */
+  const im = v.querySelector(".pv-img");
+  v.classList.add("closing"); v.classList.remove("ouverte", "tire-bas");
+  try{
+    v.querySelectorAll(".pv-fond, .page-tete, .pv-signaler").forEach(b => { b.style.opacity = ""; b.style.transition = ""; });
+    if(im){
+      const ms = msFerme(), place = placePhoto(v, im), av = avatarDeLaPhoto(v);
+      const c = ms + "ms cubic-bezier(0.4,0,0.2,1)";
+      im.style.transition = "transform " + c + ", border-radius " + c + ", opacity " + c;
+      if(av){ const d = versAvatar(place, av); im.style.transform = d.transform; im.style.borderRadius = d.rayon; }
+      else { im.style.transform = surPlace(place, 0.92, 0); im.style.opacity = "0"; }
+    }
+  }catch(e){}
   setTimeout(()=>{
     if(v.parentNode) v.remove();
     /* (v424) « Après avoir touché la photo d'un joueur et être revenu, le
@@ -39117,7 +39401,7 @@ document.addEventListener("click", (e)=>{
     if(!a) return;
     if(photoGrandOuverte()) return;
     e.preventDefault(); e.stopPropagation();
-    ouvrirPhotoGrand(a.dataset.gid ? "g:" + a.dataset.gid : a.dataset.pid);
+    ouvrirPhotoGrand(a.dataset.gid ? "g:" + a.dataset.gid : a.dataset.pid, a);
   }catch(err){}
 }, true);
 
@@ -42699,7 +42983,18 @@ try {
   // Garde-fou pour tout conteneur à défilement imbriqué (ex. .rev-list) :
   // "scroll" ne bubble pas, mais la phase de capture, elle, atteint bien
   // tout ancêtre quel que soit l'élément qui défile.
-  document.addEventListener("scroll", (e)=>{ if(e.target !== glassAppEl) armGlass(1300); }, { capture:true, passive:true });
+  /* (v424) SAUF DANS UN VOILE. Aucune surface de verre ne vit dans un voile
+     (voir GLASS_VIVANT : les pages et les fenêtres sont pleines), et ce qui
+     défile dedans ne déplace rien de ce que le verre suit. Faire défiler une
+     page (la flamme, les Réglages, un profil) réveillait pourtant le moteur
+     à chaque image, pour des surfaces cachées sous la page : du travail pour
+     rien, pendant le geste. Mesuré sur la page « Ta flamme » : un tiers du
+     temps de calcul du défilement. */
+  document.addEventListener("scroll", (e)=>{
+    const t = e.target;
+    if(t === glassAppEl || (t && t.closest && t.closest(".sheet-veil"))) return;
+    armGlass(1300);
+  }, { capture:true, passive:true });
   document.addEventListener("pointerdown", armPress, { capture:true, passive:true });
   document.addEventListener("pointerup", armPress, { capture:true, passive:true });
   /* ===== UN CLAVIER N'EST PAS UN REDIMENSIONNEMENT DU JEU =====

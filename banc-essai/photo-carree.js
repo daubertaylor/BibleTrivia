@@ -4,15 +4,19 @@
      bulle. » « Je veux que l'arrière-plan, le haut et le bas de l'image
      soient blancs, ou d'une couleur du jeu. Pas de décor derrière : un fond
      uni, très propre, comme la DA du jeu. »
+   (v424) « Je ne veux pas un défilement sur le côté avec une page qui
+     s'ouvre sur le côté. Je veux simplement l'image qui s'affiche avec le
+     bord du haut et le bord du bas. »
    iPhone et Android, sa photo depuis le Profil, puis la photo d'un groupe :
-     1. elle s'ouvre comme une PAGE — l'arrivée des Réglages (pageIn) ;
+     1. elle s'ouvre SUR PLACE : rien ne glisse de côté (ni pageIn, ni
+        voile déplacé), la photo sort de l'avatar touché ;
      2. la photo est CARRÉE (largeur = hauteur), aux coins des cartes (22 px),
         jamais ronde ;
      3. autour d'elle, le fond est UNI : le crème des pages, le même à gauche,
         à droite, au-dessus et au-dessous (aucun décor ne passe) ;
      4. l'en-tête dit le nom, avec le retour ;
-     5. toucher n'importe où la referme (elle part comme une page), et elle
-        se rouvre tout de suite ;
+     5. toucher n'importe où la referme (elle retourne dans l'avatar), et
+        elle se rouvre tout de suite ;
      6. la photo d'un groupe : la même page, carrée elle aussi ;
      7. aucune erreur.
    Usage : node banc-essai/photo-carree.js [url] */
@@ -41,10 +45,12 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
       state.screen = 'profile'; render();
     });
     await p.waitForTimeout(1000);
-    const debut = await p.evaluate(() => { const a = document.querySelector('[data-avatar-preview] .avatar'); if (!a) return null; a.click();
-      const v = document.getElementById('photoGrandVeil'); const an = v ? v.getAnimations().map(x => x.animationName) : [];
-      return { page: !!v && v.classList.contains('page'), anim: an }; });
-    dit('1. ' + tel + ' : sa photo s\'ouvre comme une page, avec l\'arrivée des Réglages', debut && debut.page && debut.anim.includes('pageIn'), JSON.stringify(debut));
+    const debut = await p.evaluate(() => { const a = document.querySelector('[data-avatar-preview] .avatar'); if (!a) return null;
+      const ra = a.getBoundingClientRect(); a.click();
+      const v = document.getElementById('photoGrandVeil'); if (!v) return null;
+      const an = v.getAnimations().map(x => x.animationName), ri = v.querySelector('.pv-img').getBoundingClientRect();
+      return { anim: an, voile: getComputedStyle(v).transform, ecart: Math.round(Math.abs(ri.left - ra.left) + Math.abs(ri.top - ra.top) + Math.abs(ri.width - ra.width)) }; });
+    dit('1. ' + tel + ' : sa photo s\'ouvre sur place, sans rien qui glisse de côté, depuis l\'avatar', debut && !debut.anim.includes('pageIn') && debut.voile === 'none' && debut.ecart <= 2, JSON.stringify(debut));
     await p.waitForTimeout(900);
     const m = await p.evaluate(() => { const v = document.getElementById('photoGrandVeil'); const im = v.querySelector('.pv-img'); const r = im.getBoundingClientRect();
       return { w: r.width, h: r.height, x: r.left, y: r.top, rayon: getComputedStyle(im).borderTopLeftRadius, nom: (v.querySelector('.pv-nom') || {}).textContent,
@@ -69,7 +75,7 @@ print(json.dumps(c))`;
     const f = await p.evaluate(async () => { const v = document.getElementById('photoGrandVeil'); v.querySelector('.pv-img').click(); const part = v.classList.contains('closing');
       await new Promise(r => setTimeout(r, 60)); document.querySelector('[data-avatar-preview] .avatar').click(); const n = document.getElementById('photoGrandVeil');
       return { part, rouvre: !!n && !n.classList.contains('closing') && n !== v }; });
-    dit('5. ' + tel + ' : toucher n\'importe où la referme comme une page, et elle se rouvre aussitôt', f.part && f.rouvre, JSON.stringify(f));
+    dit('5. ' + tel + ' : toucher n\'importe où la referme, et elle se rouvre aussitôt', f.part && f.rouvre, JSON.stringify(f));
     await p.evaluate(() => fermerPhotoGrand()); await p.waitForTimeout(700);
     /* La photo d'un groupe */
     const g = await p.evaluate(async () => {
