@@ -209,21 +209,6 @@ const JAMAIS_A_L_ECRAN = [
      échoue. */
   { lg:'en', quoi:'Blocked in the phone settings', car:'idem, et seulement si le téléphone a refusé' },
   { lg:'en', quoi:'Cannot turn the reminder on right now.', car:"idem, et seulement si l'abonnement échoue" },
-  /* (v345) Le relevé du clavier, dans la Modération : la façon dont le jeu
-     est affiché se lit sur le TÉLÉPHONE qui a ouvert le clavier — le banc
-     tourne dans un onglet de navigateur, ni installé, ni en plein écran — et
-     « copié » ne se dit qu'après avoir touché « Copier le relevé ». */
-  { lg:'en', quoi:'installed app', car:"le relevé d'un téléphone où le jeu est INSTALLÉ ; le banc tourne dans un onglet" },
-  { lg:'en', quoi:'browser full screen', car:"le relevé d'un navigateur passé en plein écran ; le banc ne l'est pas" },
-  { lg:'en', quoi:'Reading copied', car:"le petit mot après « Copier le relevé », seulement quand on l'a touché" },
-  { lg:'es', quoi:'app instalada', car:"le relevé d'un téléphone où le jeu est INSTALLÉ ; le banc tourne dans un onglet" },
-  { lg:'es', quoi:'pantalla completa del navegador', car:"le relevé d'un navigateur passé en plein écran ; le banc ne l'est pas" },
-  { lg:'es', quoi:'Medición copiada', car:"le petit mot après « Copier le relevé », seulement quand on l'a touché" },
-  /* (v359) Le relevé du clavier se copie aussi depuis n'importe quel
-     téléphone, d'un appui long sur « Rapports de bug » dans les Réglages :
-     le petit mot ne se dit qu'après cet appui long. */
-  { lg:'en', quoi:'Keyboard reading copied', car:"le petit mot après un appui long sur « Rapports de bug », seulement quand on l'a fait" },
-  { lg:'es', quoi:'Medición del teclado copiada', car:"le petit mot après un appui long sur « Rapports de bug », seulement quand on l'a fait" },
   /* (v391) Le rappel de lecture n'est plus proposé dans les Réglages. Son
      nom ne se lit plus que dans le diagnostic des rappels (Modération),
      quand le serveur garde encore une heure de lecture pour ce téléphone,
