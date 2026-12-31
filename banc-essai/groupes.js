@@ -285,6 +285,10 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     await pa.evaluate(() => ouvrirModeration());
     dit('Taylor le voit dans la modération', await attendre(pa, () => !!document.querySelector('.mod-carte')));
     await pa.evaluate(() => { const b = [...document.querySelectorAll('.mod-carte .grp-pill')].find(x => /Masquer/.test(x.textContent)); b.click(); });
+    /* (v425) « Il faut une demande de confirmation » : masquer demande
+       d'abord, et la carte reste tant qu'on n'a pas confirmé. */
+    dit('… « Masquer » demande d\'abord une confirmation', await attendre(pa, () => { const t = document.querySelector('#modalVeil .modal-card'); return !!t && /Masquer ce message/.test(t.textContent) && !!document.querySelector('.mod-carte'); }));
+    await pa.evaluate(() => document.getElementById('modalOk').click());
     dit('… le masque, et la file se vide', await attendre(pa, () => !document.querySelector('.mod-carte')));
     await pa.evaluate(() => retourGroupes());
     dit('… et la pastille du bouclier s\'éteint', await attendre(pa, () => { const p = document.querySelector('.grp-modo .bb-pastille'); return !!p && p.hidden; }));

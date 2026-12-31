@@ -31,7 +31,7 @@ const dit = (q, b, d) => { console.log('  ' + (b ? 'OK  ' : 'KO  ') + q + (d ? '
 /* ---- le code ---- */
 const fermers = [...SRC.matchAll(/<button class="([^"]*)"[^>]*>\$\{T\("Fermer"\)\}<\/button>/g)].map(m => m[1]);
 dit('tous les boutons « Fermer » du code sont le bouton du badge (modal-btn ok)', fermers.length >= 2 && fermers.every(c => /\bmodal-btn\b/.test(c) && /\bok\b/.test(c)), JSON.stringify(fermers));
-dit('la décision de modération s\'écrit « Fermer le groupe »', /okLabel:decision === "bannir" \? T\("Bannir"\) : T\("Fermer le groupe"\)/.test(SRC));
+dit('la décision de modération s\'écrit « Fermer le groupe »', /fermer_groupe: \[T\("Fermer ce groupe pour tout le monde \?"\),[^\n]*T\("Fermer le groupe"\)\]/.test(SRC) && /okLabel:q\[2\], cancelLabel:T\("Annuler"\), onOk:/.test(SRC));
 const dangers = [...SRC.matchAll(/okLabel:[^\n]*cancelLabel:T\("([^"]+)"\)[^\n]*danger:true/g)].map(m => m[1]);
 dit('danger:true ne sert plus qu\'aux sorties (« Rester »)', dangers.length >= 3 && dangers.every(l => l === 'Rester'), JSON.stringify(dangers));
 dit('le départ d\'un groupe est une sortie : « Rester » / « Quitter »', /okLabel:T\("Quitter"\), cancelLabel:T\("Rester"\), danger:true,\s*onOk:\(\)=>\{ \(async \(\)=>\{\s*const r = await appelGroupe\("quitter_groupe"/.test(SRC));
