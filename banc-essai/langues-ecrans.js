@@ -238,6 +238,12 @@ const MEME_DANS_LES_DEUX = [
   /* Le code d'un salon annoncé dans un groupe : « Code EFGH » s'écrit pareil
      en anglais (l'espagnol dit « Código »). */
   { quoi:/^Code [A-Z0-9]{4,8}$/,               car:'le mot « code » et un code de salon' },
+  /* (v423) L'identifiant du joueur, dans « Mon compte » : huit signes, les
+     mêmes dans toutes les langues. */
+  { quoi:/^[0-9A-F]{4}-[0-9A-F]{4}$/, ou:/mc-id/, car:"(v423) l'identifiant du joueur, le même dans toutes les langues" },
+  /* (v424) « 1 vote », au pied d'un sondage : le même mot en anglais
+     (l'espagnol dit « 1 voto »). Ici, et seulement ici. */
+  { lg:'en', quoi:/^(· )?1 vote$/, ou:/bs-pied/, car:"(v424) « 1 vote » au pied d'un sondage, le même mot en anglais" },
   { quoi:/^\d+\s*(questions?|pts|points?|s|min)$/i, car:'un nombre et un mot écrit pareil' },
   /* (v347) La fin d'un jeu écrit le nombre en gras, dans sa propre balise :
      « pts » y arrive seul — l'abréviation que la barre de score écrit déjà
@@ -1103,6 +1109,43 @@ const ouvrirLaLangue = async (p, lg) => {
       ouvrirModeration(); for(let t = 0; t < 50 && (state.screen !== 'moderation' || passage); t++) await new Promise(r => setTimeout(r, 60)); listeGroupe = l; }],
     ['Modération · bannir', () => { traiterSignalement(1, 'bannir'); }],
     ['Modération · fermer', () => { __fermerTout(); traiterSignalement(1, 'fermer_groupe'); }],
+    /* (v425) LA MODÉRATION REFAITE : chaque décision qui touche quelqu'un
+       demande confirmation et dit que la personne recevra un avis ; la photo
+       d'un groupe, un groupe sans nom ; la décision faite ; les messages
+       reçus, la réponse, et ce que voit le joueur (l'avis de chaque genre,
+       la page « Contacter la modération » et ses mots). */
+    ['Modération · masquer ?', () => { __fermerTout(); traiterSignalement(1, 'masquer'); }],
+    ['Modération · retirer la photo ?', () => { __fermerTout(); traiterSignalement(2, 'retirer_photo'); }],
+    ['Modération · photo du groupe ?', () => { __fermerTout();
+      (moderation || (moderation = [])).push({ id:3, raison:'photo', le:new Date().toISOString(), groupe:'g-1', groupe_nom:'Lee', groupe_photo_maj:1, message:null, cible:null, par_nom:'Kim', nb:1 },
+                                             { id:4, raison:'spam', le:new Date().toISOString(), groupe:'g-2', groupe_nom:null, message:null, cible:null, par_nom:'Kim', nb:1 });
+      traiterSignalement(3, 'retirer_photo'); }],
+    ['Modération · un groupe sans nom ?', () => { __fermerTout(); traiterSignalement(4, 'fermer_groupe'); }],
+    ['Modération · fait', async () => { __fermerTout(); const a = appelGroupe, m = showModal, c = chargerModeration;
+      appelGroupe = async () => ({ ok:true }); showModal = (o) => { o.onOk && o.onOk(); }; chargerModeration = () => Promise.resolve();
+      try { await traiterSignalement(3, 'retirer_photo'); await new Promise(r => setTimeout(r, 60)); } finally { appelGroupe = a; showModal = m; chargerModeration = c; } }],
+    ['Modération · aucun message', () => { __fermerTout(); grp.contacts = []; state.screen = 'moderation'; render(); }],
+    ['Modération · messages reçus', () => { grp.contacts = [{ id:5, compte:'u-2', nom:'Sam', texte:'Amen', le:new Date().toISOString() }]; peindreContacts(); }],
+    ['Modération · répondre', () => { __fermerTout(); repondreContact(5); }],
+    ['Modération · réponse envoyée', async () => { const a = appelGroupe; appelGroupe = async () => ({ ok:true });
+      const t = document.getElementById('modReponseTexte'); if (t) t.value = 'Amen';
+      try { await envoyerReponseContact(5); } finally { appelGroupe = a; } }],
+    /* (une étape se joue DANS la page : ce qu'elle reçoit passe en troisième
+       place, jamais par une variable d'ici) */
+    ...['photo', 'photo_groupe', 'message', 'message sans groupe', 'banni', 'groupe_ferme', 'reponse', 'autre'].map((g, i) =>
+      ['Avis · ' + g, async ([g, i]) => { __fermerTout(); if (state.screen !== 'groupes') { state.screen = 'groupes'; render(); }
+        for (let t = 0; t < 40 && passage; t++) await new Promise(r => setTimeout(r, 50));
+        avisAttente = [{ id:900 + i, genre:g.split(' ')[0], donnees:/sans/.test(g) ? {} : { groupe:'Lee', texte:'Amen' } }]; servirAvis(); }, [g, i]]),
+    ['Contacter la modération · sans compte', () => { __fermerTout(); const c = compteConnecte; compteConnecte = () => false;
+      try { ouvrirContactModeration(); } finally { compteConnecte = c; } }],
+    ['Contacter la modération', () => { __fermerTout(); ouvrirContactModeration(); }],
+    ['Contacter la modération · trop court', () => { const t = document.getElementById('contactModoTexte'); if (t) t.value = 'a'; envoyerContactModeration(); }],
+    ['Contacter la modération · trop', async () => { const a = appelGroupe; appelGroupe = async () => ({ ok:false, erreur:'trop' });
+      const t = document.getElementById('contactModoTexte'); if (t) t.value = 'Amen Amen';
+      try { await envoyerContactModeration(); } finally { appelGroupe = a; } }],
+    ['Contacter la modération · envoyé', async () => { const a = appelGroupe; appelGroupe = async () => ({ ok:true });
+      const t = document.getElementById('contactModoTexte'); if (t) t.value = 'Amen Amen';
+      try { await envoyerContactModeration(); } finally { appelGroupe = a; } }],
     /* LA MODÉRATION REGARDE (v311) : la liste de tous les groupes, vide puis
        pleine, et un groupe ouvert en lecture seule. */
     ['Modération · aucun groupe', () => { __fermerTout(); __grpDecor(); moderation = []; grp.tous = []; state.screen = 'moderation'; render(); }],
@@ -1168,6 +1211,42 @@ const ouvrirLaLangue = async (p, lg) => {
       /* (v336) L'absence du propriétaire : le groupe est passé au suivant. */
       f.messages.push({ id:id++, groupe:'g-1', auteur:null, genre:'systeme', texte:'proprietaire', donnees:{ nom:'Sam', ancien:'Kim', absence:true }, cree_le:le, masque:false, supprime_le:null });
       majFil(); }],
+    /* (v424) CE QUE LA MODÉRATION CHANGE DANS LE GROUPE, ce que j'ai
+       supprimé moi-même, et LES SONDAGES : un sondage à voter, déjà voté, une
+       question de quiz à répondre, réussie, ratée ; la feuille de création et
+       chacun de ses mots ; le vote qui échoue. */
+    ['Groupes · lignes du v424', () => { __fermerTout(); __grpDecor(); grp.courant = 'g-1'; state.screen = 'groupe'; render();
+      const le = new Date().toISOString(), f = grp.fils['g-1']; let id = 200;
+      for (const t of ['description', 'public', 'prive'])
+        f.messages.push({ id:id++, groupe:'g-1', auteur:null, genre:'systeme', texte:t, donnees:{ moderation:true, nouveau:'Lee' }, cree_le:le, masque:false, supprime_le:null });
+      f.messages.push({ id:id++, groupe:'g-1', auteur:'moi-0', genre:'texte', texte:'', donnees:{ par:'moi-0', nom:'Taylor' }, cree_le:le, masque:false, supprime_le:le });
+      majFil(); }],
+    ['Groupes · sondages', () => { __fermerTout(); __grpDecor(); grp.courant = 'g-1'; state.screen = 'groupe'; render();
+      const le = new Date().toISOString(), f = grp.fils['g-1'];
+      try { localStorage.setItem('bt_sondages', JSON.stringify({ 302:1, 303:0, 304:1 })); } catch (e) {}
+      f.messages.push({ id:301, groupe:'g-1', auteur:'u-2', genre:'sondage', texte:'', donnees:{ q:'Amen', o:['Ruth', 'Job'], n:[0, 1] }, cree_le:le, masque:false, supprime_le:null },
+                      { id:302, groupe:'g-1', auteur:'u-2', genre:'sondage', texte:'', donnees:{ q:'Amen', o:['Ruth', 'Job'], n:[0, 1] }, cree_le:le, masque:false, supprime_le:null },
+                      { id:303, groupe:'g-1', auteur:'u-2', genre:'sondage', texte:'', donnees:{ q:'Amen', o:['Ruth', 'Job'], n:[1, 0], b:0 }, cree_le:le, masque:false, supprime_le:null },
+                      { id:304, groupe:'g-1', auteur:'u-2', genre:'sondage', texte:'', donnees:{ q:'Amen', o:['Ruth', 'Job'], n:[0, 2], b:0 }, cree_le:le, masque:false, supprime_le:null },
+                      { id:305, groupe:'g-1', auteur:'u-2', genre:'sondage', texte:'', donnees:{ q:'Amen', o:['Ruth', 'Job'], n:[0, 0], b:1 }, cree_le:le, masque:false, supprime_le:null });
+      majFil(); }],
+    ['Groupes · le vote ne passe pas', async () => { const a = appelGroupe, o = onlineConfigured; appelGroupe = async () => ({ ok:false, erreur:'reseau' }); onlineConfigured = () => true;
+      try { await voterSondage('301', 0); } finally { appelGroupe = a; onlineConfigured = o; } }],
+    ['Groupes · voter sans être membre', async () => { const a = appelGroupe, o = onlineConfigured; appelGroupe = async () => ({ ok:false, erreur:'pas_membre' }); onlineConfigured = () => true;
+      try { await voterSondage('305', 0); } finally { appelGroupe = a; onlineConfigured = o; } }],
+    ['Groupes · nouveau sondage', () => { __fermerTout(); ouvrirSondage(); ajouterReponse(); marquerBonne(0); }],
+    ...[['sans question', '', [], null], ['une réponse', 'Amen Amen', ['Ruth'], null], ['bonne vide', 'Amen Amen', ['Ruth', 'Job'], 2]].map(([nom, q, reps, b]) =>
+      ['Groupes · sondage ' + nom, ([q, reps, b]) => { __fermerTout(); ouvrirSondage(); ajouterReponse();
+        document.getElementById('sdQ').value = q; reps.forEach((r, k) => { document.getElementById('sdR' + k).value = r; });
+        if (b !== null) marquerBonne(b); const o = onlineConfigured; onlineConfigured = () => true;
+        try { envoyerSondage(null); } finally { onlineConfigured = o; } }, [q, reps, b]]),
+    ...['mot_interdit', 'coordonnees', 'trop_vite', 'sondage_invalide', 'genre', 'muet', 'autre'].map(err =>
+      ['Groupes · sondage refusé (' + err + ')', async (err) => { __fermerTout(); ouvrirSondage();
+        document.getElementById('sdQ').value = 'Amen Amen'; document.getElementById('sdR0').value = 'Ruth'; document.getElementById('sdR1').value = 'Job';
+        const a = appelGroupe, o = onlineConfigured; appelGroupe = async () => ({ ok:false, erreur:err }); onlineConfigured = () => true;
+        try { await envoyerSondage(null); } finally { appelGroupe = a; onlineConfigured = o; } }, err]),
+    ['Groupes · sondage en sourdine', () => { __fermerTout(); const m = monMuetJusqu; monMuetJusqu = () => Date.now() + 60000;
+      try { ouvrirSondage(); } finally { monMuetJusqu = m; } }],
     ['Groupes · ce qu\'un joueur peut signaler', () => { __fermerTout(); __grpDecor(); grp.etat.moderateur = false;
       grp.courant = 'g-1'; state.screen = 'groupe'; render(); actionsMessage('7'); }],
     ['Groupes · un joueur regarde un membre', () => { __fermerTout(); ouvrirMembre('u-4'); }],
@@ -1269,6 +1348,13 @@ const ouvrirLaLangue = async (p, lg) => {
       Math.random = () => (g = (g * 16807) % 2147483647) / 2147483647;
       try { lancerJeu('quiou'); } finally { Math.random = r; } toucherQui(0); toucherOu(1); toucherQui(2); }],
     ['Jeux · quitter ?', () => { __fermerTout(); lancerJeu('combien'); quitterJeu(); }],
+    /* (v425) Range les livres : une manche où un livre devait monter d'une
+       seule place (la flèche dit « 1 place plus haut »). On cherche la graine
+       qui la donne : le tirage est le même à chaque passage. */
+    ['Jeux · livres, une place plus haut', () => { __fermerTout(); const r = Math.random;
+      for (let seed = 1; seed < 400; seed++) { let g = seed; Math.random = () => (g = (g * 16807) % 2147483647) / 2147483647;
+        try { lancerJeu('livres'); } finally { Math.random = r; } conclureManche(false);
+        if ([...document.querySelectorAll('.jx-sens')].some(e => e.getAttribute('aria-label') === T('1 place plus haut'))) break; } }],
     ['Jeux · fin, record', () => { __fermerTout(); jeu = { id:'combien', manches:new Array(10).fill(0), i:9, revele:true, juste:true,
       points:100, bons:10, serie:10, meilleure:10, vu:9, pct:100, nouveau:true, record:80 }; state.screen = 'jeu-fin'; render(); }],
     ['Jeux · fin, belle partie', () => { __fermerTout(); jeu = { id:'livres', manches:new Array(6).fill(0), i:5, revele:true, juste:false,
@@ -1293,6 +1379,12 @@ const ouvrirLaLangue = async (p, lg) => {
       localStorage.setItem('bt_parcours', JSON.stringify({ v:1, faites:{ 'genese:1':'2026-01-01', 'genese:2':'2026-01-01', 'genese:3':'2026-01-01', 'genese:4':'2026-01-01' } }));
       commencerLecon(0, 4);
       for(let i = 0; i < 20 && state.screen === 'play'; i++){ const q = currentQ(); soloAnswer(q.shuffledOptions.findIndex(o => o === q.correct)); nextQuestion(); } }],
+    /* (v424) La carte de l'étape à une leçon du coffre. */
+    ['Parcours · une leçon avant le coffre', () => { __fermerTout();
+      const avant = localStorage.getItem('bt_parcours');
+      localStorage.setItem('bt_parcours', JSON.stringify({ v:1, faites:{ 'genese:1':'2026-01-01', 'genese:2':'2026-01-01', 'genese:3':'2026-01-01', 'genese:4':'2026-01-01' } }));
+      state.screen = 'chemin'; render();
+      return new Promise(r => setTimeout(() => { if (avant === null) localStorage.removeItem('bt_parcours'); else localStorage.setItem('bt_parcours', avant); r(); }, 300)); }],
     ['Parcours · le chemin après', () => { __fermerTout(); state.screen = 'chemin'; render(); }],
     /* (v381) La flèche qui ramène à sa leçon : le chemin descendu tout en bas. */
     ['Parcours · la flèche vers sa leçon', () => { __fermerTout(); state.screen = 'chemin'; render();
@@ -1364,6 +1456,9 @@ const ouvrirLaLangue = async (p, lg) => {
     ['Réglages',          () => { openSettings(); }],
     /* (v378) Le site ouvert dans le jeu : sa page et son cadre. */
     ['Réglages · À propos', () => { __fermerTout(); ouvrirSite('a-propos/'); }],
+    /* (v424) Le site sans réseau : la carte calme, à la place du cadre. */
+    ['Réglages · À propos, sans réseau', () => { __fermerTout(); const v = ouvrirSite('a-propos/');
+      const f = v && v.querySelector('.site-cadre'); if (f) siteHorsLigne(v, f); }],
     /* (v378) Chaque rubrique du site donne son nom au titre de la page du
        jeu (voir brancherSite) : on attend que le site soit chargé. Et la
        politique de confidentialité, ouverte depuis les Réglages. */
@@ -1542,6 +1637,12 @@ const ouvrirLaLangue = async (p, lg) => {
        encore prononcé : on le lui fait croire le temps de l'écran. */
     ['Flamme fêtée · premier jour', () => { __fermerTout(); feterFlamme(1, null); }],
     ['Flamme fêtée · série', () => { __fermerTout(); feterFlamme(5, null); }],
+    /* (v424) Les gels de la page de fin : leur rangée arrive après la
+       semaine (on attend qu'elle soit là), et la phrase quand un gel a servi
+       hier. */
+    ['Flamme fêtée · les gels', () => { __fermerTout(); feterFlamme(5, null); return new Promise(r => setTimeout(r, 2600)); }],
+    ['Flamme fêtée · un gel a servi', () => { __fermerTout(); const j = joursGeles; joursGeles = () => new Set([dayKey(-1)]);
+      try { feterFlamme(5, null); } finally { joursGeles = j; } return new Promise(r => setTimeout(r, 2600)); }],
     ['Rappels · après la flamme', () => { __fermerTout(); const a = notifPossible, b = notifEtat, c = settings.notif;
       notifPossible = () => true; notifEtat = () => 'default'; settings.notif = false;
       try { localStorage.removeItem('bt_notif_ask'); notifProposer(false, null); } finally { notifPossible = a; notifEtat = b; settings.notif = c; } }],
@@ -1598,6 +1699,13 @@ const ouvrirLaLangue = async (p, lg) => {
        sauvegarde, « Se déconnecter » et « Supprimer mon compte » vivent dans
        la feuille « Mon compte », qu'il faut donc ouvrir pour les lire. */
     ['Compte · Mon compte', () => { compte.derniere = Date.now() - 30000; ouvrirMonCompte(); }],
+    /* (v423) L'IDENTIFIANT DU JOUEUR (un compte dont l'identifiant est un
+       vrai uuid), copié ; (v424) et le mot d'un compte resté sans réseau. */
+    ['Compte · identifiant', () => { __fermerTout(); const s = compte.session;
+      compte.session = { user:{ id:'5f0c2b1e-0000-4000-8000-00000000abcd', email:'j@e.net' } };
+      try { ouvrirMonCompte(); copierIdentifiant(); } finally { compte.session = s; } }],
+    ['Compte · sans réseau, reconnecté seul', () => { __fermerTout(); state.screen = 'profile'; render();
+      compte.message = T("Pas de réseau : ton compte se reconnectera tout seul."); majCarteCompte(); }],
     /* ===== LA PHOTO DE PROFIL, DANS SES TROIS ÉTATS =====
        « Ajouter une photo » se montre à l'étape Profil ordinaire. Mais
        « Changer la photo » et « Retirer la photo » n'existent QUE si une photo

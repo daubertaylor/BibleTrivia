@@ -416,6 +416,39 @@ dit "supprimer le sondage" "$(F_ $B "supprimer_message($SD)")" "ok"
 dit "  ... emporte ses votes" "$(Q -c "select count(*) from public.sondages_votes where message = $SD")" "0"
 dit "un sondage compte comme non-lu (pas une ligne du jeu)" "$(R $C "select (x->>'non_lus')::int > 0 from mes_groupes() x where x->>'id' = '$GO'")" "t"
 
+# ---- 10 ter. (v424) la personne est prévenue ; écrire à la modération ----------
+titre "(v424) la personne est prévenue ; écrire à la modération"
+F_ $B "signaler(null, '$C', '$GO', 'spam', 'photo choquante')" >/dev/null
+SP=$(R $A "select (x->>'id') from moderation_ouverte() x where x->>'cible' = '$C' limit 1")
+dit "la modération retire la photo de C" "$(F_ $A "traiter_signalement($SP, 'retirer_photo')")" "ok"
+dit "  ... C reçoit un avis « photo »" "$(R $C "select string_agg(genre, ',') from avis_moderation where lu_le is null")" "photo"
+dit "  ... que personne d'autre ne lit" "$(R $B "select count(*) from avis_moderation")" "0"
+dit "  ... personne n'appelle la fonction interne" "$(refuse "$(R $B "select _aviser('$C', 'photo', '{}'::jsonb)")")" "refusé"
+dit "  ... et que personne n'écrit à la main" "$(refuse "$(R $C "insert into avis_moderation (compte, genre) values ('$C', 'photo')")")" "refusé"
+AV=$(R $C "select id from avis_moderation where compte = '$C' order by id desc limit 1")
+dit "B ne marque pas lus les avis de C" "$(F_ $B "avis_lus(array[$AV]::bigint[])"; R $C "select count(*) from avis_moderation where lu_le is null")" "ok
+1"
+dit "C les a lus" "$(F_ $C "avis_lus(array[$AV]::bigint[])")" "ok"
+dit "  ... ils ne reviennent plus" "$(R $C "select count(*) from avis_moderation where lu_le is null")" "0"
+MM=$(vieillir; R $B "select envoyer_message('$GO', 'un message limite', 'texte', null)->>'id'")
+F_ $C "signaler($MM, null, null, 'inapproprie', '')" >/dev/null
+SM=$(R $A "select (x->>'id') from moderation_ouverte() x where (x->>'message')::bigint = $MM limit 1")
+dit "la modération masque le message de B" "$(F_ $A "traiter_signalement($SM, 'masquer')")" "ok"
+dit "  ... B l'apprend, avec le nom du groupe" "$(R $B "select genre || ':' || (donnees->>'groupe') from avis_moderation where lu_le is null order by id desc limit 1")" "message:$(R $B "select nom from groupes where id = '$GO'")"
+dit "C écrit à la modération" "$(F_ $C "contacter_moderation('Pourquoi ma photo a-t-elle été retirée ?')")" "ok"
+dit "  ... un message trop court est refusé" "$(F_ $C "contacter_moderation('a')")" "texte"
+F_ $C "contacter_moderation('deuxième message')" >/dev/null; F_ $C "contacter_moderation('troisième message')" >/dev/null
+dit "  ... trois messages en attente au plus" "$(F_ $C "contacter_moderation('quatrième message')")" "trop"
+dit "un membre ne lit pas les messages reçus" "$(F_ $B "contacts_ouverts()")" "interdit"
+dit "  ... ni la table" "$(refuse "$(R $B "select count(*) from contacts_moderation")")" "refusé"
+dit "la modération les lit, avec le nom" "$(R $A "select contacts_ouverts()->'contacts'->0->>'nom'")" "$(R $C "select nom from profils where id = '$C'")"
+CT=$(R $A "select contacts_ouverts()->'contacts'->0->>'id'")
+dit "un membre ne range pas un message" "$(F_ $B "traiter_contact($CT, null)")" "interdit"
+dit "la modération répond et range le message" "$(F_ $A "traiter_contact($CT, 'Elle ne respectait pas les règles.')")" "ok"
+dit "  ... C reçoit la réponse" "$(R $C "select genre || ':' || (donnees->>'texte') from avis_moderation where lu_le is null order by id desc limit 1")" "reponse:Elle ne respectait pas les règles."
+dit "  ... il reste deux messages à lire" "$(R $A "select jsonb_array_length(contacts_ouverts()->'contacts')")" "2"
+dit "  ... et C peut écrire de nouveau" "$(F_ $C "contacter_moderation('merci pour la réponse')")" "ok"
+
 # ---- 11. le direct -------------------------------------------------------------
 titre "le direct"
 dit "les messages sont diffusés" "$(Q -c "select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'messages'")" "1"
@@ -430,6 +463,7 @@ SID=$(R $A "select (x->>'id') from moderation_ouverte() x where (x->>'message'):
 dit "le modérateur bannit l'auteur" "$(F_ $A "traiter_signalement($SID, 'bannir')")" "ok"
 dit "  ... le message est masqué" "$(R $A "select masque from messages where id = $MB")" "t"
 dit "  ... C ne participe plus" "$(R $C "select mon_etat_groupes()->>'participe'")" "banni"
+dit "  ... et l'apprend (v424)" "$(R $C "select genre from avis_moderation where lu_le is null order by id desc limit 1")" "banni"
 dit "  ... et n'écrit plus nulle part" "$(envoie $C $GO 'je reviens')" "banni"
 dit "  ... ni ne crée de groupe" "$(F_ $C "creer_groupe('Mon retour', '', true, 'fr', 0)")" "banni"
 

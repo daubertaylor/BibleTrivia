@@ -15,8 +15,9 @@
         sans marche brutale, et elle s'efface ;
      3. … avec la date « Aujourd'hui », qui n'a plus rien à dater ;
      4. … et le reste du fil ne saute pas, ni pendant le pli ni au redessin ;
-     5. un message supprimé au milieu d'une suite se replie aussi, et la
-        bulle d'après glisse au lieu de sauter ;
+     5. un message supprimé au milieu d'une suite devient la ligne
+        « Benoît a supprimé un message » (v424), et la bulle d'après glisse
+        au lieu de sauter (v425) ;
      6. le serveur a bien retiré l'invitation ;
      7. aucune erreur.
    Usage : node banc-essai/invitation-douce.js */
@@ -165,8 +166,12 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
        celle des deux qui bouge. */
     const positions = (k) => new Set(f5.map(x => (new Map(x.places || [])).get(k)).filter(v => v !== undefined).map(v => Math.round(v))).size;
     const glisse = Math.max(positions(trois[0]), positions(trois[2]));
-    dit('5. un message supprimé au milieu se replie, la bulle d\'après glisse', milieu > 0 && hb > 20 && route5 >= 8 && s5.ok && glisse >= 6 && !f5[f5.length - 1].places.some(([k]) => k === String(milieu)),
-      'bulle de ' + hb + ' px, ' + route5 + ' images en route ; la suivante passe par ' + glisse + ' positions, plus grand pas ' + s5.pire + ' px');
+    /* (v424) Le message supprimé laisse une ligne qui dit par qui ; (v425) la
+       bulle devient cette ligne sans que le fil saute : ce qui bouge glisse. */
+    const ligne5 = await be.evaluate((k) => { const e = document.querySelector('#fil > .b-suppr[data-m="' + k + '"]'); return e ? e.textContent.trim() : ''; }, milieu);
+    const s5b = sauts(f5, 6, new Set([String(milieu)]));
+    dit('5. un message supprimé au milieu devient « … a supprimé un message », la bulle d\'après glisse', milieu > 0 && hb > 20 && /supprimé un message/.test(ligne5) && s5b.ok && glisse >= 6,
+      'bulle de ' + hb + ' px → « ' + ligne5 + ' » ; la voisine passe par ' + glisse + ' positions, plus grand pas ' + s5b.pire + ' px' + (s5b.ou ? ' (' + s5b.ou + ')' : ''));
 
     /* ---- 6-7 ---- */
     const etat = await m.sql(`select case when supprime_le is not null then 'supprimee' else 'presente' end from public.messages where id = ${+idPartie || 0}`);

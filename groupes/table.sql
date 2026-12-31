@@ -1694,6 +1694,98 @@ language sql stable security definer set search_path = '' as $$
   limit 100
 $$;
 
+-- ============================================================================
+-- (v424) LA PERSONNE EST PRÉVENUE, ET ON PEUT ÉCRIRE À LA MODÉRATION
+-- ============================================================================
+-- « Si on décide de retirer une photo de profil, il faut que la personne en
+-- question ait l'info comme quoi la modération a retiré sa photo. » Chaque
+-- décision qui touche quelqu'un laisse un AVIS à son compte (photo retirée,
+-- message masqué, accès suspendu, groupe fermé, photo du groupe retirée) ; le
+-- jeu le lui montre à sa prochaine visite, puis le marque lu. Personne d'autre
+-- ne lit ses avis.
+-- « Un onglet pour contacter la modération, pour pouvoir résoudre les
+-- problèmes. » Un joueur connecté écrit à la modération (trois messages en
+-- attente au plus) ; la modération les lit, peut répondre — la réponse
+-- arrive au joueur comme un avis — et les range.
+create table if not exists public.avis_moderation (
+  id      bigint generated always as identity primary key,
+  compte  uuid not null references auth.users(id) on delete cascade,
+  genre   text not null check (genre in ('photo','photo_groupe','message','banni','groupe_ferme','reponse')),
+  donnees jsonb not null default '{}'::jsonb,
+  le      timestamptz not null default now(),
+  lu_le   timestamptz
+);
+create index if not exists avis_moderation_a_lire on public.avis_moderation (compte) where lu_le is null;
+alter table public.avis_moderation enable row level security;
+drop policy if exists "ses propres avis" on public.avis_moderation;
+create policy "ses propres avis" on public.avis_moderation for select using (compte = auth.uid());
+revoke insert, update, delete on public.avis_moderation from anon, authenticated;
+
+create table if not exists public.contacts_moderation (
+  id         bigint generated always as identity primary key,
+  compte     uuid not null references auth.users(id) on delete cascade,
+  texte      text not null check (char_length(texte) between 3 and 1000),
+  le         timestamptz not null default now(),
+  traite_le  timestamptz,
+  traite_par uuid
+);
+create index if not exists contacts_moderation_ouverts on public.contacts_moderation (le) where traite_le is null;
+alter table public.contacts_moderation enable row level security;
+-- Aucune lecture directe : la modération passe par contacts_ouverts().
+revoke all on public.contacts_moderation from anon, authenticated;
+
+-- Un avis, laissé par une décision de la modération (fonction interne).
+create or replace function public._aviser(u uuid, g text, d jsonb) returns void
+language sql volatile security definer set search_path = '' as $$
+  insert into public.avis_moderation (compte, genre, donnees) select u, g, coalesce(d, '{}'::jsonb) where u is not null;
+$$;
+
+-- Les avis lus : le jeu les a montrés.
+create or replace function public.avis_lus(p_ids bigint[]) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then return jsonb_build_object('ok', false, 'erreur', 'compte'); end if;
+  update public.avis_moderation set lu_le = now() where compte = auth.uid() and lu_le is null and id = any(coalesce(p_ids, '{}'));
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.contacter_moderation(p_texte text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare t text := btrim(coalesce(p_texte, '')); n int;
+begin
+  if auth.uid() is null then return jsonb_build_object('ok', false, 'erreur', 'compte'); end if;
+  if char_length(t) < 3 or char_length(t) > 1000 then return jsonb_build_object('ok', false, 'erreur', 'texte'); end if;
+  select count(*) into n from public.contacts_moderation where compte = auth.uid() and traite_le is null;
+  if n >= 3 then return jsonb_build_object('ok', false, 'erreur', 'trop'); end if;
+  insert into public.contacts_moderation (compte, texte) values (auth.uid(), t);
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.contacts_ouverts() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public._moderateur(auth.uid()) then return jsonb_build_object('ok', false, 'erreur', 'interdit'); end if;
+  return jsonb_build_object('ok', true, 'contacts', coalesce((
+    select jsonb_agg(jsonb_build_object('id', c.id, 'compte', c.compte, 'nom', coalesce(p.nom, ''), 'texte', c.texte, 'le', c.le) order by c.le)
+      from public.contacts_moderation c left join public.profils p on p.id = c.compte
+     where c.traite_le is null), '[]'::jsonb));
+end $$;
+
+-- Ranger un message reçu, avec (ou sans) une réponse : elle arrive au joueur
+-- comme un avis.
+create or replace function public.traiter_contact(p_id bigint, p_reponse text default null) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare c public.contacts_moderation; r text := btrim(coalesce(p_reponse, ''));
+begin
+  if not public._moderateur(auth.uid()) then return jsonb_build_object('ok', false, 'erreur', 'interdit'); end if;
+  select * into c from public.contacts_moderation where id = p_id;
+  if c.id is null then return jsonb_build_object('ok', false, 'erreur', 'introuvable'); end if;
+  if char_length(r) > 1000 then return jsonb_build_object('ok', false, 'erreur', 'texte'); end if;
+  update public.contacts_moderation set traite_le = now(), traite_par = auth.uid() where id = p_id and traite_le is null;
+  if char_length(r) > 0 then perform public._aviser(c.compte, 'reponse', jsonb_build_object('texte', r)); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
 create or replace function public.traiter_signalement(p_id bigint, p_decision text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare s public.signalements; moi uuid := auth.uid();
@@ -1709,21 +1801,36 @@ begin
       delete from public.messages_caches where message = s.message;
     end if;
   elsif p_decision = 'masquer' then
-    if s.message is not null then perform public._masquer(s.message); end if;
+    if s.message is not null then
+      perform public._masquer(s.message);
+      -- (v424) L'auteur du message l'apprend.
+      perform public._aviser(m.auteur, 'message', jsonb_build_object('groupe', g.nom))
+         from public.messages m join public.groupes g on g.id = m.groupe where m.id = s.message;
+    end if;
   elsif p_decision = 'bannir' then
     if s.message is not null then perform public._masquer(s.message); end if;
     if s.cible is not null then
       update public.profils set banni_le = now(), photo = null, photo_maj = public._maintenant_ms() where id = s.cible;
+      perform public._aviser(s.cible, 'banni', '{}'::jsonb);   -- (v424)
     end if;
   elsif p_decision = 'fermer_groupe' then
-    if s.groupe is not null then update public.groupes set supprime_le = now(), photo = null where id = s.groupe; end if;
+    if s.groupe is not null then
+      update public.groupes set supprime_le = now(), photo = null where id = s.groupe;
+      -- (v424) Son propriétaire l'apprend.
+      perform public._aviser(mb.membre, 'groupe_ferme', jsonb_build_object('groupe', g.nom))
+         from public.membres mb join public.groupes g on g.id = mb.groupe where mb.groupe = s.groupe and mb.role = 'proprietaire';
+    end if;
   elsif p_decision = 'retirer_photo' then
     -- La photo de la personne visée — ou, sans personne, celle du groupe. Pas
     -- de nouvelle photo pendant sept jours (voir poser_photo).
     if s.cible is not null then
       update public.profils set photo = null, photo_maj = public._maintenant_ms(), photo_retiree_le = now() where id = s.cible;
+      perform public._aviser(s.cible, 'photo', '{}'::jsonb);   -- (v424)
     elsif s.groupe is not null then
       update public.groupes set photo = null, photo_maj = public._maintenant_ms(), photo_retiree_le = now() where id = s.groupe;
+      -- (v424) Ceux qui choisissent la photo du groupe l'apprennent.
+      perform public._aviser(mb.membre, 'photo_groupe', jsonb_build_object('groupe', g.nom))
+         from public.membres mb join public.groupes g on g.id = mb.groupe where mb.groupe = s.groupe and mb.role in ('proprietaire', 'admin');
     end if;
   else
     return jsonb_build_object('ok', false, 'erreur', 'decision');
@@ -1780,7 +1887,8 @@ begin
                                 'regler_notifs','supprimer_message','voter_sondage',
                                 'signaler','bloquer','debloquer','moderer_membre','modifier_groupe','nouveau_code',
                                 'supprimer_groupe','groupes_publics','mes_groupes','moderation_ouverte',
-                                'traiter_signalement','bannis_du_groupe','venir_partie','commencer_partie','resultat_partie')
+                                'traiter_signalement','bannis_du_groupe','venir_partie','commencer_partie','resultat_partie',
+                                '_aviser','avis_lus','contacter_moderation','contacts_ouverts','traiter_contact')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if left(f.proname, 1) <> '_' then

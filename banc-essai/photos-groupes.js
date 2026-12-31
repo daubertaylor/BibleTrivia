@@ -226,6 +226,9 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     dit('la carte de modération montre la photo signalée', await attendre(pa, () => !!document.querySelector('.mod-carte .mod-photo .avatar.a-photo'), null, 8000));
     dit('… et propose « Retirer la photo »', await pa.evaluate(() => [...document.querySelectorAll('.mod-carte .grp-pill')].some(b => /Retirer la photo/.test(b.textContent))));
     await pa.evaluate(() => [...document.querySelectorAll('.mod-carte .grp-pill')].find(b => /Retirer la photo/.test(b.textContent)).click());
+    /* (v425) « Il faut une demande de confirmation » : on confirme. */
+    await attendre(pa, () => !!document.getElementById('modalOk'), null, 3000);
+    await pa.evaluate(() => document.getElementById('modalOk').click());
     dit('… retirée : elle n\'existe plus sur le serveur', await (async () => { for (let i = 0; i < 30; i++) { if ((await m.sql(`select count(*) from public.profils where id = '${A}' and photo is not null`)) === '0') return true; await pa.waitForTimeout(150); } return false; })());
     await pb.evaluate(() => retourGroupes());
     await pb.waitForTimeout(500);

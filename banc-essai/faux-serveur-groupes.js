@@ -137,6 +137,9 @@ function creerServeur(base){
       const v = args[n];
       if (v === null || v === undefined) parts.push(n + ' => null::' + t);
       else if (t === 'jsonb') parts.push(n + ' => ' + lit(JSON.stringify(v)) + '::jsonb');
+      /* (v425) Un tableau JSON pour un paramètre tableau (avis_lus(bigint[])) :
+         PostgREST le convertit, comme ici — '[3]' ne se lit pas en bigint[]. */
+      else if (Array.isArray(v) && /\[\]$/.test(t)) parts.push(n + ' => array[' + v.map(x => lit(x)).join(', ') + ']::' + t);
       else parts.push(n + ' => ' + lit(typeof v === 'object' ? JSON.stringify(v) : v) + '::' + t);
     });
     const appel = 'public.' + nom + '(' + parts.join(', ') + ')';

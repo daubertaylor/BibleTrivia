@@ -218,6 +218,10 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     /* Un salon fermé SANS que la bulle le sache (le téléphone de l'hôte s'est
        éteint en pleine partie) : la bulle propose encore de rejoindre, et le
        salon vide ramène à la discussion avec le mot qui l'explique. */
+    /* (v425) Depuis la v424, l'invitation d'un salon fermé sans avoir commencé
+       est supprimée (son code part avec) : on la remet telle que le
+       téléphone de l'hôte l'aurait laissée en s'éteignant. */
+    await m.sql(`update public.messages set supprime_le = null, donnees = jsonb_build_object('code', '${salon2}') where genre = 'partie' and supprime_le is not null`);
     await m.sql("update public.messages set donnees = donnees - 'fermee' where genre = 'partie'");
     await attendre(pb, (c) => [...document.querySelectorAll('.b-partie .grp-pill')].some(b => b.getAttribute('onclick').indexOf(c) >= 0), salon2, 8000);
     await pb.waitForTimeout(2400);
