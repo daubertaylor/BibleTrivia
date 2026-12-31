@@ -1234,9 +1234,9 @@ const ouvrirLaLangue = async (p, lg) => {
       try { await voterSondage('301', 0); } finally { appelGroupe = a; onlineConfigured = o; } }],
     ['Groupes · voter sans être membre', async () => { const a = appelGroupe, o = onlineConfigured; appelGroupe = async () => ({ ok:false, erreur:'pas_membre' }); onlineConfigured = () => true;
       try { await voterSondage('305', 0); } finally { appelGroupe = a; onlineConfigured = o; } }],
-    ['Groupes · nouveau sondage', () => { __fermerTout(); ouvrirSondage(); ajouterReponse(); marquerBonne(0); }],
+    ['Groupes · nouveau sondage', () => { __fermerTout(); ouvrirSondage(); marquerBonne(0); }],
     ...[['sans question', '', [], null], ['une réponse', 'Amen Amen', ['Ruth'], null], ['bonne vide', 'Amen Amen', ['Ruth', 'Job'], 2]].map(([nom, q, reps, b]) =>
-      ['Groupes · sondage ' + nom, ([q, reps, b]) => { __fermerTout(); ouvrirSondage(); ajouterReponse();
+      ['Groupes · sondage ' + nom, ([q, reps, b]) => { __fermerTout(); ouvrirSondage();
         document.getElementById('sdQ').value = q; reps.forEach((r, k) => { document.getElementById('sdR' + k).value = r; });
         if (b !== null) marquerBonne(b); const o = onlineConfigured; onlineConfigured = () => true;
         try { envoyerSondage(null); } finally { onlineConfigured = o; } }, [q, reps, b]]),
