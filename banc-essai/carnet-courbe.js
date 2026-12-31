@@ -25,8 +25,9 @@
    jamais revue ne l'est jamais.
 
    CE QUE CE BANC EXIGE, au réglage livré (PART_REVOIR) et sur quatre mois :
-     1. le carnet ne touche JAMAIS le plafond de six cents — le plafond jette
-        du travail, il ne doit pas être dans le chemin ;
+     1. (v431) le carnet de TRAVAIL ne dépasse jamais trente questions, et le
+        plafond de six cents ne jette jamais l'une d'elles (il ne rogne que la
+        réserve) ;
      2. sa croissance RALENTIT : le 4e mois ajoute moins que le 2e — c'est
         la moitié montante d'une courbe qui, sur un an, culmine vers six mois
         puis redescend (voir plus bas, au verdict) ;
@@ -108,8 +109,13 @@ const PROFILS = [
     };
 
     const courbe = [];
-    let plafondTouche = 0;
+    let plafondTouche = 0, travailPerdu = 0, travailMax = 0;
     for (let j = 1; j <= o.jours; j++) {
+      /* (v431) Le carnet de travail du matin : à la fin de la journée, chaque
+         question doit être encore là, ou acquise. Le plafond ne jette que la
+         réserve. */
+      const matin = carnetActif().map(x => x.k);
+      travailMax = Math.max(travailMax, matin.length);
       for (let g2 = 0; g2 < o.parties; g2++) {
         state.mode = 'solo'; state.revision = false;
         state.lengthKey = 'normale'; state.themeKey = 'tout';
@@ -125,13 +131,15 @@ const PROFILS = [
         for (const q of sj.faibles) repond(q);
       }
       if (loadErrbook().length >= CARNET_MAX) plafondTouche++;
+      { const ici = new Set(loadErrbook().map(x => x.k)), acq = loadAcquises();
+        travailPerdu += matin.filter(k => !ici.has(k) && !acq[k]).length; }
       if (j % 10 === 0 || j === o.jours) courbe.push([j, loadErrbook().length]);
       demain();
     }
     const a = loadErrbook();
     const marches = [0, 0, 0, 0];
     for (const e of a) marches[Math.max(0, Math.min(3, e.p | 0))]++;
-    return { courbe, taille: a.length, plafondTouche,
+    return { courbe, taille: a.length, plafondTouche, travailPerdu, travailMax,
              acquises: Object.keys(loadAcquises()).length, marches,
              sur1re: a.length ? Math.round(marches[0] / a.length * 100) : 0 };
   }, o);
@@ -168,8 +176,16 @@ const PROFILS = [
   if (!dur) { console.log('  (le réglage livré n\'est pas dans les parts mesurées : ' + PARTS.join(', ') + ')'); ko++; }
   else {
     const pts = {}; dur.courbe.forEach(([j, n]) => { pts[j] = n; });
-    v('le carnet ne touche jamais le plafond de 600', dur.plafondTouche === 0,
-      dur.plafondTouche ? dur.plafondTouche + ' jours au plafond' : 'jamais, max ' + Math.max(...dur.courbe.map(c => c[1])));
+    /* (v431) « Pas une liste qui ne fait que croître : cibler ce qui a le plus
+       besoin d'être revu. » À revoir ne fait travailler que trente questions à
+       la fois (CARNET_ACTIF) ; le reste attend en réserve, et c'est la réserve,
+       jamais le carnet de travail, que le plafond peut rogner. On exige donc :
+       le carnet de travail ne dépasse jamais trente, et pas une seule de ses
+       questions n'est jetée par le plafond. Les jours au plafond restent
+       affichés, pour mémoire. */
+    v('le carnet de travail ne dépasse jamais 30 questions', dur.travailMax <= 30, 'au plus ' + dur.travailMax);
+    v('le plafond ne jette jamais une question en travail', dur.travailPerdu === 0,
+      (dur.travailPerdu ? dur.travailPerdu + ' perdue(s)' : 'aucune') + ' ; plafond : ' + (dur.plafondTouche ? dur.plafondTouche + ' jours' : 'jamais') + ', max ' + Math.max(...dur.courbe.map(c => c[1])));
     /* ===== CE QU'ON PEUT EXIGER À CENT VINGT JOURS, ET PAS PLUS =====
        Ma première version exigeait que le carnet ne grossisse plus entre le
        60e et le 120e jour. Elle était fausse, et la simulation sur UN AN l'a

@@ -82,6 +82,20 @@ const attendre = (ms) => new Promise(r => setTimeout(r, ms));
       await p.evaluate(() => allerOnglet('accueil')); await attendre(700);
       await p.evaluate(() => selectMode('group')); pris.groupe = await prendre('groupe');
       await p.evaluate(() => { state.screen = 'mode'; render(); }); await attendre(700);
+      /* (v431) À revoir est une révision du jour : on lui donne un carnet
+         vraisemblable (des questions ratées ces derniers jours, plusieurs dans
+         les mêmes livres, quelques-unes déjà acquises), posé par les fonctions
+         du jeu, pour que l'écran montre ce qu'il montre à un vrai joueur. */
+      await p.evaluate(() => {
+        const t = Date.now(), auj = dayKey(0), a = loadErrbook(), vus = new Set(a.map(x => x.k));
+        ['Juges', 'Juges', 'Juges', 'Lévitique', 'Lévitique', 'Nombres', 'Nombres', 'Jonas', 'Psaumes', 'Esther'].forEach((l, i) => {
+          const q = questionsDuLivre(l).find(q => !vus.has(qKey(q))); if (!q) return; vus.add(qKey(q));
+          a.push({ k: qKey(q), n: i % 3 === 0 ? 2 : 1, p: i < 6 ? 0 : 1, du: i < 7 ? auj : dayKey(2), maj: t, rate: t - (i + 1) * 86400000,
+                   q: q.q, options: q.options, correct: q.correct, fact: q.fact, tier: 'moyen' });
+        });
+        saveErrbook(a);
+        const acq = loadAcquises(); for (let i = 0; i < 5; i++) acq['capture-' + i] = t; saveAcquises(acq);
+      });
       await p.evaluate(() => ouvrirRevoir()); pris.revoir = await prendre('revoir');
       await p.evaluate(() => { state.screen = 'mode'; render(); }); await attendre(700);
       await p.evaluate(() => openParcours()); pris.progression = await prendre('progression');

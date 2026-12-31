@@ -12377,7 +12377,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v430";
+const VERSION_JEU = "v431";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -28461,7 +28461,21 @@ function loadErrbook(){ try { const a = JSON.parse(localStorage.getItem("bt_errb
    dans deux cents kilo-octets, là où le navigateur en offre cinq mille. Le
    plafond reste (il faut bien une borne), mais il n'est plus dans le chemin. */
 const CARNET_MAX = 600;
-function saveErrbook(a){ try { localStorage.setItem("bt_errbook", JSON.stringify(a.slice(-CARNET_MAX))); } catch(e){} }
+/* (v431) Au plafond, ce sont les erreurs EN RÉSERVE les plus anciennes qui
+   partent, jamais une question du carnet de travail (voir UN CARNET DE
+   TRAVAIL, PAS UNE LISTE QUI GRANDIT) : on ne perd jamais ce qu'on est en
+   train de retravailler. */
+function saveErrbook(a){
+  try {
+    let b = a;
+    if(b.length > CARNET_MAX){
+      const actifs = new Set(carnetActif(b));
+      let trop = b.length - CARNET_MAX;
+      b = b.filter(x => { if(trop > 0 && !actifs.has(x)){ trop--; return false; } return true; });
+    }
+    localStorage.setItem("bt_errbook", JSON.stringify(b));
+  } catch(e){}
+}
 /* ===== LES ERREURS REVIENNENT, ESPACÉES DANS LE TEMPS =====
    Le carnet retenait bien les questions ratées, mais on ne les revoyait qu'UNE
    fois, juste après la partie. Or ce qui fait retenir, ce n'est pas de revoir
