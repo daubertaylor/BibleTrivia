@@ -32,7 +32,10 @@
    Usage : node banc-essai/reponse-message.js [dossier des captures] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const { monter } = require('./faux-serveur-groupes.js');
-const CAPT = process.argv[2] || null;
+/* (v426) L'argument est un DOSSIER de captures, facultatif. Une adresse
+   passée par erreur (comme aux bancs qui reçoivent le jeu) créait à la racine
+   du dépôt un dossier « http:/127.0.0.1:…/ » (voir .gitignore) : on l'ignore. */
+const CAPT = (process.argv[2] && !/^[a-z]+:\/\//i.test(process.argv[2])) ? process.argv[2] : null;
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const AND = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const A = 'aaaaaaaa-0000-4000-8000-0000000000a5', B = 'bbbbbbbb-0000-4000-8000-0000000000b5', C = 'cccccccc-0000-4000-8000-0000000000c5';

@@ -22,7 +22,8 @@ sys.path.insert(0, ICI)
 from extrait import charge_vpl, resout
 from typo_en import normalise
 
-SP = "/tmp/claude-0/-home-user-BibleTrivia/fb9bf869-826b-5523-9825-ea1b24c294d0/scratchpad/en-bibles"
+# Le dossier des textes anglais : propre à chaque machine (SP_EN), comme sources.json.
+SP = os.environ.get("SP_EN") or "/tmp/claude-0/-home-user-BibleTrivia/fb9bf869-826b-5523-9825-ea1b24c294d0/scratchpad/en-bibles"
 SOURCES = {
     "kjv1769": os.path.join(SP, "eng-kjv2006_vpl.txt"),
     "asv1901": os.path.join(SP, "eng-asv_vpl.txt"),
