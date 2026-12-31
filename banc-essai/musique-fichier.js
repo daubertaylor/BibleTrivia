@@ -17,6 +17,8 @@
      5. on change de page : le morceau continue, sans reprendre ni changer ;
      6. le volume : le fichier est refait au niveau du curseur (son RMS suit
         la courbe du curseur à 3 % près), et reprend au même endroit ;
+        6 bis. au doigt, le niveau suit le geste, puis se pose au lâcher
+        (v430 : deux lecteurs se relaient, voir volume-continu) ;
      7. l'app part en arrière-plan : le lecteur s'arrête ; elle revient : il
         repart là où il était ;
      8. la musique coupée puis remise dans les Réglages ;
@@ -126,7 +128,7 @@ const lireWav = (p, url) => p.evaluate(async (url) => {
     /* ---- 6 ---- */
     const t6 = (await lecteur(p)).t;
     await p.evaluate(() => setVolume(0.2));
-    await p.waitForTimeout(1500);
+    await p.waitForTimeout(2500);   // (v430) le relais : le second lecteur s'installe, se cale, puis prend la voix
     const v6 = await p.evaluate(() => ({ niveau: mf.niveau, attendu: Math.round(volCurve(0.2) * 1000) / 1000, src: mf.audio.src, url: mf.url, joue: !mf.audio.paused, t: mf.audio.currentTime,
       rapport: volCurve(0.2) / volCurve(0.6) }));
     const wav6 = await lireWav(p, v6.url);
@@ -137,25 +139,27 @@ const lireWav = (p, url) => p.evaluate(async (url) => {
       + ' : rapport ' + rapport6.toFixed(4) + ' pour ' + v6.rapport.toFixed(4) + ' attendu');
 
     /* ---- 6 bis ---- (v423) « Lorsque je monte, je baisse le son de manière
-       excessive, le son peut bugger. » Au doigt, le fichier se refaisait à
-       chaque pause de 350 ms PENDANT le geste. Désormais : rien pendant le
-       geste (même avec des pauses de 420 ms), une seule fois au lâcher, dans
-       la seconde (au moment le plus calme du morceau). */
+       excessive, le son peut bugger. » Puis (v430) : « lorsque j'applique,
+       ça coupe et le son reprend […] sans coupure à quelque moment que ce
+       soit. » Deux lecteurs se relaient (LE VOLUME SANS COUPURE) : au doigt,
+       le niveau suit le curseur PENDANT le geste, puis se pose au lâcher sur
+       le dernier niveau, en moins d'une seconde et demie, le morceau continuant au même
+       endroit. (Le relevé fin, toutes les 10 ms — ni silence, ni deux voix,
+       ni saut — est le banc volume-continu.) */
     const g6 = await p.evaluate(async () => {
       const el = document.createElement('input');
       const url0 = mf.url;
-      for (const v of [0.3, 0.45, 0.6, 0.75, 0.9, 0.5, 0.35]) { setVolume(v, el); await new Promise(r => setTimeout(r, 420)); }
-      const pendant = mf.url === url0;
+      let pendant = false;
+      for (const v of [0.3, 0.45, 0.6, 0.75, 0.9, 0.5, 0.35]) { setVolume(v, el); await new Promise(r => setTimeout(r, 420)); if (mf.url !== url0) pendant = true; }
       const avant = mf.audio.currentTime, t = performance.now(); volumeLache();
-      while (mf.url === url0 && performance.now() - t < 2500) await new Promise(r => setTimeout(r, 20));
+      const attendu = Math.round(volCurve(0.35) * 1000) / 1000;
+      while (mf.niveau !== attendu && performance.now() - t < 2500) await new Promise(r => setTimeout(r, 20));
       const delai = Math.round(performance.now() - t);
-      /* La reprise : le nouveau fichier, au même endroit (pas depuis le début). */
-      while ((mf.audio.src !== mf.url || mf.audio.paused || mf.audio.currentTime < avant) && performance.now() - t < 4000) await new Promise(r => setTimeout(r, 20));
-      return { pendant, delai, refait: mf.url !== url0, niveau: mf.niveau, attendu: Math.round(volCurve(0.35) * 1000) / 1000,
-        joue: !mf.audio.paused, avant: +avant.toFixed(2), apres: +mf.audio.currentTime.toFixed(2) };
+      return { pendant, delai, niveau: mf.niveau, attendu, joue: !mf.audio.paused && mf.audio.src === mf.url,
+        avant: +avant.toFixed(2), apres: +mf.audio.currentTime.toFixed(2) };
     });
-    dit('6 bis. au doigt, le fichier ne se refait pas pendant le geste, mais une seule fois au lâcher, dans la seconde',
-      g6.pendant && g6.refait && g6.delai <= 1300 && g6.niveau === g6.attendu && g6.joue && g6.apres >= g6.avant && g6.apres < g6.avant + 3, JSON.stringify(g6));
+    dit('6 bis. au doigt, le niveau suit le curseur pendant le geste, puis se pose au lâcher, en moins d\'une seconde et demie, au même endroit du morceau',
+      g6.pendant && g6.niveau === g6.attendu && g6.delai <= 1500 && g6.joue && g6.apres >= g6.avant && g6.apres < g6.avant + 3, JSON.stringify(g6));
 
     /* ---- 7 ---- */
     const t7 = await p.evaluate(() => mf.audio.currentTime);

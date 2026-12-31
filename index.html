@@ -16520,14 +16520,18 @@ function basculerCalcul(){
   try{ if(mf.audio) mf.audio.pause(); }catch(e){}
   if(musicPlaying){ musicPlaying = false; startMusic(); }
 }
+function nouveauLecteur(){
+  const a = new Audio();
+  a.loop = true; a.preload = "auto";
+  try{ a.setAttribute("playsinline", ""); }catch(e){}
+  /* Seul le lecteur qui joue le morceau peut faire tomber le filet : une
+     erreur du lecteur de relais n'est qu'un relais manqué (voir LE VOLUME
+     SANS COUPURE). */
+  a.addEventListener("error", ()=>{ if(mf.audio === a && mf.url && a.src === mf.url) basculerCalcul(); });
+  return a;
+}
 function elementMusique(){
-  if(!mf.audio){
-    const a = new Audio();
-    a.loop = true; a.preload = "auto";
-    try{ a.setAttribute("playsinline", ""); }catch(e){}
-    a.addEventListener("error", ()=>{ if(mf.url && a.src === mf.url) basculerCalcul(); });
-    mf.audio = a;
-  }
+  if(!mf.audio) mf.audio = nouveauLecteur();
   return mf.audio;
 }
 function lecture(a){
@@ -16595,25 +16599,235 @@ function poserNiveauFichier(){
 }
 function planifierVolumeFichier(){
   clearTimeout(mf.volT);
-  if(!mf.pcm || mf.glisse) return;   // (v423) au doigt, le fichier attend le lâcher
-  mf.volT = setTimeout(poserNiveauFichier, 350);
+  if(!mf.pcm) return;
+  /* (v430) Le relais suit le curseur, au doigt comme au lâcher (voir LE
+     VOLUME SANS COUPURE). Le chemin d'avant (un seul lecteur, le fichier
+     refait au lâcher) ne sert plus que si le relais a échoué deux fois. */
+  if(mf.relaisPanne >= 2){
+    if(mf.glisse) return;   // (v423) au doigt, le fichier attend le lâcher
+    mf.volT = setTimeout(poserNiveauFichier, 350);
+    return;
+  }
+  mf.volT = setTimeout(relayerNiveau, mf.glisse ? 90 : 120);
 }
 /* (v423) LE MOMENT LE PLUS CALME DE LA SECONDE QUI VIENT. Le fichier refait
    repart avec un court blanc : posé entre deux notes plutôt que sur un
    accord, il ne s'entend plus. On cherche, de 0,15 à 1,2 s devant la
    lecture, la tranche de 25 ms la plus faible du morceau. */
-function momentCalme(a){
+function momentCalme(a, de, jusqua, marge){
   try{
     const pcm = mf.pcm, total = pcm.length / 2, t0 = a.currentTime;
-    const pas = Math.round(MUSIQUE_SR * 0.025), debut = Math.round((t0 + 0.15) * MUSIQUE_SR), fin = Math.round((t0 + 1.2) * MUSIQUE_SR);
+    de = de == null ? 0.15 : de; jusqua = jusqua == null ? 1.2 : jusqua; marge = marge == null ? 40 : marge;
+    const pas = Math.round(MUSIQUE_SR * 0.025), debut = Math.round((t0 + de) * MUSIQUE_SR), fin = Math.round((t0 + jusqua) * MUSIQUE_SR);
     let mieux = -1, min = Infinity;
     for(let s = debut; s + pas < fin; s += pas){
       let e = 0;
       for(let k = 0; k < pas; k += 3){ const i = ((s + k) % total) * 2; const v = pcm[i] + pcm[i + 1]; e += v * v; }
       if(e < min){ min = e; mieux = s; }
     }
-    return mieux < 0 ? 0 : Math.max(0, (mieux / MUSIQUE_SR - t0) * 1000 - 40);
+    return mieux < 0 ? 0 : Math.max(0, (mieux / MUSIQUE_SR - t0) * 1000 - marge);
   }catch(e){ return 0; }
+}
+/* ===================== (v430) LE VOLUME SANS COUPURE =====================
+   « Lorsque je bouge le curseur pour changer le son, lorsque j'applique, ça
+     coupe et le son reprend. Ça doit se faire sans coupure : le son doit
+     monter, baisser, mais sans avoir de coupure à quelque moment que ce
+     soit. » (Taylor)
+   iOS ne laisse pas une page régler le volume d'un son qu'il lit : le niveau
+   est dans le fichier (voir LE VOLUME). Changer de fichier sur le MÊME
+   lecteur, c'est le recharger : un court blanc, au lâcher du curseur — la
+   coupure entendue. Désormais deux lecteurs se relaient :
+     1. le fichier au nouveau niveau se calcule hors de la page (un Worker :
+        le curseur ne saccade pas) ;
+     2. il part sur le second lecteur, MUET (iOS laisse une page couper le
+        son d'un lecteur, pas le régler), à la même seconde du morceau que le
+        premier, et s'y cale à 12 ms près ;
+     3. au moment le plus calme du quart de seconde qui vient, il prend la
+        voix et le premier se tait, dans le même instant.
+   Les deux lecteurs jouent pendant le relais : le son ne s'arrête jamais, il
+   change de niveau. Au doigt, le relais suit le curseur : un relais à la
+   fois, et le dernier niveau voulu gagne. UN FILET À CHAQUE PAS : un second
+   lecteur refusé, un fichier trop lent, un premier lecteur qu'iOS arrêterait
+   en lançant le second, un second qui se tairait en prenant la voix — le
+   relais rend aussitôt la voix au lecteur qui jouait, et, après deux échecs,
+   on revient au chemin d'avant (un fichier refait au lâcher). */
+mf.reserve = null; mf.reserveOk = false; mf.relais = false; mf.relaisEncore = false; mf.relaisJeton = 0; mf.relaisPanne = 0;
+mf.relaisJournal = [];   // l'écart des deux lecteurs au moment de chaque relais (ms), pour les bancs
+/* SE TAIRE. Sur iPhone, le volume d'un lecteur ne se règle pas (il se relit
+   toujours à 1) : le relais attend MUET. Là où il se règle, il attend à
+   -80 dB (0,0001), inaudible : un lecteur muet ou à volume nul ne se rend
+   plus, et quand il redevient audible il marque un temps (Chromium : 23 à
+   40 ms) ; à -80 dB il se rend toujours, et le relais n'est qu'un gain. */
+const VOLUME_REGLABLE = (()=>{ try{ const t = new Audio(); t.volume = 0.5; return Math.abs(t.volume - 0.5) < 0.01; }catch(e){ return false; } })();
+function taireLecteur(el, oui){
+  try{ if(VOLUME_REGLABLE){ el.muted = false; el.volume = oui ? 0.0001 : 1; } else el.muted = !!oui; }catch(e){}
+}
+function lecteurReserve(){
+  if(!mf.reserve) mf.reserve = nouveauLecteur();
+  return mf.reserve;
+}
+/* Le second lecteur se déverrouille au geste, comme le premier : un dixième
+   de seconde de silence joué sous le doigt, puis il attend. */
+function deverrouillerReserve(){
+  if(mf.reserveOk || mf.relais || !musiqueFichier()) return;
+  const r = lecteurReserve();
+  if(!r.paused) return;
+  mf.reserveOk = true;
+  try{
+    if(!mf.silence) mf.silence = URL.createObjectURL(wavMusique(new Int16Array(Math.round(MUSIQUE_SR * 0.1) * 2), 1));
+    taireLecteur(r, false);
+    if(r.src !== mf.silence) r.src = mf.silence;
+    const p = r.play();
+    if(p && p.then) p.then(()=>{ try{ if(!mf.relais && mf.reserve === r) r.pause(); }catch(e){} }, ()=>{ mf.reserveOk = false; });
+  }catch(e){ mf.reserveOk = false; }
+}
+/* L'ATELIER : le WAV au niveau voulu, fait par un Worker à partir du même
+   wavMusique (sa source même, recopiée) ; à défaut, ici. */
+const mfAtelier = { w:null, pcm:null, n:0, attente:{}, panne:false };
+function atelierWav(){
+  if(mfAtelier.panne || typeof Worker === "undefined") return null;
+  if(mfAtelier.w) return mfAtelier.w;
+  try{
+    const code = "const MUSIQUE_SR = " + MUSIQUE_SR + ";\n" + wavMusique.toString()
+      + "\nlet P = null;\nonmessage = (e)=>{ const d = e.data; if(d.pcm){ P = d.pcm; return; }"
+      + " try{ postMessage({ id:d.id, blob:wavMusique(P, d.gain) }); }catch(err){ postMessage({ id:d.id, blob:null }); } };";
+    const url = URL.createObjectURL(new Blob([code], { type:"text/javascript" }));
+    const w = new Worker(url);
+    w.onmessage = (e)=>{ const f = mfAtelier.attente[e.data.id]; if(f){ delete mfAtelier.attente[e.data.id]; f(e.data.blob || null); } };
+    w.onerror = ()=>{
+      mfAtelier.panne = true;
+      const en = mfAtelier.attente; mfAtelier.attente = {};
+      Object.keys(en).forEach(k => { try{ en[k](null); }catch(x){} });
+    };
+    mfAtelier.w = w;
+    return w;
+  }catch(e){ mfAtelier.panne = true; return null; }
+}
+function wavNiveau(gain){
+  return new Promise((ok)=>{
+    const ici = ()=> ok(wavMusique(mf.pcm, gain));
+    const w = atelierWav();
+    if(!w){ ici(); return; }
+    const id = ++mfAtelier.n;
+    const t = setTimeout(()=>{ if(mfAtelier.attente[id]){ delete mfAtelier.attente[id]; ici(); } }, 4000);
+    mfAtelier.attente[id] = (blob)=>{ clearTimeout(t); if(blob) ok(blob); else ici(); };
+    try{
+      if(mfAtelier.pcm !== mf.pcm){ w.postMessage({ pcm:mf.pcm }); mfAtelier.pcm = mf.pcm; }
+      w.postMessage({ id, gain });
+    }catch(e){ delete mfAtelier.attente[id]; clearTimeout(t); ici(); }
+  });
+}
+function attendreLecteur(el, nom, ms){
+  return new Promise((ok)=>{
+    let fini = false;
+    const fin = (v)=>{ if(fini) return; fini = true; el.removeEventListener(nom, h); clearTimeout(t); ok(v); };
+    const h = ()=> fin(true);
+    el.addEventListener(nom, h);
+    const t = setTimeout(()=> fin(false), ms);
+  });
+}
+const dormirSon = (ms)=> new Promise(ok => setTimeout(ok, ms));
+async function relayerNiveau(){
+  if(mf.relais){ mf.relaisEncore = true; return; }
+  if(!mf.pcm || !musiqueFichier()) return;
+  const niveau = niveauVoulu();
+  if(mf.url && niveau === mf.niveau) return;
+  const a = mf.audio;
+  const joue = !!(a && mf.url && a.src === mf.url && !a.paused && mf.voulu && audioActive());
+  /* Rien ne sonne : le fichier change tout simplement, personne ne l'entend. */
+  if(!joue){ poserNiveauFichier(); return; }
+  mf.relais = true; mf.relaisEncore = false;
+  const jeton = ++mf.relaisJeton;
+  const b = lecteurReserve();
+  const ancien = mf.url, ancienNiveau = mf.niveau;
+  let url = null, passe = false, echec = false;
+  /* Un relais dépassé (le curseur lâché ailleurs, ou un réglage d'un coup)
+     s'efface avant d'avoir passé la voix : le dernier niveau part aussitôt.
+     Au doigt, chaque relais va au bout — c'est lui qui fait entendre le
+     niveau suivre le geste. */
+  const toujours = ()=> jeton === mf.relaisJeton && mf.audio === a && !!mf.voulu && audioActive() && (!!mf.glisse || niveauVoulu() === niveau);
+  try{
+    const blob = await wavNiveau(niveau / mf.norm);
+    if(!toujours()) throw "annulé";
+    url = URL.createObjectURL(blob);
+    taireLecteur(b, true);
+    b.src = url;
+    if(!(await attendreLecteur(b, "loadedmetadata", 2500))){ echec = true; throw "lent"; }
+    if(!toujours()) throw "annulé";
+    const duree = isFinite(b.duration) && b.duration > 0 ? b.duration : mf.pcm.length / 2 / MUSIQUE_SR;
+    const cale = (t)=> ((t % duree) + duree) % duree;
+    const ecart = ()=>{ let d = b.currentTime - a.currentTime; if(d > duree / 2) d -= duree; else if(d < -duree / 2) d += duree; return d; };
+    /* LE CALAGE, SANS JAMAIS DÉPLACER UN LECTEUR QUI JOUE. Un lecteur qui
+       démarre perd un peu de temps (relevé dans Chromium : ~40 ms dans ses
+       200 premières ms), et un lecteur qu'on déplace en pleine lecture glisse
+       encore. Donc : il part en avance (avance), s'installe 220 ms — toujours
+       inaudible —, et l'on mesure ce qu'il a perdu ; s'il n'est pas à 12 ms
+       du premier, on l'arrête, on le replace avec cette perte compensée, et
+       il repart. La perte de chaque appareil s'apprend ainsi (mf.avance). */
+    let avance = mf.avance == null ? 0.03 : mf.avance, d = 1;
+    for(let k = 0; k < 4; k++){
+      try{ b.pause(); }catch(e){}
+      b.currentTime = cale(a.currentTime + avance);
+      try{ const p = b.play(); if(p && p.then) await p; }catch(e){ echec = true; throw "refusé"; }
+      await dormirSon(220);
+      if(!toujours()) throw "annulé";
+      if(b.paused){ echec = true; throw "arrêté"; }
+      if(a.paused) break;
+      const m = [];
+      for(let q = 0; q < 3; q++){ m.push(ecart()); await dormirSon(25); }
+      m.sort((x, y)=> x - y); d = m[1];
+      if(Math.abs(d) <= 0.012) break;
+      avance = Math.max(-0.2, Math.min(0.4, avance - d));
+    }
+    if(!toujours()) throw "annulé";
+    if(Math.abs(d) <= 0.012) mf.avance = avance;
+    /* Le moment le plus calme du quart de seconde qui vient. Si iOS a
+       arrêté le premier en lançant le second, la voix passe tout de suite. */
+    if(!a.paused){ await dormirSon(momentCalme(a, 0.04, 0.25, 8)); if(!toujours()) throw "annulé"; }
+    if(b.paused){ echec = true; throw "arrêté"; }
+    mf.relaisJournal.push({ ecart:Math.round(ecart() * 1000), niveau }); if(mf.relaisJournal.length > 12) mf.relaisJournal.shift();
+    /* LA VOIX PASSE. Le second se fait entendre ; le premier ne se tait
+       qu'une fois le second VRAIMENT en route (16 ms de morceau joués) —
+       un lecteur qu'on rend audible peut marquer un temps. Les deux sonnent
+       ensemble une vingtaine de millisecondes, au moment le plus calme :
+       jamais de trou. */
+    taireLecteur(b, false);
+    { const p0 = b.currentTime, t0 = performance.now();
+      while(performance.now() - t0 < 150 && !b.paused && !a.paused){ await dormirSon(6); let v = b.currentTime - p0; if(v < 0) v += duree; if(v >= 0.016) break; } }
+    try{ a.pause(); }catch(e){}
+    passe = true;
+    mf.audio = b; mf.reserve = a; mf.url = url; mf.niveau = niveau;
+    /* Le second lecteur parle-t-il vraiment ? S'il s'est tu en prenant la
+       voix, le premier reprend là où il était, au niveau d'avant. */
+    await dormirSon(160);
+    if(jeton === mf.relaisJeton && mf.audio === b && mf.voulu && audioActive() && b.paused){
+      mf.audio = a; mf.reserve = b; mf.url = ancien; mf.niveau = ancienNiveau;
+      taireLecteur(b, true);
+      lecture(a);
+      mf.relaisPanne++;
+      url = null;
+    }else{
+      mf.relaisPanne = 0;
+      setTimeout(()=>{
+        if(mf.url !== ancien) try{ URL.revokeObjectURL(ancien); }catch(e){}
+        try{ if(mf.reserve === a && a.paused && !mf.relais){ a.removeAttribute("src"); a.load(); } }catch(e){}
+      }, 3000);
+    }
+  }catch(e){
+    if(!passe){
+      try{ b.pause(); }catch(x){}
+      taireLecteur(b, true);
+      if(url){ const u = url; setTimeout(()=>{ if(mf.url !== u) try{ URL.revokeObjectURL(u); }catch(x){} }, 1000); }
+      /* Le premier lecteur ne doit jamais rester muet à cause du relais. */
+      if(mf.audio === a && mf.voulu && audioActive() && a.paused && a.src === mf.url) lecture(a);
+      if(echec) mf.relaisPanne++;
+    }
+  }
+  mf.relais = false;
+  if(jeton === mf.relaisJeton && (mf.relaisEncore || niveauVoulu() !== mf.niveau)){
+    mf.relaisEncore = false;
+    setTimeout(relayerNiveau, 0);
+  }
 }
 function lancerFichier(){
   const a = mf.audio;
@@ -16633,6 +16847,9 @@ function jouerFichier(){
 function arreterFichier(){
   mf.voulu = false; mf.attenteGeste = false;
   clearTimeout(mf.volT);
+  /* (v430) Un relais en cours s'annule, et le second lecteur se tait. */
+  mf.relaisJeton++;
+  if(mf.reserve && mf.reserve !== mf.audio){ taireLecteur(mf.reserve, true); try{ if(!mf.reserve.paused) mf.reserve.pause(); }catch(e){} }
   const a = mf.audio;
   if(!a) return;
   try{ if(mf.url && a.src === mf.url) mf.position = a.currentTime; }catch(e){}
@@ -16642,6 +16859,7 @@ function arreterFichier(){
 function gesteFichier(){
   if(!musiqueFichier()) return;
   deverrouillerFichier();
+  deverrouillerReserve();   // (v430) le second lecteur, pour le volume sans coupure
   if(mf.attenteGeste && mf.voulu){ mf.attenteGeste = false; lancerFichier(); }
 }
 document.addEventListener("touchend", gesteFichier, { capture:true, passive:true });
@@ -17144,8 +17362,10 @@ function setRapport(on){
   if(!settings.rapport){ try{ localStorage.removeItem("bt_erreurs"); }catch(e){} }
   /* (v423) Pas de second son : le toucher de tout bouton le joue déjà. */
 }
-/* (v423) Au doigt (el donné), le fichier de musique de l'iPhone attend le
-   lâcher (voir volumeLache) ; l'enregistrement aussi, à 0,4 s près. */
+/* Au doigt (el donné), l'enregistrement attend 0,4 s. (v430) Le fichier de
+   musique de l'iPhone, lui, suit le curseur par relais, sans coupure (voir
+   LE VOLUME SANS COUPURE) ; il n'attend le lâcher (v423) que si le relais a
+   échoué deux fois. */
 let volSauveT = 0;
 function setVolume(v, el){
   settings.volume = Math.min(1, Math.max(0, v));
@@ -17162,6 +17382,9 @@ function volumeLache(){
   clearTimeout(volSauveT); saveSettings();
   if(!musiqueFichier() || !mf.pcm) return;
   clearTimeout(mf.volT);
+  /* (v430) Le relais (voir LE VOLUME SANS COUPURE) ; le chemin d'avant
+     seulement s'il a échoué deux fois. */
+  if(mf.relaisPanne < 2){ planifierVolumeFichier(); return; }
   const a = mf.audio;
   const joue = !!(a && mf.url && a.src === mf.url && !a.paused);
   mf.volT = setTimeout(poserNiveauFichier, joue ? momentCalme(a) : 0);
