@@ -33311,7 +33311,13 @@ function prechargerFils(){
         await chargerProfils(m.filter(x => !deLaModeration(x)).map(x => x.auteur));
         if(connu(g.id)) continue;   // ouverte entre-temps : sa propre lecture gagne
         grp.fils[g.id] = { messages:m, charge:true, tout:r.data.length < FIL_PAGE };
-        m.forEach(x => dejaComptes.add(x.id));
+        /* (v427) « Déjà comptés » : seulement ce que la liste connaissait (son
+           aperçu). Un message arrivé PENDANT cette lecture n'a encore été ni
+           compté, ni annoncé, ni dit « distribué » à son auteur : son
+           événement direct, qui suit, doit passer — il était jeté comme un
+           doublon, et les deux coches grises n'arrivaient jamais. */
+        const vu = quand((grp.liste || []).find(x => x && x.id === g.id) || g);
+        m.forEach(x => { if(+x.id <= vu) dejaComptes.add(x.id); });
         memoriserFil(g.id);
         /* Et ses membres : les coches « Vu » de ses messages sont prêtes aussi. */
         if(!grp.membres[g.id]){

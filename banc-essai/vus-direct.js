@@ -14,7 +14,10 @@
         au bleu (Taylor relit le serveur, qui dit la vérité) ;
      4. Taylor hors de la discussion ne relit rien (pas de requête pour
         rien) ;
-     5. aucune erreur.
+     5. (v427) un message arrivé pendant le préchargement des discussions
+        compte, s'annonce et se dit « distribué » (il était jeté comme un
+        doublon) ;
+     6. aucune erreur.
    Usage : node banc-essai/vus-direct.js */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const { monter } = require('./faux-serveur-groupes.js');
@@ -104,7 +107,35 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     const apres = await pa.evaluate(() => window.__relectures);
     dit('4. Taylor hors de la discussion ne relit rien', apres === avant, avant + ' → ' + apres);
 
-    dit('5. aucune erreur', !erreurs.length, erreurs.slice(0, 3).join(' | '));
+    /* 5 (v427) Le message qui arrive PENDANT le préchargement des
+       discussions (prechargerFils, ~1,5 s après la liste) : la lecture le
+       trouve déjà en base, puis son événement direct arrive. Il était jeté
+       comme un doublon (dejaComptes) : ni non-lu, ni bandeau, ni « distribué »
+       — les deux coches grises n'arrivaient jamais. On force cet ordre-là :
+       l'événement de Chloé est retenu, le préchargement lit, puis on le lâche. */
+    await pc.evaluate((gid) => {
+      delete grp.fils[gid];
+      window.__retenus = []; window.__retenir = true; window.__recus = [];
+      const vrai = surMessageDirect; window.__vraiDirect = vrai;
+      surMessageDirect = function(m, evt){ if (window.__retenir && m && m.groupe === gid) { window.__retenus.push([...arguments]); return Promise.resolve(); } return vrai.apply(this, arguments); };
+      const ag = appelGroupe; appelGroupe = function(n, a){ if (n === 'marquer_recu') window.__recus.push(a && a.p_message); return ag.apply(this, arguments); };
+    }, g.id);
+    const nonLus5 = () => pc.evaluate((gid) => +((grp.liste || []).find(x => x.id === gid) || {}).non_lus || 0, g.id);
+    const nl0 = await nonLus5();
+    await ouvrir(pa);
+    await pa.evaluate(() => { const z = document.getElementById('compoTexte'); z.value = 'Pendant la relecture'; surSaisie(z); envoyerMessageGroupe(); });
+    const retenu = await attendre(pc, () => window.__retenus.some(x => x[1] === 'INSERT'), null, 6000);
+    const id5 = +(await m.sql("select max(id) from public.messages where texte = 'Pendant la relecture'"));
+    await pc.evaluate(async () => { prechargerFils(); if (prechargeFils) await prechargeFils; });
+    const lu5 = await pc.evaluate((id) => !!(grp.fils && Object.values(grp.fils).some(f => f && (f.messages || []).some(x => x.id === id))), id5);
+    await pc.evaluate(async () => { window.__retenir = false; for (const a of window.__retenus.splice(0)) await window.__vraiDirect.apply(null, a); });
+    const recu5 = await attendre(pc, (id) => window.__recus.includes(id), id5, 1500);
+    const nl1 = await nonLus5();
+    dit('5. un message arrivé pendant le préchargement compte, s\'annonce et se dit « distribué »',
+        retenu && lu5 && recu5 && nl1 === nl0 + 1,
+        'retenu ' + retenu + ' · lu par le préchargement ' + lu5 + ' · marquer_recu ' + recu5 + ' · non-lus ' + nl0 + ' → ' + nl1);
+
+    dit('6. aucune erreur', !erreurs.length, erreurs.slice(0, 3).join(' | '));
   } catch (e) {
     console.error(e); ko++;
   } finally {
