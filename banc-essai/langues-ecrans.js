@@ -1466,6 +1466,13 @@ const ouvrirLaLangue = async (p, lg) => {
     ['Le site · Guide',          (u) => { __fermerTout(); return __siteCharge(ouvrirSite(u)); }, 'guide/'],
     ['Le site · Nouveautés',     (u) => { __fermerTout(); return __siteCharge(ouvrirSite(u)); }, 'nouveautes/'],
     ['Le site · FAQ',            (u) => { __fermerTout(); return __siteCharge(ouvrirSite(u)); }, 'faq/'],
+    /* (v427) Les rubriques qui n'existent qu'en français (les questions, les
+       versets) et le contact : en anglais et en espagnol, elles s'ouvrent
+       sans rangée, sous leur nom dit dans la langue (motDuSite, v426). Sans
+       ces trois étapes, ces noms ne s'affichaient jamais au banc. */
+    ['Le site · Questions bibliques', (u) => { __fermerTout(); return __siteCharge(ouvrirSite(u)); }, 'questions/'],
+    ['Le site · Versets bibliques',   (u) => { __fermerTout(); return __siteCharge(ouvrirSite(u)); }, 'versets-bibliques/'],
+    ['Le site · Contact',             (u) => { __fermerTout(); return __siteCharge(ouvrirSite(u)); }, 'contact/'],
     ['Réglages · la politique de confidentialité', () => { __fermerTout(); return __siteCharge(ouvrirSite('confidentialite.html', 'Politique de confidentialité')); }],
     ['Versions de Bible', () => { __fermerTout(); openBibles(); }],
     ['Langues',           () => { __fermerTout(); openLangues(); }],
