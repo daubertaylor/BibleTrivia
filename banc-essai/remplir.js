@@ -26,11 +26,19 @@
    morceaux d'une MÊME ligne changent ENSEMBLE.
    La liste des LANGUES est volontairement hors du banc : la choisir redémarre
    le jeu (voir setLangue), il n'y a donc pas d'animation à mesurer.
+   (v429) ET MAINTENANT, D'UN COUP. « Que la sélection se remplisse d'un
+   coup, et plus progressivement ; carrément retirer les remplissages,
+   partout. » La question de Taylor reste la même — « est-ce PAREIL
+   partout » —, mais le geste s'est inversé : une puce prise est corail, une
+   quittée crème, à l'image même (deux couleurs, posées dans les 80 ms), au
+   même rythme d'une famille à l'autre ; et les morceaux d'une ligne de la
+   liste des versions changent dans la même image.
    Usage : node banc-essai/remplir.js [url]
 */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
-const S_ETAPES = 6;     // sous six couleurs distinctes, ce n'est pas un fondu
+const S_ETAPES = 2;     // (v429) d'un coup : deux couleurs au plus (avant, puis après)
+const S_FIN    = 80;    // (v429) et posée dans les 80 ms (la première image ou presque)
 const S_ECART  = 80;    // ms d'écart toléré entre familles
 
 /* (v377) Les durées RÉELLES de l'encre, lues dans le jeu (puis ralenties) :
@@ -170,18 +178,18 @@ function lire(rel){
     await p.evaluate(()=>{ window.__a.click(); });
     const rel = await capA;
     const A = lire(rel.a), B = lire(rel.b);
-    const mauvais = A.etapes < S_ETAPES || B.etapes < S_ETAPES;
+    const mauvais = A.etapes > S_ETAPES || B.etapes > S_ETAPES || A.fin > S_FIN || B.fin > S_FIN;
     if(mauvais) ko++;
     durees.push([nom, A.fin, B.fin, A.etapes, B.etapes]);
     console.log('  %s %s %s étapes, fin %s ms   %s étapes, fin %s ms',
       (mauvais?'ECHEC':'OK   '), nom.padEnd(24),
       String(A.etapes).padStart(3), String(A.fin).padStart(4),
       String(B.etapes).padStart(3), String(B.fin).padStart(4));
-    if(mauvais) console.log('        ↳ %s', A.etapes < S_ETAPES ? 'le bouton pris CLAQUE au lieu de se remplir' : 'le bouton quitté CLAQUE au lieu de se vider');
+    if(mauvais) console.log('        ↳ %s', (A.etapes > S_ETAPES || A.fin > S_FIN) ? 'le bouton pris se remplit encore en fondu au lieu de se poser d\'un coup' : 'le bouton quitté se vide encore en fondu au lieu de se poser d\'un coup');
   }
 
   /* LA QUESTION DE TAYLOR : est-ce PAREIL d'une famille à l'autre ? */
-  const bons = durees.filter(d => d[3] >= S_ETAPES);
+  const bons = durees;
   if(bons.length >= 2){
     const mn = Math.min(...bons.map(d=>d[1])), mx = Math.max(...bons.map(d=>d[1]));
     const ecart = mx - mn;
@@ -340,14 +348,14 @@ function lire(rel){
        porte le ressort d'ouverture du jeu (--tr-ouvre, ~0,56 s) : une marque
        qui arrive a le droit de rebondir, et c'est voulu. */
     const mn = Math.min(...fins), mx = Math.max(...fins);
-    const vert = (mx - mn) <= 130 && Math.min(...[0,1,2,3].map(nb)) >= 4;
+    const vert = (mx - mn) <= 20 && mx <= 100;   // (v429) tous les morceaux de la ligne, d'un coup, dans la même image
     if(!vert) ko++;
-    console.log('    %s les couleurs de la ligne se posent entre %d et %d ms — écart %d ms (toléré 130)',
+    console.log('    %s les couleurs de la ligne se posent entre %d et %d ms — écart %d ms (toléré 20, d\'un coup)',
       vert ? 'OK   ' : 'ECHEC', mn, mx, mx - mn);
   }
 
   if(errs.length){ console.log('  ERREURS JS : ' + [...new Set(errs)].slice(0,3).join(' | ')); ko++; }
-  console.log(ko ? '\n  ECHEC — ' + ko + ' point(s)' : '\n  OK — les puces se remplissent au même rythme, et chaque ligne change d\'un seul mouvement');
+  console.log(ko ? '\n  ECHEC — ' + ko + ' point(s)' : '\n  OK — les puces se posent d\'un coup, au même rythme partout, et chaque ligne change d\'un seul mouvement');
   await b.close();
   process.exit(ko ? 1 : 0);
 })();

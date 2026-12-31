@@ -53,6 +53,11 @@ const soucis = [];
     await p.waitForFunction(() => { try { return typeof render === 'function'
       && !!(window.supabase && window.supabase.createClient); } catch (e) { return false; } }, null, { timeout: 20000 });
     await p.evaluate(() => { document.documentElement.classList.add('is-standalone'); });
+    /* (v429) Le verre est coupé (VERRE = false) : plus de couche .gs dans les
+       rangées. Les contrôles du verre (une fenêtre fixe sur le paysage) sont
+       sans objet ; ceux de la liste elle-même (elle défile, la page ne bouge
+       pas, le fondu) restent. */
+    const sansVerre = await p.evaluate(() => typeof VERRE !== 'undefined' && !VERRE);
     await p.addStyleTag({ content: `html.is-standalone #app, #app{ padding-top:${ht}px !important; padding-bottom:${Math.max(bs, 12)}px !important; }` });
     await p.evaluate(() => {
       const N = [['Stany','#2FA36B'],['Myriam','#9B5DE5'],['Jonathan','#F1B24A'],
@@ -96,7 +101,7 @@ const soucis = [];
     if (b.page > 0) soucis.push(nom + ' : la page déborde de ' + b.page + ' px — elle glisse sous le doigt');
     if (!(b.reste > 0)) soucis.push(nom + ' : la liste ne défile pas alors qu\'il y a huit joueurs');
     if (!(dRangee < -100)) soucis.push(nom + ' : la rangée n\'a pas bougé avec le défilement');
-    if (!(Math.abs(dDecor) < 2)) soucis.push(nom + ' : le décor voyage avec la rangée (' + dDecor.toFixed(1) + ' px) — le verre n\'est plus une fenêtre');
+    if (!sansVerre && !(Math.abs(dDecor) < 2)) soucis.push(nom + ' : le décor voyage avec la rangée (' + dDecor.toFixed(1) + ' px) — le verre n\'est plus une fenêtre');
     if (!(parseFloat(b.voileH) > 0)) soucis.push(nom + ' : pas de fondu en haut alors qu\'il reste des joueurs au-dessus');
     if (!(parseFloat(a.voileB) > 0)) soucis.push(nom + ' : pas de fondu en bas alors qu\'il reste des joueurs en dessous');
     /* ===== ET IL NE DOIT RIEN DÉCOUVRIR AU DÉGEL =====
@@ -209,9 +214,9 @@ const soucis = [];
     console.log('  ' + ''.padEnd(11) + 'rangées mesurées : ' + verres.length
       + '   sans couche : ' + sans.length + '   décalées : ' + loin.length
       + '   pire écart : ' + Math.max(0, ...verres.filter(v => !v.sans).map(v => Math.abs(v.ecart))).toFixed(1) + ' px');
-    if (sans.length) soucis.push(nom + ' : ' + sans.length + ' rangée(s) sans couche de verre ('
+    if (!sansVerre && sans.length) soucis.push(nom + ' : ' + sans.length + ' rangée(s) sans couche de verre ('
       + [...new Set(sans.map(v => v.quand))].join(', ') + ')');
-    if (loin.length) soucis.push(nom + ' : ' + loin.length + ' rangée(s) dont le verre montre un autre morceau de paysage ('
+    if (!sansVerre && loin.length) soucis.push(nom + ' : ' + loin.length + ' rangée(s) dont le verre montre un autre morceau de paysage ('
       + loin.map(v => v.quand + ' ' + v.ecart + ' px').slice(0, 3).join(', ') + ')');
 
     if (errs.length) soucis.push(nom + ' : erreurs JS — ' + [...new Set(errs)].slice(0, 2).join(' | '));

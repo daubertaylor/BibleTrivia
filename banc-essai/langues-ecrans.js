@@ -1522,6 +1522,42 @@ const ouvrirLaLangue = async (p, lg) => {
     ['À revoir · vide',    () => { localStorage.setItem('bt_errbook','[]');
       localStorage.removeItem('bt_acquises');
       state.screen='revoir'; render(); }],
+    /* (v429) LA RÉVISION DU JOUR. L'écran ne peint qu'un état à la fois :
+       une séance (des questions qui reviennent aujourd'hui, complétées par
+       les points faibles — il en faut deux d'un même livre), une seule
+       question, tout à jour sans rien demain ; puis ses deux fins de séance
+       (la révision du jour finie, l'entraînement sur les points faibles),
+       la carte de l'accueil, et le bouton « Réviser la dernière partie »
+       pour UNE erreur. */
+    ['À revoir · séance du jour', () => {
+      __fermerTout(); localStorage.removeItem('bt_errbook'); localStorage.removeItem('bt_acquises');
+      seededDeck(4343, '9', null, 'Genèse').forEach(q => errbookAdd(q));
+      const a = loadErrbook(); a.forEach(x => { x.du = dayKey(-1); }); saveErrbook(a);
+      state.screen='revoir'; render(); }],
+    ['Accueil · révision du jour', () => { state.screen='mode'; render(); }],
+    ['À revoir · une question', () => {
+      const a = loadErrbook().slice(0, 1); a[0].du = dayKey(-1); saveErrbook(a);
+      state.screen='revoir'; render(); }],
+    ['À revoir · à jour, rien demain', () => {
+      const a = loadErrbook(); a.forEach(x => { x.du = dayKey(5); }); saveErrbook(a);
+      state.screen='revoir'; render(); }],
+    ['Révision du jour · séance parfaite', () => {
+      __fermerTout(); localStorage.removeItem('bt_errbook');
+      seededDeck(4343, '9', null, 'Genèse').forEach(q => errbookAdd(q));
+      const a = loadErrbook(); a.forEach(x => { x.du = dayKey(-1); }); saveErrbook(a);
+      startRevision('carnet');
+      state.questions.forEach(q => { q.juste = true; });
+      const b = loadErrbook(); b.forEach(x => { x.du = dayKey(3); }); saveErrbook(b);
+      state.screen='end'; render(); }],
+    ['Points faibles · fin de séance', () => {
+      __fermerTout(); startRevision('cible');
+      state.questions.forEach(q => { q.juste = true; });
+      state.screen='end'; render(); }],
+    ['Solo · une erreur à réviser', () => {
+      __fermerTout(); state.revision = false; state.revisionQuoi = null;
+      const d = seededDeck(4242, '9', null); errbookAdd(d[0]);
+      localStorage.setItem('bt_lastmiss', JSON.stringify([qKey(d[0])]));
+      state.mode='solo'; state.screen='setup'; render(); }],
     /* ON REMET LE CARNET COMME ON L'A TROUVÉ. Les scénarios ci-dessus vident
        le carnet et effacent les erreurs de la dernière partie — et les écrans
        qui viennent APRÈS en dépendent : la carte de l'accueil ne dit « Tes
