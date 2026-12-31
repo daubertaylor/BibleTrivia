@@ -115,7 +115,7 @@ const PHOTO = "url('data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000
           && m.tel === 'tel:+33784045770 07 84 04 57 70' && /Téléphone : 07 84 04 57 70/.test(m.texte) && (!m.adresse || m.texte.includes('Adresse : ' + m.adresse)),
           JSON.stringify({ posee, titre: m.titre, mail: m.mail, tel: m.tel, lignes: m.lignes, texte: m.texte.slice(0, 300) }));
         dit('2. … aucun autre numéro de téléphone que ceux de l\'hébergeur et de l\'éditeur, aucune adresse personnelle, rien ne déborde',
-          !tel && !/daubertaylor22|@gmail\.com/.test(m.texte.replace('yadaquiz.app@gmail.com', '')) && m.deborde <= 0, JSON.stringify({ tel, deborde: m.deborde }));
+          !tel && !/[\w.+-]+@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|orange|free|sfr|laposte|wanadoo|gmx|proton|protonmail)\.[a-z.]+/i.test(m.texte.replace(/yadaquiz\.app@gmail\.com/g, '')) && m.deborde <= 0, JSON.stringify({ tel, deborde: m.deborde }));
       } else {
         const reste = (m.texte.match(FRANCAIS) || [])[0];
         dit('3. ' + lg + ' : chaque ligne traduite, le même lien mailto, aucun autre téléphone que celui de l\'hébergeur',

@@ -195,7 +195,7 @@ const deco = (t) => String(t || '').replace(/&#x27;/g, "'").replace(/&#39;/g, "'
       r5[a].statut = rep && rep.status();
     }
     const m = r5['mentions-legales/'], ct = r5['contact/'], cf = r5['confidentialite'];
-    const perso = (t) => /daubertaylor22/.test(t);
+    const perso = (t) => /[\w.+-]+@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|orange|free|sfr|laposte|wanadoo|gmx|proton|protonmail)\.[a-z.]+/i.test(String(t).replace(/yadaquiz\.app@gmail\.com/g, ''));   // (v427) toute adresse de messagerie personnelle autre que celle de Yada
     const p5ok = cf.statut === 200 && cf.canon === 'https://yadaquiz.app/confidentialite' && cf.h1 === 1 && cf.desc.length <= 155
       && cf.liens.includes('mentions-legales/') && cf.liens.includes('contact/')
       && m.statut === 200 && /^Mentions légales/.test(m.titre) && m.canon === 'https://yadaquiz.app/mentions-legales/' && m.h1 === 1 && /^index/.test(m.robots)

@@ -81,7 +81,7 @@ const net = (t) => String(t || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim
       const a = await q.evaluate(() => EDITEUR.adresse); await c.close(); return a;
     })();
     const autres = page.texte.replace(/\+1 650 319 8930/g, '').replace(/07 84 04 57 70/g, '');
-    const fuite = /(\+33|\b0\d([ .]?\d\d){4}\b)/.test(autres) || /daubertaylor22/.test(page.texte);
+    const fuite = /(\+33|\b0\d([ .]?\d\d){4}\b)/.test(autres) || /[\w.+-]+@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|orange|free|sfr|laposte|wanadoo|gmx|proton|protonmail)\.[a-z.]+/i.test(page.texte.replace(/yadaquiz\.app@gmail\.com/g, ''));
     const fr = page.fr || [];
     dit('3. les mentions : l\'éditeur, son téléphone (tel:), l\'e-mail de Yada (mailto), les deux hébergeurs' + (adresse ? ', son adresse' : '') + ' ; aucun autre numéro, aucune autre donnée personnelle',
       fr.includes('Éditeur et directeur de la publication : Taylor Dauber') && fr.includes('Téléphone : 07 84 04 57 70') && fr.includes('Contact : yadaquiz.app@gmail.com')
