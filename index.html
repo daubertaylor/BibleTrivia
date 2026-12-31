@@ -16722,6 +16722,7 @@ function attendreLecteur(el, nom, ms){
   });
 }
 const dormirSon = (ms)=> new Promise(ok => setTimeout(ok, ms));
+/* (Les raisons d'abandon sont des chiffres : 1 annulé, 2 refusé, 3 arrêté, 4 trop lent.) */
 async function relayerNiveau(){
   if(mf.relais){ mf.relaisEncore = true; return; }
   if(!mf.pcm || !musiqueFichier()) return;
@@ -16743,12 +16744,12 @@ async function relayerNiveau(){
   const toujours = ()=> jeton === mf.relaisJeton && mf.audio === a && !!mf.voulu && audioActive() && (!!mf.glisse || niveauVoulu() === niveau);
   try{
     const blob = await wavNiveau(niveau / mf.norm);
-    if(!toujours()) throw "annulé";
+    if(!toujours()) throw 1;
     url = URL.createObjectURL(blob);
     taireLecteur(b, true);
     b.src = url;
-    if(!(await attendreLecteur(b, "loadedmetadata", 2500))){ echec = true; throw "lent"; }
-    if(!toujours()) throw "annulé";
+    if(!(await attendreLecteur(b, "loadedmetadata", 2500))){ echec = true; throw 4; }
+    if(!toujours()) throw 1;
     const duree = isFinite(b.duration) && b.duration > 0 ? b.duration : mf.pcm.length / 2 / MUSIQUE_SR;
     const cale = (t)=> ((t % duree) + duree) % duree;
     const ecart = ()=>{ let d = b.currentTime - a.currentTime; if(d > duree / 2) d -= duree; else if(d < -duree / 2) d += duree; return d; };
@@ -16763,10 +16764,10 @@ async function relayerNiveau(){
     for(let k = 0; k < 4; k++){
       try{ b.pause(); }catch(e){}
       b.currentTime = cale(a.currentTime + avance);
-      try{ const p = b.play(); if(p && p.then) await p; }catch(e){ echec = true; throw "refusé"; }
+      try{ const p = b.play(); if(p && p.then) await p; }catch(e){ echec = true; throw 2; }
       await dormirSon(220);
-      if(!toujours()) throw "annulé";
-      if(b.paused){ echec = true; throw "arrêté"; }
+      if(!toujours()) throw 1;
+      if(b.paused){ echec = true; throw 3; }
       if(a.paused) break;
       const m = [];
       for(let q = 0; q < 3; q++){ m.push(ecart()); await dormirSon(25); }
@@ -16774,12 +16775,12 @@ async function relayerNiveau(){
       if(Math.abs(d) <= 0.012) break;
       avance = Math.max(-0.2, Math.min(0.4, avance - d));
     }
-    if(!toujours()) throw "annulé";
+    if(!toujours()) throw 1;
     if(Math.abs(d) <= 0.012) mf.avance = avance;
     /* Le moment le plus calme du quart de seconde qui vient. Si iOS a
        arrêté le premier en lançant le second, la voix passe tout de suite. */
-    if(!a.paused){ await dormirSon(momentCalme(a, 0.04, 0.25, 8)); if(!toujours()) throw "annulé"; }
-    if(b.paused){ echec = true; throw "arrêté"; }
+    if(!a.paused){ await dormirSon(momentCalme(a, 0.04, 0.25, 8)); if(!toujours()) throw 1; }
+    if(b.paused){ echec = true; throw 3; }
     mf.relaisJournal.push({ ecart:Math.round(ecart() * 1000), niveau }); if(mf.relaisJournal.length > 12) mf.relaisJournal.shift();
     /* LA VOIX PASSE. Le second se fait entendre ; le premier ne se tait
        qu'une fois le second VRAIMENT en route (16 ms de morceau joués) —
