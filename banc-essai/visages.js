@@ -207,6 +207,6 @@ const DECOR = () => {
     dit('7. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));
   } catch (e) { console.error(e); ko++; }
   finally { await nav.close(); }
-  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — un visage s\'enfonce sous le doigt, sans jamais prendre de couleur');
+  console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — un visage s\'assombrit à peine sous le doigt, sans s\'enfoncer ni prendre de couleur');
   process.exit(ko ? 1 : 0);
 })();
