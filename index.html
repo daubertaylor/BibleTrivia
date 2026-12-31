@@ -116,7 +116,7 @@
      écrit dans var(--glass-tint, ...), pour ne rien changer là où elle n'est
      pas définie. Les 36 valeurs posées dans la feuille sont toutes des
      couleurs — vérifié une par une avant de déclarer. */
-  @property --glass-tint{ syntax:'<color>'; inherits:true; initial-value:rgba(255,253,247,0.58); }
+  @property --glass-tint{ syntax:'<color>'; inherits:true; initial-value:#FFFFFF; }   /* (v429) opaque : plus de verre */
   :root{
     --scene:url('img/scene.jpg');
     --bg:#FBF9F5;
@@ -986,7 +986,7 @@
   .sem-flamme .sf-chev svg{ width:100%; height:100%; display:block; }
   /* Flamme éteinte : on ne crie pas un zéro en or. Le même objet, en sourdine,
      parce qu'une série à zéro n'est pas une faute — c'est un début. */
-  .sem-flamme.eteinte{ --glass-tint: rgba(255,255,255,0.16); color:rgba(255,255,255,0.8); box-shadow:none; text-shadow:0 1px 4px rgba(0,0,0,0.4); }
+  .sem-flamme.eteinte{ --glass-tint: var(--surface); color:var(--ink-soft); box-shadow:var(--relief); text-shadow:none; }   /* (v429) pleine, comme les autres surfaces */
   /* UN CRAN PLUS GRAND QU'AVANT (0,6 rem). Ce n'était qu'une légende, c'est
      devenu la seule ligne de l'accueil qui dise quoi faire aujourd'hui : elle
      a le droit de se lire sans effort. La petite capitale reste, elle, parce
@@ -2827,8 +2827,9 @@
   /* (v428) L'interrupteur non plus : « lorsque j'appuie sur le bouton vert,
      c'est tout le bouton qui s'enfonce ». Ce qui vit en rangée ne s'enfonce
      pas (voir plus bas) : son galet glisse, c'est tout. */
-  button:active:not(:disabled):where(:not(.chip, .len-chip, .bk, .switch)),
-  .mode-card:active{ transform:translateZ(0) scale(0.968); transition-duration:0.09s; transition-timing-function:cubic-bezier(0.3,0,0.45,1); }
+  /* (v429) RETIRÉE : plus rien ne s'enfonce (voir PLUS D'ENFONCEMENT, à la
+     fin de la feuille). Elle disait : button:active, .mode-card:active
+     { transform:translateZ(0) scale(0.968) }. */
   /* ===== (v332) UN VISAGE NE SE TEINTE PAS (voir enfoncerVisage) =====
      Le visage qu'on touche s'enfonce, avec le même ressort qu'un bouton ; la
      ligne qui le porte ne bouge pas — c'est le visage qu'on a touché. */
@@ -3728,7 +3729,7 @@
      Safari iOS n'entretient pas le backdrop-filter de façon fiable. On affiche
      donc une copie floutée de la photo DANS chaque surface, repositionnée par
      JS pour coïncider exactement avec le fond : même rendu, zéro dépendance. */
-  html{ --blur-url:url("img/scene-flou.jpg"); }
+  html{ --blur-url:none; }   /* (v429) plus de verre : voir PLUS DE VERRE */
   .app-header, .card, .mode-card, .question-card, .solo-summary, .solo-score-bar, .score-pane,
   .option-btn, .btn-primary, .btn-next, .btn-replay, .fact-card, .tier-chip, .q-counter, .streak-chip, .chip, .icon-btn, .btn-reveal,
   .btn-newgame, .award-btn, .presence-card, .me-row, .online-action, .searching-card,
@@ -5947,7 +5948,7 @@
   .settings-sheet, .modal-card, .hero-verse-card, .end-medal, .waiting-note, .rules,
   .btn-review, .btn-invite, .rev-item, .tst-head, .icon-btn, .modal-btn.cancel,
   .text-input, .code-input, .fs-hint, .dr-side, .barre-bas, .compo{
-    --glass-tint: rgba(255,253,247,0.58);
+    --glass-tint: var(--surface);   /* (v429) blanc plein, plus de verre */
   }
   /* .bible-item n'est PLUS une surface de verre du tout : elle pose son fond
      elle-même, à l'opacité mesurée pour redonner exactement la couleur qu'elle
@@ -8518,7 +8519,7 @@
      — l'autre carte qui porte l'Écriture —, un crème chaud plus dense : on
      devine encore le ciel derrière, le texte se lit mieux, et la carte
      appartient à l'accueil au lieu de flotter à part. */
-  .hero-verse-card{ --glass-tint:rgba(255,247,232,0.84); }
+  .hero-verse-card{ --glass-tint:rgb(255,248,236); }   /* (v429) plein */
   /* Une page posée cache ce qui est dessous : on ne le peint plus. */
   html.sous-page #app, html.sous-page #barreBas{ visibility:hidden; }
   /* ===== (v391) LES RÉGLAGES PRENNENT TOUT L'ÉCRAN (voir remplirReglages) =====
@@ -8646,6 +8647,69 @@
      lançait, en plus du menu, la sélection d'iOS et son retour haptique.
      « Copier » est dans le menu ; la bulle ne se sélectionne plus. */
   .b-bulle, .b-bulle *{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+
+  /* =====================================================================
+     (v429) PLUS DE VERRE, PLUS D'ENFONCEMENT, DES CHOIX QUI SE POSENT D'UN COUP
+     ===================================================================== */
+  /* 1. PLUS DE VERRE. « Retirer le glassmorphism partout pour mettre du
+     blanc » ; puis, les deux versions côte à côte : « visuellement, ça en
+     jette plus avec le blanc ». Le moteur ne pose plus de couche floutée
+     (voir PLUS DE VERRE dans le script) : chaque surface peint elle-même sa
+     teinte, devenue opaque, et garde son rebord (inset clair + ombre posée).
+     Celles qui comptaient sur leur couche pour se peindre (« background:
+     transparent » : cartes du jour, du Parcours, barre du bas…) prennent leur
+     teinte en couleur de fond. Plus aucun flou nulle part, ni sur les voiles :
+     un flou derrière une surface pleine ne se voit pas, et il coûte cher. */
+  *, *::before, *::after{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  :is(.app-header, .card, .mode-card, .question-card, .solo-summary, .solo-score-bar, .score-pane, .option-btn, .btn-primary, .btn-next, .btn-replay, .fact-card, .tier-chip, .q-counter, .streak-chip, .chip, .icon-btn, .btn-reveal, .btn-newgame, .award-btn, .presence-card, .me-row, .online-action, .searching-card, .waiting-card, .info-card, .len-chip, .duel-scorebar, .timer-chip, .dr-side, .rank-row, .text-input, .code-input, .fs-hint, .modal-card, .btn-ghost, .fsh-close, .settings-sheet, .hero-verse-card, .modal-btn.ok, .modal-btn.cancel, .leave-banner, .end-medal, .adj-btn, .waiting-note, .rules, .btn-review, .daily-card, .dc-streak, .sem-flamme, .btn-invite, .sheet-done, .set-go, .share-btn, .rev-item, .parcours-card, .parcours-sum, .tst-head, .barre-bas, .fil-carte, .compo):not(.has-gs):where(:not(.sheet-veil *, .modal-veil *, .play-meta > *, .sem-flamme:not(.eteinte), .timer-chip.low, :disabled)){ background-color:var(--glass-tint); }
+  /* 2. PLUS RIEN NE S'ENFONCE. « Sur le site j'ai certains boutons qui
+     s'enfoncent et d'autres non : la même cohérence partout, sans
+     enfoncement. » La règle commune (scale 0,968) a été retirée ; voici les
+     cas particuliers, remis à plat. L'appui se dit par une teinte posée
+     d'un coup sur ce qu'on touche (point 3), jamais par un changement de
+     taille. */
+  .compte-entree:active, .tst-head:active, .ch-coffre-btn:active:not(:disabled),
+  .barre-partie .bp-go:active, .page-tete .sheet-grab:active{ transform:none; }
+  .ach:active .ach-tile, .mb-ach:active .ach-tile, .barre-partie .bp-zone:active .bp-ico,
+  .compo-voix:active .avatar, .grp-logo-b:active > .grp-av, .grp-logo-b.choisi:active > .grp-av{ transform:none; }
+  .retour-lecon.vu:active{ scale:none; }
+  .sheet-grab:active::after{ transform:none; }
+  .avatar.enfonce, .grp-av.enfonce{ scale:none; filter:brightness(0.9); transition-duration:0s; }
+  /* 3. L'APPUI : UNE TEINTE, D'UN COUP. Le voile d'appui grandissait depuis
+     le centre (ou le doigt) jusqu'aux bords : un remplissage à chaque
+     toucher. « Retirer beaucoup, voire totalement, les remplissages. » Il
+     couvre maintenant toute la surface dès le contact, et s'efface au
+     relâchement — le geste de toutes les grandes applications. */
+  @keyframes ondeIn{ from{ transform:none; opacity:1; } to{ transform:none; opacity:1; } }
+  @keyframes ondeOut{ from{ transform:none; opacity:1; } to{ transform:none; opacity:0; } }
+  button.chip::before, button.len-chip::before, button.bk-choix::before,
+  button.chip.has-gs::before, button.len-chip.has-gs::before, button.bible-item::before{
+    inset:0; left:0; top:0; width:auto; height:auto; border-radius:inherit; transform:none;
+    background:var(--press-tint, rgba(238,74,40,0.18)); }
+  /* 4. UN CHOIX SE POSE D'UN COUP. « Que la sélection se remplisse d'un
+     coup, et plus progressivement — fais-le partout. » L'encre qui
+     s'étalait depuis le doigt (et la puce quittée qui se vidait) n'existe
+     plus : basculerChoix change la classe, et la puce est corail à l'image
+     même, libellé blanc compris. Aucune transition de teinte ni de couleur. */
+  .chip::after, .len-chip::after, .bk-choix::after{ content:none; }
+  .chip, .len-chip, .bk-choix, .chip *, .len-chip *, .bk-choix *, .bible-item, .bible-item *, .lang-item, .lang-item *{ transition:none; }
+  /* 5. « UN LIVRE » : UNE LIGNE FINE. « Dans les modes Solo ou Groupe, je
+     trouve le bouton Un livre assez gros. » C'était une puce pleine largeur
+     sur deux lignes, plus haute que les testaments qu'elle complète. C'est
+     maintenant une ligne de sélection, à la hauteur d'une puce d'une ligne :
+     le livre à gauche, ce qu'on choisit à droite, un chevron qui dit qu'on
+     ouvre une liste. Choisi, elle devient corail et porte le nom du livre. */
+  .chip.puce-livre{ display:flex; flex-direction:row; align-items:center; gap:0.55rem; min-height:2.75rem;
+    padding:0 calc(0.8rem + 1px) 0 calc(0.85rem + 1px); text-align:left; }
+  .puce-livre .pl-ico{ width:1.15rem; height:1.15rem; flex-shrink:0; display:inline-flex; color:var(--primary); }
+  .puce-livre .pl-ico svg{ width:100%; height:100%; display:block; }
+  .puce-livre .pl-mot{ font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip.puce-livre .sub{ display:inline; margin:0 0 0 auto; padding-left:0.5rem; font-size:var(--t-sous); font-weight:500; white-space:nowrap; opacity:0.62; }
+  .puce-livre .pl-chev{ width:0.95rem; height:0.95rem; flex-shrink:0; display:inline-flex; opacity:0.45; margin-right:-0.15rem; }
+  .puce-livre .pl-chev svg{ width:100%; height:100%; display:block; }
+  .chip.puce-livre.active .pl-ico{ color:#fff; }
+  .chip.puce-livre.active .sub{ opacity:0.85; }
+  .chip.puce-livre.active .pl-chev{ opacity:0.85; }
 </style>
 </head>
 <body style="background:#15100B">
@@ -12156,7 +12220,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v428";
+const VERSION_JEU = "v429";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -14381,7 +14445,7 @@ function applySceneFormat(){
   const st = document.documentElement.style;
   if(large){
     st.setProperty("--scene", "url('" + SCENE_LARGE + "')");
-    st.setProperty("--blur-url", "url('" + SCENE_LARGE_FLOU + "')");
+    st.removeProperty("--blur-url");   // (v429) plus de verre
   } else {
     st.removeProperty("--scene");           // retour à la photo verticale (feuille de style)
     st.removeProperty("--blur-url");
@@ -14395,7 +14459,7 @@ function applyScene(){
   const st = document.documentElement.style;
   if(s.scene){
     st.setProperty("--scene", "url('" + s.scene + "')");
-    st.setProperty("--blur-url", "url('" + s.blur + "')");
+    st.removeProperty("--blur-url");   // (v429) plus de verre
   } else {
     st.removeProperty("--scene");
     st.removeProperty("--blur-url");
@@ -24331,123 +24395,21 @@ function finirEncre(c, apres, duree, avance, attente){
   };
   c._couvreF = requestAnimationFrame(guetter);
 }
+/* ===== (v429) UN CHOIX SE POSE D'UN COUP =====
+   « Que la sélection se remplisse d'un coup, et plus progressivement —
+     carrément retirer les remplissages, partout. » L'encre qui naissait sous
+   le doigt et s'étalait jusqu'aux coins (et la puce quittée qui se vidait
+   vers la nouvelle) a laissé la place au plus simple des gestes : la classe
+   change, la puce est corail à l'image même. On efface au passage tout ce
+   qu'une encre en vol aurait pu laisser sur la puce. */
 function basculerChoix(selecteur, classe, k){
-  const puces = [...document.querySelectorAll(selecteur)];
-  const nouvelle = puces.find(c => c.dataset.k === k) || null;
-  /* Lu UNE fois, avant de toucher à quoi que ce soit : chaque puce traitée
-     oublie son doigt, et l'ordre du DOM ne doit rien décider. */
-  const doigt = !!(nouvelle && nouvelle._doigt && performance.now() - nouvelle._doigt < 1500);
-  const centre = (el)=>{ const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  puces.forEach(c=>{
-    const avant = c.classList.contains(classe);
+  document.querySelectorAll(selecteur).forEach(c=>{
     const apres = c.dataset.k === k;
-    if(avant === apres) return;
-    let duree, avance = 0, attente = 0, pose = null;
-    /* Lu avant de toucher aux classes : où en est l'encre de CETTE puce. */
-    const enVol = echelleEncre(c);
-    const geometrie = ()=>{
-      const rx = parseFloat(c.style.getPropertyValue("--encre-rx")), ry = parseFloat(c.style.getPropertyValue("--encre-ry"));
-      return { x: parseFloat(c.style.getPropertyValue("--encre-x")), y: parseFloat(c.style.getPropertyValue("--encre-y")),
-               rayon: parseFloat(c.style.getPropertyValue("--encre-r")), k: (rx > 0 && ry > 0) ? rx / ry : 1, coeur: coeurEncre(c),
-               p: parseFloat(c.style.getPropertyValue("--encre-p")) };
-    };
-    const valide = (o)=> o && isFinite(o.x) && isFinite(o.y) && isFinite(o.rayon);
-    try{
-      if(apres){
-        duree = dureeCss(c, "--encre-duree", 500);
-        if(enVol != null && enVol > 0.03 && valide(geometrie())){
-          /* Elle se vidait : elle se remplit d'où elle en est, depuis son centre.
-             (v383) AVEC LA GOUTTE À LA FORME DE LA PUCE, comme un remplissage
-             neuf. « Quand je passe de Courte à Normale, ça se remplit
-             parfaitement, mais ensuite ça remplit la partie basse : ça doit se
-             remplir en intégralité d'un coup. » Reprise en plein retrait
-             (Normale, Courte, Normale de nouveau, vite), la puce repartait
-             avec l'ELLIPSE de son retrait : elle touche le milieu des bords
-             d'abord, les coins et la bande du bas ensuite, et le rouge plein
-             ne se posait dessous qu'en fondu, de 476 à 608 ms (filmé). Elle
-             repart maintenant du centre de cette ellipse, avec la goutte qui
-             a la forme exacte de la puce, et elle atteint tout le bord — le
-             bas avec le reste — dans la même image.
-             Elle repart AUSSI GRANDE que l'ellipse l'était : autant de rouge
-             dans la puce, à l'image près (288 points de la puce, comptés sous
-             l'ellipse, au milieu de son bord adouci). La goutte qui part d'un
-             point couvre la puce réduite autour de lui : à l'échelle f de sa
-             couverture, f² de la puce. Sans ça, filmé, le rouge rétrécissait
-             d'un coup à la reprise (de 34 à 0 % du haut de la puce) avant de
-             regrandir. */
-          const g = geometrie(), Lw = c.offsetWidth, Lh = c.offsetHeight;
-          const erx = parseFloat(c.style.getPropertyValue("--encre-rx")), ery = parseFloat(c.style.getPropertyValue("--encre-ry"));
-          let dedans = 0;
-          if(erx > 0 && ery > 0){
-            const ax = erx * 0.91 * enVol, ay = ery * 0.91 * enVol;
-            for(let i = 0; i < 24; i++) for(let j = 0; j < 12; j++){
-              const dx = ((i + 0.5) / 24 * Lw - g.x) / ax, dy = ((j + 0.5) / 12 * Lh - g.y) / ay;
-              if(dx * dx + dy * dy <= 1) dedans++;
-            }
-          }
-          pose = poserEncre(c, Math.min(Lw, Math.max(0, g.x)), Math.min(Lh, Math.max(0, g.y)));
-          const s0 = Math.min(0.999, Math.max(0.03, pose.p * Math.sqrt(dedans / 288)));
-          avance = instantBezier(...COURBE_ENCRE_IN, Math.min(1, (s0 - 0.03) / 0.97)) * duree;
-          pose.boite = true;
-        } else {
-          /* Le point posé au contact est déjà sur la puce ; sinon, le centre. */
-          const o = doigt ? geometrie() : null;
-          pose = valide(o) ? o : encrerPuce(c);
-          /* (v379) Un remplissage neuf : la goutte-puce (voir LA GOUTTE QUI
-             REMPLIT A LA FORME DE LA PUCE). La boîte posée au contact est
-             celle d'une goutte qui remplit (ENCRE_BOITE). */
-          pose.boite = true;
-          if(!(pose.p > 0 && pose.p < 1)){ const q = poserEncre(c, pose.x, pose.y); pose.p = q.p; }
-        }
-        c.style.setProperty("--encre-texte", Math.max(0, delaiLibelle(c, pose, duree) - avance) + "ms");
-      } else {
-        /* SOUS UN DOIGT, LA PUCE QUITTÉE CÈDE UN PEU PLUS VITE. Le voile
-           d'appui rosit déjà la nouvelle puce avant même que l'encre parte :
-           l'œil reçoit du rouge plus tôt qu'au clic. Mesuré sur la rangée
-           « durée », doigt au quart gauche : la rangée montait à 120 % de son
-           rouge avec la même sortie qu'au clic, 115 % en cédant 15 % plus vite.
-           Au clic (clavier, appel du jeu), il n'y a pas de voile : la sortie
-           garde son rythme, sinon la rangée se creuserait. */
-        c.style.setProperty("--encre-k", doigt ? "0.85" : "1");
-        duree = dureeCss(c, "--encre-sortie", 300) * (doigt ? 0.85 : 1);
-        attente = dureeCss(c, "--encre-attente", 20);
-        if(enVol != null && enVol < 1 && valide(geometrie())){
-          /* Elle se remplissait : elle se vide d'où elle en est, tout de suite,
-             depuis son centre — sans l'image d'attente, qui la rendrait pleine. */
-          avance = instantBezier(...COURBE_ENCRE_OUT, Math.min(1, (1 - enVol) / 0.98)) * duree + attente;
-        } else {
-          /* Vers la nouvelle : le milieu du bord qui lui fait face. */
-          const W = c.offsetWidth, H = c.offsetHeight;
-          let x = W / 2, y = H / 2;
-          if(nouvelle){
-            const [ax, ay] = centre(c), [nx, ny] = centre(nouvelle);
-            if(Math.abs(nx - ax) >= Math.abs(ny - ay)) x = nx > ax ? W : 0;
-            else y = ny > ay ? H : 0;
-          }
-          poserEncre(c, x, y, 1);
-        }
-      }
-    }catch(e){ duree = 500; avance = 0; }
-    /* (v377) La teinte que la puce montre EN CE MOMENT (crème, d'ordinaire),
-       lue avant de toucher aux classes : la puce choisie la garde tant que
-       son encre n'a pas fini (voir finirEncre). */
-    let teinte = "";
-    if(apres){ try{ teinte = getComputedStyle(c).getPropertyValue("--glass-tint").trim(); }catch(e){} }
-    c._doigt = 0;
-    c.style.setProperty("--encre-avance", avance.toFixed(0) + "ms");
-    c._encre = { sens: apres ? "in" : "out", debut: performance.now() - avance, duree, attente: apres ? 0 : attente };
-    /* Une animation ne se rejoue pas si sa classe est déjà là : on la retire,
-       on force le calcul, on la remet. */
+    c._doigt = 0; c._encre = null;
+    if(c._couvreF){ try{ cancelAnimationFrame(c._couvreF); }catch(e){} c._couvreF = 0; }
     c.classList.remove("remplit", "devide", "encre-sort", "goutte-puce", "encre-posee");
-    if(teinte) c.style.setProperty("--glass-tint", teinte);
-    void c.offsetWidth;
-    c.classList.toggle(classe, apres);
-    c.classList.add(apres ? "remplit" : "devide");
-    if(apres && pose && pose.boite) c.classList.add("goutte-puce");   // (v379)
-    if(!apres) c.style.removeProperty("--glass-tint");
-    /* La classe passagère s'en va quand l'encre a VRAIMENT fini : l'état,
-       lui, est porté par « active »/« sel », qui restent. */
-    finirEncre(c, apres, duree, avance, attente);
+    c.style.removeProperty("--glass-tint");
+    if(c.classList.contains(classe) !== apres) c.classList.toggle(classe, apres);
   });
 }
 function setLength(key){
@@ -24487,9 +24449,12 @@ function setTheme(key){
    peut encore changer la durée. */
 function puceLivreLocaleHtml(){
   const b = state.livre;
+  /* (v429) Une ligne fine : voir « UN LIVRE » : UNE LIGNE FINE. */
   return `<button class="chip puce-livre${b ? " active" : ""}" data-group="theme" data-k="bk" onclick="ouvrirLivreLocal()">`
+    + `<span class="pl-ico" aria-hidden="true">${ICONS.book}</span>`
     + `<span class="pl-mot">${b ? escapeHtml(livreCourt(b)) : T("Un livre")}</span>`
-    + `<span class="sub">${b ? T("Un livre") : T("Au choix")}</span></button>`;
+    + `<span class="sub">${b ? T("Un livre") : T("Au choix")}</span>`
+    + `<span class="pl-chev" aria-hidden="true">${ICONS.chevronRight}</span></button>`;
 }
 function majPuceLivreLocale(){
   const c = document.querySelector(".puce-livre");
@@ -42169,7 +42134,18 @@ const GLASS_SEL = ".app-header,.card,.mode-card,.question-card,.solo-summary,.so
    reflet, ni calage par image — la page est pleine, et ce qu'elle porte aussi. */
 /* (v335) Ni les pastilles du haut d'une partie (voir LES PASTILLES DU HAUT DE
    LA PARTIE SONT PLEINES) : elles se peignent elles-mêmes. */
-const GLASS_VIVANT = ":is(" + GLASS_SEL + "):not(.sheet-veil *):not(.play-meta > *):not(.modal-veil *):not(.sem-flamme:not(.eteinte))";   // (v375) « Comment jouer » est pleine, (v423) toutes les fenêtres aussi ; (v379) la flamme allumée est peinte (voir LA FLAMME EST PEINTE AVEC SA CARTE)
+/* ===== (v429) PLUS DE VERRE =====
+   « Retirer le glassmorphism partout pour mettre du blanc, avoir quelque
+     chose de plus léger. » Puis, devant les deux versions côte à côte :
+     « visuellement, ça en jette plus avec le blanc ». Les surfaces sont
+     désormais PLEINES : chacune peint sa teinte (devenue opaque) et porte le
+     rebord qu'elle portait déjà avant que sa couche de verre s'attache (voir
+     REBORD DÈS LA TOUTE PREMIÈRE IMAGE). Le moteur reste en place mais ne
+     ramasse plus rien : plus aucune couche floutée, plus aucun calage par
+     image, plus aucun reflet. Ce qui était sa raison d'être — la photo floutée
+     peinte dans chaque surface — n'existe plus (--blur-url vaut none). */
+const VERRE = false;
+const GLASS_VIVANT = VERRE ? ":is(" + GLASS_SEL + "):not(.sheet-veil *):not(.play-meta > *):not(.modal-veil *):not(.sem-flamme:not(.eteinte))" : ":not(*)";   // (v375) « Comment jouer » est pleine, (v423) toutes les fenêtres aussi ; (v379) la flamme allumée est peinte (voir LA FLAMME EST PEINTE AVEC SA CARTE)
 const GLASS_SKIP = ".timer-chip.low,.btn-primary:disabled,.btn-next:disabled";
 /* LES SURFACES PLEINES (voir « UNE SURFACE PLEINE N'A PAS DE DÉCOR À
    MONTRER » dans la feuille de style). Ce sont les familles qui portent déjà
