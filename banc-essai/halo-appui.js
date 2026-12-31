@@ -99,6 +99,7 @@ const PLUS = [
    qui prie est la sienne : clignote.js la suit.) */
 const SANS = /^button\.(switch|bb-onglet|ach|hero-verse-card|grp-tete|avatar-tap|lien-conf|grp-lien|sheet-grab|icon-btn\.hero-profile|icon-btn\.grp-profil)\b/;
 const IGNORE = /^button\.hero-icon-btn\b/;
+const VISAGE = /^button\.(avatar-tap|icon-btn\.hero-profile|icon-btn\.grp-profil)\b/;
 const BULLE = /^button\.b-bulle\b/;
 const LIGNE = /^button\.(grp-ligne|grp-act-l|set-row\.set-lien)\b/;
 
@@ -168,7 +169,10 @@ const LIGNE = /^button\.(grp-ligne|grp-act-l|set-row\.set-lien)\b/;
           const blanc = Math.min(...d) > 2.5;
           const sorte = fort < 2 ? 'rien' : rose ? 'rose' : blanc ? 'blanc' : (Math.max(...d) < -1.5 ? 'sombre' : 'autre');
           const fiche = nom + ' ' + c.cle + ' : ' + sorte + ' ' + fort.toFixed(1);
-          if (SANS.test(c.cle)) { if (sorte !== 'rien' && !(sorte === 'sombre' && fort < 6)) sans.push(fiche); }
+          /* (v429) Un visage ne s'enfonce plus : il s'assombrit à peine sous le
+             doigt, sans couleur (voir SON PROPRE VISAGE). Un assombrissement
+             franc lui est permis, pas un halo. */
+          if (SANS.test(c.cle)) { const seuil = VISAGE.test(c.cle) ? 16 : 6; if (sorte !== 'rien' && !(sorte === 'sombre' && fort < seuil)) sans.push(fiche); }
           else if (BULLE.test(c.cle)) { if (sorte !== 'sombre' || fort < 2) bulles.push(fiche); }
           else if (LIGNE.test(c.cle)) { if (sorte !== 'sombre' || fort < 4) lignes.push(fiche); }
           else if (fort < 4) invisibles.push(fiche);
