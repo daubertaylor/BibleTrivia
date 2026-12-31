@@ -112,7 +112,9 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     dit('  la partie abandonnée n\'est plus sauvegardée', !o.sauvee, '');
 
     /* ---- 4. Révision depuis « À revoir » ---- */
-    const aRevoir = await p.evaluate(() => fileDeRevision().length);
+    /* (v429) La révision du jour joue ce dont le jour est venu : les erreurs
+       des parties ci-dessus (faites aujourd'hui) reviendraient demain. */
+    const aRevoir = await p.evaluate(() => { saveErrbook(loadErrbook().map(x => Object.assign(x, { du:dayKey(0) }))); return dusDuJour().length; });
     await p.evaluate(() => { ouvrirRevoir(); });
     await p.waitForTimeout(700);
     await toucher('.rv-go');

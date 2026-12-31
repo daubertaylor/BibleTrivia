@@ -78,11 +78,13 @@ const OUTILS = () => {
   window.__ecart = (a, b) => { let pire = 0, n = 0;
     for (const k in a) { if (!b[k]) continue; n++; pire = Math.max(pire, Math.abs(a[k][0] - b[k][0]), Math.abs(a[k][1] - b[k][1])); }
     return { pire: Math.round(pire * 100) / 100, n }; };
-  /* Les cartes d'un écran (ce qui porte du verre), et leur place. */
+  /* Les cartes d'un écran, et leur place. (v429) Plus de verre : les cartes
+     sont celles qui en portaient (GLASS_SEL), plus seulement « .has-gs ». */
+  window.__sansVerre = (typeof VERRE !== 'undefined' && !VERRE);
   window.__places = (ecran) => {
     const o = {};
     if (!ecran) return o;
-    ecran.querySelectorAll('.has-gs').forEach(c => {
+    ecran.querySelectorAll(__sansVerre ? GLASS_SEL : '.has-gs').forEach(c => {
       if (!c.dataset.place) c.dataset.place = 'c' + (++window.__n);
       const r = c.getBoundingClientRect(), t = __tr(ecran);
       o[c.dataset.place] = [r.left - t[0], r.top - t[1]];
@@ -227,8 +229,11 @@ const OUTILS = () => {
           const plein = vu(x.e) + vu(x.s);
           if (plein < x.vw - 2 * 13) fautes3.push('vide : ' + plein.toFixed(0) + ' px couverts sur ' + x.vw + ' à ' + x.f);
         });
+        /* (v429) Sans verre, il n'y a plus de couche à suivre : restent
+           « jamais l'un sur l'autre, jamais vide » et « aucune animation ». */
+        const sansVerre = await p.evaluate(() => window.__sansVerre === true);
         dit(nomP + ' : 3. jamais l\'un sur l\'autre, jamais vide, et le verre glisse avec sa carte — aucune animation sur le verre, rien à redessiner',
-          !fautes3.length && gsAnims === 0 && verreE.pire <= 0.5 && verreS.pire <= 1 && verreE.n >= FRACTIONS.length * 2 && verreS.n >= FRACTIONS.length * 2,
+          !fautes3.length && gsAnims === 0 && (sansVerre || (verreE.pire <= 0.5 && verreS.pire <= 1 && verreE.n >= FRACTIONS.length * 2 && verreS.n >= FRACTIONS.length * 2)),
           (fautes3.length ? fautes3.slice(0, 2).join(' · ') + ' · ' : '') + 'animations sur le verre : ' + gsAnims + ' · verre de l\'écran qui arrive : ' + verreE.pire + ' px au plus du chemin de son écran, sur ' + verreE.n + ' relevés ; de celui qui part : ' + verreS.pire + ' px sur ' + verreS.n);
         dit(nomP + ' : 4. au premier instant, les cartes de l\'écran quitté sont exactement où elles étaient',
           depart.n >= FRACTIONS.length * 2 && depart.pire <= 0.5, depart.pire + ' px au plus sur ' + depart.n + ' cartes');

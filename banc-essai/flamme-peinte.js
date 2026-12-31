@@ -16,9 +16,9 @@
         pixels sont bien orange au repos ;
      3. les jours (or, gel) de la carte n'ont plus de flou d'arrière-plan
         (une couche chacun, sous un fond opaque) ;
-     4. elle s'enfonce toujours sous le doigt, et la toucher ouvre son
+     4. (v429) elle garde sa taille sous le doigt, et la toucher ouvre son
         histoire ;
-     5. éteinte (translucide), elle reste du verre ;
+     5. éteinte, elle est pleine (v429 : plus de verre) ;
      6. aucune erreur.
    Usage : node banc-essai/flamme-peinte.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -101,7 +101,8 @@ const attends = (ms) => new Promise(r => setTimeout(r, ms));
       await p.mouse.move(cx, cy); await p.mouse.down(); await attends(160);
       const enfonce = await p.evaluate(() => getComputedStyle(document.querySelector('.parcours-ecran .sem-flamme')).transform);
       const m = /matrix\(([^,]+)/.exec(enfonce); const ech = m ? parseFloat(m[1]) : 1;
-      dit('4. elle s\'enfonce toujours sous le doigt', ech < 0.99, enfonce);
+      /* (v429) Plus rien ne s'enfonce, nulle part : sous le doigt, elle garde sa taille. */
+      dit('4. elle garde sa taille sous le doigt (plus rien ne s\'enfonce)', ech >= 0.999, enfonce);
       await p.mouse.up(); await attends(700);
       const histoire = await p.evaluate(() => !!document.querySelector('.sheet-veil:not(.closing) .settings-sheet'));
       dit('4. la toucher ouvre son histoire', histoire);
@@ -111,8 +112,9 @@ const attends = (ms) => new Promise(r => setTimeout(r, ms));
   /* --- éteinte --- */
   {
     const { ctx, p } = await ouvre(0);
+    /* (v429) Plus de verre : éteinte, elle est pleine, sans couche floutée. */
     const e = await p.evaluate(() => { const f = document.querySelector('#app > .screen.parcours-ecran .parcours-sum .sem-flamme'); return f ? { cls: f.className, gs: !!f.querySelector(':scope > .gs') } : null; });
-    dit('5. éteinte, elle reste du verre (sa teinte est translucide)', !!e && /\beteinte\b/.test(e.cls) && /\bhas-gs\b/.test(e.cls) && e.gs, e && e.cls);
+    dit('5. éteinte, elle est pleine (plus de verre ni de couche floutée)', !!e && /\beteinte\b/.test(e.cls) && !/\bhas-gs\b/.test(e.cls) && !e.gs, e && e.cls);
     await ctx.close();
   }
   dit('6. aucune erreur', errs.length === 0, errs.slice(0, 3).join(' | '));

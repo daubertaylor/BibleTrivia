@@ -20,13 +20,25 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
   v("elle n'est PAS à revoir aujourd'hui", await ev(()=>aRevoir().length), 0);
   await ev(()=>{ const a=loadErrbook(); a[0].du=dayKey(0); saveErrbook(a); });
   v("le lendemain, elle revient", await ev(()=>aRevoir().length), 1);
+  /* (v429) LA MÉMOIRE SE PROUVE SUR PLUSIEURS JOURS : ratée aujourd'hui, elle
+     ne monte pas aujourd'hui ; une seule marche par jour ; une réponse
+     hésitante ne monte pas. Pour monter l'échelle, le banc fait donc passer
+     les jours (jourSuivant : la dernière erreur recule de trois jours, la
+     dernière montée devient celle d'hier). */
+  const jourSuivant = ()=> ev(()=>{ const a=loadErrbook(); a.forEach(e=>{ e.rate = Date.now() - 3*86400000; e.jp = dayKey(-1); }); saveErrbook(a); });
   await ev(()=>{ errbookRemove(__q); });
+  v("ratée aujourd'hui, sue aujourd'hui : elle revient demain", await ev(()=>{ const e=loadErrbook()[0]; return [e.p, e.du===dayKey(1)]; }), [0, true]);
+  await jourSuivant(); await ev(()=>{ errbookRemove(__q); });
   v("bonne réponse : promue au palier 1, dans 3 jours", await ev(()=>{ const e=loadErrbook()[0]; return [e.p, e.du===dayKey(3)]; }), [1, true]);
   await ev(()=>{ errbookRemove(__q); });
+  v("sue deux fois le même jour : une seule marche", await ev(()=>{ const e=loadErrbook()[0]; return [e.p, e.du===dayKey(3)]; }), [1, true]);
+  await jourSuivant(); await ev(()=>{ errbookRemove(__q); });
   v("puis palier 2, dans 7 jours", await ev(()=>{ const e=loadErrbook()[0]; return [e.p, e.du===dayKey(7)]; }), [2, true]);
-  await ev(()=>{ errbookRemove(__q); });
+  await jourSuivant(); await ev(()=>{ errbookRemove(__q); });
   v("puis palier 3, dans 16 jours", await ev(()=>{ const e=loadErrbook()[0]; return [e.p, e.du===dayKey(16)]; }), [3, true]);
-  await ev(()=>{ errbookRemove(__q); });
+  await jourSuivant(); await ev(()=>{ errbookRemove(__q, true); });
+  v("une réponse hésitante ne monte pas : même palier, même intervalle", await ev(()=>{ const e=loadErrbook()[0]; return [e.p, e.du===dayKey(16)]; }), [3, true]);
+  await jourSuivant(); await ev(()=>{ errbookRemove(__q); });
   v("au bout de l'échelle : acquise, elle quitte le carnet", await ev(()=>loadErrbook().length), 0);
 
   /* une erreur au palier 2 ramène tout en bas */
@@ -44,7 +56,9 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
      « maj » : elle est à revoir pour l'échelle (les parties Solo la
      ressortent), mais elle n'a pas d'âge, donc pas de seconde chance. Une
      erreur d'aujourd'hui, si. */
-  await ev(()=>{ localStorage.setItem('bt_errbook','[]'); errbookAdd(__q); state.screen='mode'; render(); });
+  /* (v429) La révision du jour joue ce dont le jour est venu : une erreur
+     d'aujourd'hui revient demain. On la rend due. */
+  await ev(()=>{ localStorage.setItem('bt_errbook','[]'); errbookAdd(__q); const a=loadErrbook(); a[0].du=dayKey(0); saveErrbook(a); state.screen='mode'; render(); });
   await p.waitForTimeout(600);
   v("la carte « À revoir » apparaît", await ev(()=>!!document.querySelector('.revoir-card')), true);
   /* LA PASTILLE DIT LA SÉANCE, jamais la dette : cinq au plus, et exactement
@@ -52,10 +66,11 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
   v("et elle dit la séance qui attend", await ev(()=>{ const e=document.querySelector('.rv-n'); return e?e.textContent:''; }), "1");
   v("  jamais plus que le lot", await ev(()=>{
     const d = seededDeck(777, '9', null); d.forEach(q=>errbookAdd(q));
+    saveErrbook(loadErrbook().map(x=>Object.assign(x, { du:dayKey(0) })));
     state.screen='mode'; render();
     const e = document.querySelector('.rv-n');
-    return [loadErrbook().length > REVISION_LOT, REVISION_LOT, e ? +e.textContent : -1];
-  }), [true, 5, 5]);
+    return [loadErrbook().length > SEANCE_MAX, SEANCE_MAX, e ? +e.textContent : -1];
+  }), [true, 10, 10]);
   /* ===== LA CARTE NE PART PLUS, MÊME À VIDE (v219) =====
      Le banc exigeait ici l'inverse : « rien à revoir, pas de carte ». C'était
      la règle jusqu'à ce que Taylor demande le contraire, et pour une raison de
@@ -67,7 +82,10 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
      Ce qui change alors, c'est le SOUS-TITRE, pas la présence — exactement
      comme la carte du Défi, qui reste qu'on ait joué ou non. Trois états, et
      le banc les vérifie tous les trois. */
-  await ev(()=>{ localStorage.setItem('bt_errbook','[]'); state.screen='mode'; render(); });
+  /* (v429) « Vide », c'est un joueur neuf : ni carnet ni question acquise
+     (une question acquise dit qu'il a déjà travaillé — l'écran dirait alors
+     « Tout est à jour », ce qui est vrai). */
+  await ev(()=>{ localStorage.setItem('bt_errbook','[]'); localStorage.removeItem('bt_acquises'); state.screen='mode'; render(); });
   await p.waitForTimeout(500);
   v("carnet vide : la carte reste", await ev(()=>!!document.querySelector('.revoir-card')), true);
   v("  et elle le dit", await ev(()=>{ const e=document.querySelector('.revoir-card .dc-txt small'); return e?e.textContent:''; }), "Tes erreurs reviendront ici");
@@ -78,7 +96,7 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
     {k:'plustard', n:1, p:1, du:dayKey(3), rate:Date.now() - 3600000, maj:Date.now(), q:'Q ?', options:['a','b'], correct:'a', fact:'F', tier:'moyen'}]));
     state.screen='mode'; render(); });
   await p.waitForTimeout(500);
-  v("tout est rattrapé cette semaine", await ev(()=>{ const e=document.querySelector('.revoir-card .dc-txt small'); return e?e.textContent:''; }), "Tout est rattrapé");
+  v("tout est à jour aujourd'hui", await ev(()=>{ const e=document.querySelector('.revoir-card .dc-txt small'); return e?e.textContent:''; }), "Tout est à jour");
   /* ET PLUS AUCUNE PASTILLE CE JOUR-LÀ. Il y avait ici une pastille grise qui
      disait la taille du carnet les jours sans échéance — 143, 209, 356.
      « Il ne faut pas submerger le joueur avec un tas énorme de choses à
@@ -92,7 +110,7 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
      la page entière qui doit être ici ». Carnet vide, on doit quand même
      pouvoir y aller : le joueur doit LIRE qu'il n'a rien à réviser, pas tomber
      sur une page qui a l'air cassée. */
-  await ev(()=>{ localStorage.setItem('bt_errbook','[]'); state.screen='mode'; render(); });
+  await ev(()=>{ localStorage.setItem('bt_errbook','[]'); localStorage.removeItem('bt_acquises'); state.screen='mode'; render(); });
   await p.waitForTimeout(400);
   await ev(()=>document.querySelector('.revoir-card').click());
   await p.waitForTimeout(900);
@@ -108,7 +126,7 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
   /* v316 : un carnet vide ne montre plus un zéro et un bouton éteint — il dit
      « Rien à rattraper », et le bouton mène à une partie Solo, là où les
      erreurs naissent. */
-  v("  carnet vide : l'écran le dit", await ev(()=>{ const e=document.querySelector('.rv-titre'); return e?e.textContent:''; }), "Rien à rattraper");
+  v("  carnet vide : l'écran le dit", await ev(()=>{ const e=document.querySelector('.rv-titre'); return e?e.textContent:''; }), "Rien à revoir pour l'instant");
   v("  et le bouton mène au Solo", await ev(()=>{ const b=document.querySelector('.rv-go'); return !!b && !b.disabled && /jouerSoloDepuisRevoir/.test(b.getAttribute('onclick')||''); }), true);
   v("  ni portes ni grille de livres", await ev(()=>document.querySelectorAll('.rv-choix, .rvl-card .bk').length), 0);
   await ev(()=>{ state.screen='mode'; render(); });
@@ -157,11 +175,14 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
     soloAnswer(bonIdx);
     setTimeout(()=>res({ n, revision: state.revision,
       promue: (loadErrbook().find(x=>x.k===qKey(q))||{}).p,
-      duPromue: (loadErrbook().find(x=>x.k===qKey(q))||{}).du === dayKey(3) }), 60);
+      duDemain: (loadErrbook().find(x=>x.k===qKey(q))||{}).du === dayKey(1),
+      reste: lastMissEntries().length }), 60);
   }));
   v("la révision rejoue les erreurs", rev.n, 2);
   v("elle est bien marquée « révision »", rev.revision, true);
-  v("une bonne réponse en révision promeut au palier 1", [rev.promue, rev.duPromue], [1, true]);
+  /* (v429) Ratée tout à l'heure, sue maintenant : rattrapée pour la dernière
+     partie, mais elle ne monte pas aujourd'hui — c'est demain qu'on verra. */
+  v("sue en révision le jour même : rattrapée, elle revient demain", [rev.promue, rev.duDemain, rev.reste], [0, true, 1]);
 
   /* et une mauvaise, en révision, ramène tout en bas */
   const rechute = await ev(()=> new Promise(res=>{
@@ -175,7 +196,7 @@ function v(nom, a, b){ const bon=JSON.stringify(a)===JSON.stringify(b); if(!bon)
     [rechute.p, rechute.du === await ev(()=>dayKey(1))], [0, true]);
 
   /* (« Où en sont tes erreurs » et ses cinq marches sont partis avec l'écran
-     d'avant la v316 : voir seconde-chance.js pour l'écran d'aujourd'hui.) */
+     d'avant la v316 : voir revision-du-jour.js pour l'écran d'aujourd'hui (v429).) */
 
   if(errs.length){ ko++; console.log('  erreurs : '+[...new Set(errs)].slice(0,3).join(' | ')); }
   await b.close();

@@ -50,6 +50,15 @@
    départ qui claque passe de 1 à 0 en une ou deux images ; un vrai retrait
    descend par paliers. On exige au moins six paliers, une descente sans
    remontée, et une puce entièrement rendue à son crème à la fin.
+   ===== (v429) ET MAINTENANT, IL CLAQUE — EXPRÈS =====
+   « Que la sélection se remplisse d'un coup, et plus progressivement ;
+     carrément retirer les remplissages, partout. » La demande la plus
+   récente renverse celle qui avait donné ce banc. La puce quittée redevient
+   crème À L'IMAGE MÊME du toucher, et la nouvelle est corail à la même
+   image (voir UN CHOIX SE POSE D'UN COUP). Le banc garde sa mesure — la part
+   de rouge de la puce quittée, en pixels, image par image — et en renverse
+   le verdict : dès la première capture après le toucher, il ne reste plus de
+   rouge, et il n'en revient pas.
    Usage : node banc-essai/fondu.js [url]
 */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -120,17 +129,17 @@ const lireDurees = (p) => p.evaluate(() => {
     const descend = parts.every((v, i) => i === 0 || v <= parts[i-1] + 0.03);
     const finale = parts[parts.length - 1];
     const eT = new Set(coul).size;
-    const mauvais = paliers < S_ETAPES || !descend || finale > 0.04;
+    const debut = parts[0];
+    const mauvais = debut > 0.04 || parts.some(v => v > 0.04) || finale > 0.04;   // (v429) d'un coup
     if(mauvais) ko++;
     console.log('  ' + (mauvais?'KO ':'OK ') + nom.padEnd(20) + 'rouge quitté ' + String(paliers).padStart(2) + ' paliers ('
       + parts[0].toFixed(2) + ' -> ' + finale.toFixed(2) + ')   texte ' + eT + ' couleur(s)');
-    if(paliers < S_ETAPES) console.log('           ↳ le rouge CLAQUE : ' + paliers + ' palier(s), il ne se retire pas');
-    if(!descend) console.log('           ↳ le rouge remonte en partant');
+    if(debut > 0.04) console.log('           ↳ le rouge traîne après le toucher (' + debut.toFixed(2) + ') : la puce doit redevenir crème d\'un coup');
     if(finale > 0.04) console.log('           ↳ il reste du rouge sur la puce quittée (' + finale.toFixed(2) + ')');
     await p.waitForTimeout(300);
   }
   if(errs.length){ ko++; console.log('  erreurs : ' + [...new Set(errs)].slice(0,2).join(' | ')); }
   await b.close();
-  console.log(ko === 0 ? '\n  OK — la puce quittée se vide par paliers, le texte franchit d\'un coup' : '\n  ' + ko + ' défaut(s)');
+  console.log(ko === 0 ? '\n  OK — la puce quittée redevient crème d\'un coup, à l\'image même du toucher' : '\n  ' + ko + ' défaut(s)');
   process.exit(ko === 0 ? 0 : 1);
 })();

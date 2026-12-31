@@ -14,7 +14,7 @@
    LE TEMPS AVANCE ICI. Entre deux journées, chaque échéance du carnet recule
    d'un jour : pour le jeu, c'est exactement demain. Tout le reste est le VRAI
    code — buildQuestions pour le tirage, errbookAdd/errbookRemove pour
-   l'échelle, fileDeRevision pour la séance. On ne réimplémente rien, sinon on
+   l'échelle, seanceDuJour pour la séance (v429). On ne réimplémente rien, sinon on
    mesurerait sa propre copie.
 
    LE JOUEUR EST MODÉLISÉ, ET C'EST ASSUMÉ. Il répond juste avec une
@@ -46,7 +46,7 @@ const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/
 /* Les parts mises en regard. 0 est le TÉMOIN : c'est le jeu d'avant, celui qui
    n'injectait rien dans les parties ordinaires. Sans lui, on ne saurait pas si
    la part y est pour quelque chose. */
-const PARTS = [0, 0.2, 0.35];
+const PARTS = [0, 0.2, 0.25, 0.35];   // (v429) 0,25 : le réglage livré depuis que la mémoire se prouve sur plusieurs jours
 const PROFILS = [
   { nom: 'ne révise jamais', revision: 0 },
   { nom: 'révise 1 jour sur 2', revision: 2 },
@@ -92,6 +92,14 @@ const PROFILS = [
     const demain = () => {
       const a = loadErrbook();
       for (const e of a) {
+        /* (v429) Le carnet date aussi ses faits en temps réel : la dernière
+           erreur (rate), la dernière bonne réponse (ok), la dernière écriture
+           (maj) et le jour de la dernière montée (jp). Les vieillir d'un jour
+           avec les échéances, sinon tout resterait « d'aujourd'hui » et
+           aucune question ne monterait jamais (une marche par jour, et pas le
+           jour d'une faute). */
+        for (const c of ['rate', 'ok', 'maj']) if (+e[c] > 0) e[c] = +e[c] - 86400000;
+        if (e.jp) { const tj = dateDeCle(e.jp); if (tj) { tj.setDate(tj.getDate() - 1); e.jp = cleDeDate(tj); } }
         if (!e.du) continue;
         const t = dateDeCle(e.du); if (!t) continue;
         t.setDate(t.getDate() - 1); e.du = cleDeDate(t);
@@ -111,8 +119,10 @@ const PROFILS = [
         localStorage.setItem('bt_lastmiss', JSON.stringify(rates));
       }
       if (o.revision && j % o.revision === 0) {
-        const file = fileDeRevision('auj');
-        for (const x of file) repond({ q: x.q, options: x.options, correct: x.correct, tier: x.tier });
+        /* (v429) La révision du jour : ce qui revient, puis les points faibles. */
+        const sj = seanceDuJour();
+        for (const x of sj.dus) repond(questionDuCarnet(x));
+        for (const q of sj.faibles) repond(q);
       }
       if (loadErrbook().length >= CARNET_MAX) plafondTouche++;
       if (j % 10 === 0 || j === o.jours) courbe.push([j, loadErrbook().length]);
