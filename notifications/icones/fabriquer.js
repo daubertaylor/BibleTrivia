@@ -6,7 +6,8 @@
    transparent, et photographiées. Une couleur ou une icône change dans le
    jeu : on relance, et les notifications suivent.
      — une pastille du jeu : coins de 14 px pour 43 (--r-ico), l'icône
-       blanche dedans avec la marge de .mode-icon, le reflet du haut ;
+       blanche et PLEINE dedans avec la marge de .mode-icon, le rebord du
+       bas de la DA (v432) au lieu de l'ancien reflet du haut ;
      — 168 px de côté : la grande image d'une notification fait 64 dp, et
        Chrome RÉDUIT SANS LISSER une image plus grande que l'écran ne la
        montre (NotificationBuilderBase.ensureNormalizedIcon) ; 168, c'est
@@ -29,16 +30,16 @@ const PART = 0.64, PX = 168;
    de lecture (Réglages), la cloche des Notifications, les bulles de l'onglet
    des groupes, la manette d'une partie, le bouclier de la modération. */
 const SORTES = [
-  ['flamme',     'feu',     'LOGOS_GROUPE[5].svg'],   // (v393) la flamme au trait, celle des objectifs
-  ['revoir',     'pourpre', 'ICONS.cible'],
-  ['absence',    'vert',    'ICONS.trophy'],
-  ['verset',     'or',      'ACH_ICONS.scroll'],      // (v392) le rouleau de la Torah, au trait
-  ['priere',     'indigo',  'ICONS.priere'],          // (v391) la bougie au trait, celle des Réglages
-  ['lecture',    'rose',    'ICONS.book'],
-  ['rappels',    'jade',    'ICONS.bell'],
-  ['message',    'corail',  'ICONS.bulles'],
-  ['partie',     'corail',  'ICONS.manette'],
-  ['moderation', 'ardoise', 'ICONS.bouclier'],
+  ['flamme',     'feu',     'LOGOS_GROUPE[5].svg'],   // (v393) la flamme ; (v432) pleine, comme tout logo de groupe
+  ['revoir',     'pourpre', "plein('cible')"],
+  ['absence',    'vert',    "plein('trophy')"],
+  ['verset',     'or',      'ACH_ICONS.scroll'],      // (v392) le rouleau de la Torah ; (v432) plein
+  ['priere',     'indigo',  "plein('priere')"],      // (v391) la bougie des Réglages ; (v432) pleine
+  ['lecture',    'rose',    "plein('book')"],
+  ['rappels',    'jade',    "plein('bell')"],
+  ['message',    'corail',  "plein('bulles')"],
+  ['partie',     'corail',  "plein('manette')"],
+  ['moderation', 'ardoise', "plein('bouclier')"],
 ];
 /* Le feu n'est pas dans la palette des pastilles (--feu est une teinte de
    verre) : son dégradé est posé ici, à la manière des autres. */
@@ -69,7 +70,7 @@ const FEU = ['#F7883F', '#E25A12'];
         const d = document.createElement('div');
         d.id = 'v';
         d.style.cssText = `width:${cote}px;height:${cote}px;display:flex;align-items:center;justify-content:center;`;
-        d.innerHTML = `<span style="width:${t}px;height:${t}px;border-radius:${14 * k}px;padding:${9.6 * k}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(150deg, ${s.a}, ${s.b});box-shadow:inset 0 ${k}px 0 rgba(255,255,255,0.26);">${s.svg}</span>`;
+        d.innerHTML = `<span style="width:${t}px;height:${t}px;border-radius:${14 * k}px;padding:${9.6 * k}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg, ${s.a}, ${s.b});box-shadow:inset 0 ${-3 * k}px 0 rgba(0,0,0,0.16);">${s.svg}</span>`;
         const g = d.querySelector('svg'); g.style.width = '100%'; g.style.height = '100%'; g.style.display = 'block';
         document.body.appendChild(d);
       }, [s, PART, PX]);
