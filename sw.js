@@ -1,6 +1,6 @@
 /* Yada — service worker : rend l'app jouable hors connexion.
    À déposer à côté de index.html (même dossier, nom exact "sw.js"). */
-const CACHE = "yada-v431";
+const CACHE = "yada-v432";
 /* ===== (étape 3) LA BANQUE FRANÇAISE SURVIT AUX VERSIONS =====
    questions-fr.js (465 Ko) ne change presque jamais, mais le cache de
    version, lui, est effacé à chaque publication : rangée là, la banque
@@ -24,7 +24,7 @@ const CACHE_QUESTIONS = "yada-questions";
    du jeu (chargerBanque), pas à la première partie : un joueur anglais ou
    espagnol qui a ouvert le jeu une fois en ligne l'a hors ligne ensuite,
    exactement comme avant. */
-const CORE = ["./", "./index.html", "./manifest.json", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./img/scene.jpg", "./img/scenes/canyon-thumb.jpg", "./img/scene-large.jpg", "./fonts/inter-latin.woff2", "./fonts/fraunces-italic-latin.woff2", "./fonts/poppins-500-latin.woff2", "./fonts/poppins-600-latin.woff2", "./fonts/poppins-700-latin.woff2"];
+const CORE = ["./", "./index.html", "./manifest.json", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./img/decor/desert.jpg", "./img/decor/desert-large.jpg", "./fonts/inter-latin.woff2", "./fonts/fraunces-italic-latin.woff2", "./fonts/poppins-500-latin.woff2", "./fonts/poppins-600-latin.woff2", "./fonts/poppins-700-latin.woff2"];
 /* ===== UNE VERSION NE S'INSTALLE QU'ENTIÈRE, ET AVEC DU FRAIS =====
    Deux défauts, trouvés en même temps que celui du lancement (voir plus bas) :
    1. LE CACHE HTTP. GitHub Pages dit « garde dix minutes ». Un joueur qui
