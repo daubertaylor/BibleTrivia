@@ -66,6 +66,23 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     /* 1 */
     await p.evaluate(() => document.querySelector('#compo .compo-sondage').click());
     await p.waitForFunction(() => !!document.getElementById('sdQ'), null, { timeout: 4000 }).catch(() => {});
+    /* 1b (v428) « Ajouter une réponse, je sais même pas s'il marche » ; « peu
+       importe où je clique, ça ne doit pas sauter ». Deux réponses au départ,
+       le bouton en montre une troisième puis une quatrième et s'efface ; une
+       coche touchée laisse le foyer au champ (le clavier ne se ferme pas). */
+    await p.waitForTimeout(450);
+    const vis = () => p.evaluate(() => [...document.querySelectorAll('#sdReps .sd-rep')].filter(r => r.getBoundingClientRect().height > 0).length);
+    const v0 = await vis();
+    await p.focus('#sdR0');
+    await p.click('#sondageVeil .sd-bonne >> nth=1');
+    const garde = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.click('#sondageVeil .sd-bonne >> nth=1');
+    await p.click('#sdAjout');
+    const v1 = await vis(); const foyer3 = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.click('#sdAjout');
+    const v2 = await vis(); const efface = await p.evaluate(() => { const x = document.getElementById('sdAjout'); return !x || x.getBoundingClientRect().height === 0; });
+    dit('1b. deux réponses au départ ; « Ajouter une réponse » en montre une 3e puis une 4e et s\'efface ; une coche laisse le foyer au champ',
+        v0 === 2 && v1 === 3 && foyer3 === 'sdR2' && v2 === 4 && efface && garde === 'sdR0', JSON.stringify({ v0, v1, foyer3, v2, efface, garde }));
     await p.fill('#sdQ', 'Quel livre lire ensemble ?');
     await p.fill('#sdR0', 'Jean');
     await p.fill('#sdR1', 'Ruth');

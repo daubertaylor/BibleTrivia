@@ -7214,11 +7214,19 @@
      messages » à côté. Elle vient et part en fondu, sans rien pousser. */
   .fil-bas{ position:absolute; right:0.7rem; bottom:0.6rem; z-index:2; border:0; border-radius:var(--r-full);
     display:inline-flex; align-items:center; gap:0.4rem; padding:0 0.62rem; min-height:2.4rem; min-width:2.4rem; justify-content:center;
-    background:rgba(30,22,14,0.86); color:#fff; font-family:'Poppins',sans-serif; font-weight:600; font-size:0.8rem;
-    box-shadow:var(--relief); opacity:0; transform:translateY(0.4rem) scale(0.92); pointer-events:none;
+    background:var(--page-carte, #fff); color:var(--ink); font-family:'Poppins',sans-serif; font-weight:600; font-size:0.8rem;
+    box-shadow:0 1px 2px rgba(30,22,14,0.08), 0 6px 16px rgba(30,22,14,0.14); opacity:0; transform:translateY(0.4rem) scale(0.92); pointer-events:none;
     transition:opacity 0.22s ease, transform 0.22s cubic-bezier(0.32,0.72,0,1); }
   .fil-bas.vu{ opacity:1; transform:none; pointer-events:auto; }
-  .fil-bas .fb-ico{ display:inline-flex; width:1.15rem; height:1.15rem; }
+  /* (v428) « Le bouton flèche pour revenir en bas, je le trouve moche et pas
+     cohérent. » Un rond noir et sa flèche blanche, au milieu d'une discussion
+     crème : le seul aplat sombre de l'écran. Il prend le blanc des cartes,
+     une ombre neutre et un chevron à l'encre ; s'il est arrivé quelque chose,
+     le chevron passe au corail, à côté de « Nouveaux messages ». */
+  .fil-bas{ min-height:2.5rem; min-width:2.5rem; }
+  .fil-bas.nouveaux{ padding:0 0.85rem 0 0.7rem; gap:0.35rem; }
+  .fil-bas.nouveaux .fb-ico{ color:var(--primary); }
+  .fil-bas .fb-ico{ display:inline-flex; width:1.25rem; height:1.25rem; }
   .fil-bas .fb-ico svg{ width:100%; height:100%; }
   .fil-bas .fb-mot{ display:none; padding-right:0.2rem; }
   .fil-bas.nouveaux .fb-mot{ display:inline; }
@@ -7307,6 +7315,11 @@
   /* la feuille de création */
   .sd-reps{ display:flex; flex-direction:column; gap:0.5rem; }
   .sd-rep{ display:flex; align-items:center; gap:0.5rem; }
+  /* (v428) « Ajouter une réponse, je sais même pas s'il marche. » Le display:flex
+     ci-dessus l'emportait sur l'attribut hidden : les quatre lignes étaient là
+     dès l'ouverture, le bouton ne montrait rien, et une troisième réponse tapée
+     sans l'avoir touché ne partait pas. Deux lignes au départ, jusqu'à quatre. */
+  .sd-rep[hidden]{ display:none; }
   .sd-rep .text-input{ flex:1; min-width:0; }
   .sd-bonne{ width:2.5rem; height:2.5rem; flex-shrink:0; border:0; border-radius:50%; display:flex; align-items:center; justify-content:center; padding:0.6rem;
     background:var(--page-carte); color:rgba(60,45,30,0.32); box-shadow:var(--relief); position:relative; }
@@ -9656,7 +9669,7 @@ const TEXTES = {
     "Réponse {n}":"Answer {n}",
     "Bonne réponse":"Correct answer",
     "Ajouter une réponse":"Add an answer",
-    "Facultatif : coche la bonne réponse pour en faire une question de quiz.":"Optional: tick the correct answer to turn it into a quiz question.",
+    "Facultatif : si ta question a une bonne réponse, coche-la. Chacun saura s'il a vu juste après avoir répondu.":"Optional: if your question has a right answer, tick it. Everyone will see if they got it right after answering.",
     "Envoyer le sondage":"Send the poll",
     "Écris ta question.":"Write your question.",
     "Il faut au moins deux réponses.":"You need at least two answers.",
@@ -10830,7 +10843,7 @@ const TEXTES = {
     "Réponse {n}":"Respuesta {n}",
     "Bonne réponse":"Respuesta correcta",
     "Ajouter une réponse":"Añadir una respuesta",
-    "Facultatif : coche la bonne réponse pour en faire une question de quiz.":"Opcional: marca la respuesta correcta para convertirla en una pregunta de quiz.",
+    "Facultatif : si ta question a une bonne réponse, coche-la. Chacun saura s'il a vu juste après avoir répondu.":"Opcional: si tu pregunta tiene una respuesta correcta, márcala. Cada uno sabrá si acertó después de responder.",
     "Envoyer le sondage":"Enviar la encuesta",
     "Écris ta question.":"Escribe tu pregunta.",
     "Il faut au moins deux réponses.":"Hacen falta al menos dos respuestas.",
@@ -11627,6 +11640,7 @@ const ICONS = {
   sondage: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11"/><path d="M12 20V5"/><path d="M19 20v-6.5"/><path d="M3 20h18"/></svg>`,
   /* (v425) Masquer un message (la modération) : un œil barré. */
   masquer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.6A9.6 9.6 0 0 1 12 5.5c5 0 8.5 4.3 9.5 6.5a12.6 12.6 0 0 1-2.6 3.6"/><path d="M6.6 6.9C4.5 8.3 3.1 10.4 2.5 12c1 2.2 4.5 6.5 9.5 6.5 1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>`,
+  chevronBas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>`,
   flecheBas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v14.5"/><polyline points="5 12 12 19 19 12"/></svg>`,
   users: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M3.2 19.6c0-3.3 2.6-5.7 5.8-5.7s5.8 2.4 5.8 5.7"/><path d="M15.4 4.9a3.4 3.4 0 0 1 0 6.3"/><path d="M17.6 14.2c1.9.7 3.2 2.7 3.2 5.4"/></svg>`,
   user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 20c0-3.8 3.2-6.6 7.2-6.6s7.2 2.8 7.2 6.6"/></svg>`,
@@ -33485,7 +33499,7 @@ function renderGroupe(){
     </div>
     <div class="card fil-carte">
       <div id="fil" onscroll="surDefilementFil(this)">${filHtml(g.id)}</div>
-      <button class="fil-bas" id="filBas" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="descendreFil(true)" aria-label="${T("Revenir en bas")}"><span class="fb-ico">${ICONS.flecheBas}</span><span class="fb-mot">${T("Nouveaux messages")}</span></button>
+      <button class="fil-bas" id="filBas" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="descendreFil(true)" aria-label="${T("Revenir en bas")}"><span class="fb-ico">${ICONS.chevronBas}</span><span class="fb-mot">${T("Nouveaux messages")}</span></button>
       <div class="compo-noms" id="compoNoms" hidden></div>
     </div>
     ${enLecture() && !moderationEcrit()
@@ -33840,6 +33854,11 @@ async function voterSondage(id, k){
   majFil();
 }
 /* --- la feuille de création --- */
+/* (v428) « Peu importe où je clique et à quelle fréquence, ça ne doit pas sauter. »
+   Les coches et « Ajouter une réponse » ne prennent pas le foyer (pointerdown
+   sans suite, comme « Revenir en bas ») : le champ où l'on écrit le garde,
+   le clavier reste ouvert, et rien ne bouge. Passer d'un champ à l'autre ne
+   fait défiler la page que si le champ touché est caché (bringFieldIntoView). */
 let sondageNeuf = null;
 function ouvrirSondage(){
   const g = groupeCourant(); if(!g) return;
@@ -33849,10 +33868,10 @@ function ouvrirSondage(){
     <input class="text-input" id="sdQ" maxlength="140" placeholder="${T("Ta question")}" autocomplete="off" enterkeyhint="next">
     <div class="sd-reps" id="sdReps">${[0, 1, 2, 3].map(k => `<div class="sd-rep"${k >= 2 ? " hidden" : ""} data-k="${k}">
         <input class="text-input" id="sdR${k}" maxlength="60" placeholder="${escapeHtml(Tf("Réponse {n}", { n:k + 1 }))}" autocomplete="off" enterkeyhint="next">
-        <button class="sd-bonne" onclick="marquerBonne(${k})" aria-label="${escapeHtml(T("Bonne réponse"))}" aria-pressed="false">${ACH_CHECK}</button>
+        <button class="sd-bonne" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="marquerBonne(${k})" aria-label="${escapeHtml(T("Bonne réponse"))}" aria-pressed="false">${ACH_CHECK}</button>
       </div>`).join("")}</div>
-    <button class="grp-pill calme sd-ajout" id="sdAjout" onclick="ajouterReponse()">${T("Ajouter une réponse")}</button>
-    <p class="grp-aide">${T("Facultatif : coche la bonne réponse pour en faire une question de quiz.")}</p>
+    <button class="grp-pill calme sd-ajout" id="sdAjout" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="ajouterReponse()">${T("Ajouter une réponse")}</button>
+    <p class="grp-aide">${T("Facultatif : si ta question a une bonne réponse, coche-la. Chacun saura s'il a vu juste après avoir répondu.")}</p>
     <button class="btn-primary" onclick="envoyerSondage(this)">${T("Envoyer le sondage")}</button>
     <div class="grp-mot"><span></span></div>`);
   setTimeout(()=>{ const q = document.getElementById("sdQ"); if(q){ try{ q.focus({ preventScroll:true }); }catch(e){} } }, 380);
