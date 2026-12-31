@@ -108,12 +108,15 @@ const FILMER = (duree) => new Promise(res => {
     await p.waitForTimeout(1800);
     const film = await p.evaluate(`(async () => { window.__plusUn = true; const f = (${FILMER.toString()})(1700); ouvrirModeration(); return f; })()`);
     const vus = film.filter(x => !x.ferme);
+    /* (v429) Plus de verre : les cartes sont pleines, il n'y a plus de couche
+       à mesurer (points 3 et 4) ni de « carte sans verre » à reprocher. */
+    const sansVerreJeu = await p.evaluate(() => typeof VERRE !== 'undefined' && !VERRE);
     const premiere = vus[0];
     const enRoute = vus.filter(x => x.passage);
     const change = premiere ? enRoute.find(x => x.rappels !== premiere.rappels || x.groupes !== premiere.groupes || x.file !== premiere.file) : null;
     const ronds = vus.filter(x => x.ronds > 0);
     dit('1. depuis les Groupes : l\'écran s\'ouvre aussitôt, sans rond, et rien ne change pendant qu\'il glisse',
-      !!premiere && premiere.t <= 120 && enRoute.length >= 5 && !ronds.length && !change && premiere.file === 2 && premiere.rappels.length > 20 && vus.every(x => x.sansVerre === 0),
+      !!premiere && premiere.t <= 120 && enRoute.length >= 5 && !ronds.length && !change && premiere.file === 2 && premiere.rappels.length > 20 && (sansVerreJeu || vus.every(x => x.sansVerre === 0)),
       premiere ? ('écran à ' + premiere.t + ' ms · ' + enRoute.length + ' images en route · ronds ' + ronds.length + (ronds[0] ? ' (dès ' + ronds[0].t + ' ms)' : '')
         + (change ? ' · CHANGÉ à ' + change.t + ' ms' : '') + ' · file ' + premiere.file + ' · groupes ' + premiere.groupes + ' · rappels « ' + premiere.rappels.slice(0, 60) + '… »'
         + ' · cartes sans verre ' + Math.max(...vus.map(x => x.sansVerre))) : 'jamais ouvert');
@@ -146,7 +149,7 @@ const FILMER = (duree) => new Promise(res => {
       a.scrollTop = 160; queueGlassSync();
       setTimeout(() => res({ avant, apres: [...sc.querySelectorAll('.has-gs > .gs:not(.gs-plein)')].filter(g => !g.classList.contains('gs-carte') && /translate3d/.test(g.style.transform)).length }), 200); }));
     dit('3. en route, le verre des cartes est à leur taille (aucune couche > 1 024 points) ; posé, il le garde ; au premier défilement, la grande couche',
-      enRoute.length >= 5 && grandesEnRoute === 0 && derniere && derniere.grandes === 0 && posees > 3 && defile.avant > 3 && defile.apres > 0,
+      enRoute.length >= 5 && grandesEnRoute === 0 && derniere && derniere.grandes === 0 && (sansVerreJeu || (posees > 3 && defile.avant > 3 && defile.apres > 0)),
       'en route : ' + grandesEnRoute + ' grande(s) sur ' + (enRoute[0] ? enRoute[0].couches : '?') + ' · posé : ' + (derniere ? derniere.grandes : '?') + ' grande(s), ' + posees + ' à la taille des cartes · défilé : ' + JSON.stringify(defile));
     const lecteur = await ctx.newPage();
     const e = await lecteur.evaluate(async ([a, b, rects, k]) => {
@@ -162,7 +165,7 @@ const FILMER = (duree) => new Promise(res => {
     }, [a.toString('base64'), b.toString('base64'), rects, 2]);
     await lecteur.close();
     dit('4. au repos, le verre à la taille des cartes et la grande couche donnent la même image, au pixel',
-      posees > 3 && force > 3 && e.total > 50000 && e.n / e.total < 0.001 && e.max <= 12, 'à la taille des cartes : ' + posees + ' · grandes : ' + force + ' · ' + JSON.stringify(e));
+      sansVerreJeu || (posees > 3 && force > 3 && e.total > 50000 && e.n / e.total < 0.001 && e.max <= 12), (sansVerreJeu ? '(v429 : plus de verre, rien à comparer) ' : '') + 'à la taille des cartes : ' + posees + ' · grandes : ' + force + ' · ' + JSON.stringify(e));
     /* ---- 6 : Actualiser ---- */
     const act = await p.evaluate(() => new Promise(res => {
       const b0 = () => { const b = [...document.querySelectorAll('#modRappels .mod-act button')].find(x => /diagnosticRappels\(true\)/.test(x.getAttribute('onclick') || '')); return b; };
