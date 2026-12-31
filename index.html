@@ -4395,19 +4395,42 @@
   /* (v424) la flamme vivante : chaque couche danse à son rythme, depuis sa base */
   .fete-flamme .ff-vif{ width:100%; height:100%; overflow:visible; }
   .fete-flamme .ff-vif g{ transform-box:fill-box; transform-origin:50% 100%; }
-  .fete-flamme .ffv-ext{ animation:ffvDanse 1.9s ease-in-out 0.7s infinite; }
-  .fete-flamme .ffv-mil{ animation:ffvDanse 1.3s ease-in-out 0.9s infinite reverse; }
-  .fete-flamme .ffv-coeur{ animation:ffvPalpite 0.9s ease-in-out 0.8s infinite; }
+  /* ===== (v429) ELLE PREND FEU =====
+     « J'aimerais qu'elle soit très animée, comme une flamme qui prend
+       vraiment feu. » Elle n'apparaît plus déjà allumée (la flamme entière
+     qui grandissait, ffPose) : une ÉTINCELLE jaillit à la base (0,08 s), le
+     CŒUR s'allume (0,32 s), puis la flamme du milieu, puis l'enveloppe, qui
+     s'embrase d'un coup en dépassant sa taille avant de se poser — chaque
+     couche depuis sa base, comme un feu qui part. Au moment où elle
+     s'embrase, une GERBE d'étincelles jaillit et s'éteint ; puis la flamme
+     se met à danser (sa danse d'avant, v424) et les braises montent. Le
+     compte, la case du jour et les gels arrivent une fois le feu pris.
+     Rien qu'en formes : aucune lueur colorée. Deux animations par couche :
+     l'allumage (tenu jusqu'à sa fin) puis la danse, qui prend la main à
+     l'identité — aucun saut entre les deux. */
+  .fete-flamme .ff-feu{ animation:none; }
+  .fete-flamme .ffv-coeur{ animation:ffvAllume 0.5s cubic-bezier(0.3,0.75,0.4,1) 0.32s both, ffvPalpite 0.9s ease-in-out 1.3s infinite; }
+  .fete-flamme .ffv-mil{ animation:ffvAllume 0.56s cubic-bezier(0.3,0.75,0.4,1) 0.42s both, ffvDanse 1.3s ease-in-out 1.35s infinite reverse; }
+  .fete-flamme .ffv-ext{ animation:ffvAllume 0.64s cubic-bezier(0.28,0.8,0.36,1) 0.5s both, ffvDanse 1.9s ease-in-out 1.4s infinite; }
+  @keyframes ffvAllume{ 0%{ transform:scale(0.18,0); opacity:0; } 35%{ opacity:1; } 68%{ transform:scale(1.07,1.17); } 86%{ transform:scale(0.98,0.95); } 100%{ transform:none; opacity:1; } }
+  .fete-flamme .ffv-etincelle{ transform-box:fill-box; transform-origin:50% 50%; animation:ffvEtincelle 0.62s cubic-bezier(0.2,0.8,0.4,1) 0.08s both; }
+  @keyframes ffvEtincelle{ 0%{ transform:scale(0) rotate(-30deg); opacity:0; } 30%{ transform:scale(1.3) rotate(0deg); opacity:1; } 62%{ transform:scale(1) rotate(12deg); opacity:1; } 100%{ transform:scale(0.25) rotate(24deg); opacity:0; } }
+  .fete-flamme .ffv-gerbe circle{ opacity:0; transform-box:fill-box; transform-origin:50% 50%; animation:ffvGerbe 1.05s cubic-bezier(0.12,0.65,0.3,1) both; }
+  @keyframes ffvGerbe{ 0%{ opacity:0; transform:translate(0,0) scale(0.6); } 8%{ opacity:1; transform:translate(calc(var(--dx) * 0.1), calc(var(--dy) * 0.1)) scale(1.15); } 58%{ opacity:1; } 100%{ opacity:0; transform:translate(var(--dx), var(--dy)) scale(0.45); } }
+  /* le compte, la case du jour et les gels : une fois le feu pris */
+  .fete-flamme .ff-avant{ animation-delay:0.95s; }
+  .fete-flamme .ff-apres{ animation-delay:1.07s; }
+  .fete-flamme .ff-sem .sj.neuf{ animation-delay:1.05s; }
   .fete-flamme .ffv-braise{ opacity:0; transform-box:fill-box; transform-origin:50% 50%; animation:ffvBraise 3s ease-out infinite; }
   @keyframes ffvDanse{ 0%,100%{ transform:scale(1,1) skewX(0deg); } 25%{ transform:scale(1.035,0.965) skewX(-2.2deg); } 50%{ transform:scale(0.975,1.045) skewX(1.6deg); } 75%{ transform:scale(1.02,0.985) skewX(-1deg); } }
   @keyframes ffvPalpite{ 0%,100%{ transform:scale(1,1); } 50%{ transform:scale(0.9,1.14); } }
   @keyframes ffvBraise{ 0%{ opacity:0; transform:translateY(5px) scale(0.6); } 15%{ opacity:1; } 70%{ opacity:0.7; } 100%{ opacity:0; transform:translateY(-6px) scale(0.25); } }
   /* (v424) la réserve de gels, en toutes lettres */
   .fete-flamme .ff-gels{ display:flex; align-items:center; gap:0.75rem; width:min(100%, 21rem); margin:1.1rem auto 0; padding:0.75rem 0.95rem;
-    border-radius:1.1rem; background:var(--page-carte); box-shadow:var(--relief); text-align:left; animation:ffGels 0.5s cubic-bezier(0.2,1.2,0.4,1) 0.95s both; }
+    border-radius:1.1rem; background:var(--page-carte); box-shadow:var(--relief); text-align:left; animation:ffGels 0.5s cubic-bezier(0.2,1.2,0.4,1) 1.3s both; }
   .fete-flamme .ffg-pions{ display:flex; gap:0.2rem; flex-shrink:0; }
   .fete-flamme .ffg-pion{ display:inline-flex; width:2.1rem; height:2.1rem; opacity:0.22; filter:grayscale(1); }
-  .fete-flamme .ffg-pion.plein{ opacity:1; filter:none; animation:ffPion 0.45s cubic-bezier(0.2,1.4,0.4,1) calc(1.15s + var(--i) * 0.12s) both; }
+  .fete-flamme .ffg-pion.plein{ opacity:1; filter:none; animation:ffPion 0.45s cubic-bezier(0.2,1.4,0.4,1) calc(1.5s + var(--i) * 0.12s) both; }
   .fete-flamme .ffg-pion svg{ width:100%; height:100%; }
   .fete-flamme .ffg-txt{ display:flex; flex-direction:column; gap:0.1rem; min-width:0; }
   .fete-flamme .ffg-txt b{ font-family:'Poppins',sans-serif; font-size:0.95rem; font-weight:700; color:var(--ink); }
@@ -25262,7 +25285,12 @@ let flammeAFeter = 0;
    ni halo, ni ombre colorée. */
 function dessinFlammeVivante(){
   const braises = [[7.2, 6.5, 0], [16.4, 5.2, 0.55], [10.6, 3.6, 1.1], [14.2, 7.8, 1.6], [8.8, 8.4, 2.05], [12.6, 2.4, 2.5]]
-    .map(([x, y, d]) => `<circle class="ffv-braise" cx="${x}" cy="${y}" r="0.62" style="animation-delay:${d}s"/>`).join("");
+    .map(([x, y, d]) => `<circle class="ffv-braise" cx="${x}" cy="${y}" r="0.62" style="animation-delay:${(1.25 + d).toFixed(2)}s"/>`).join("");
+  /* (v429) LA GERBE : au moment où elle s'embrase, des étincelles jaillissent
+     du cœur dans toutes les directions, vers le haut surtout, et s'éteignent. */
+  const gerbe = [[-8, -10, 1.25, "#FFC24A"], [8.5, -9, 1.1, "#FFDD8C"], [-11, -3.5, 0.95, "#FF9A3C"], [10.5, -3, 1.2, "#FFC24A"], [-4.5, -13.5, 0.9, "#FFDD8C"],
+                 [5, -14, 1.05, "#FF9A3C"], [-11.5, 2.5, 0.8, "#FFC24A"], [11, 3.5, 0.9, "#FFDD8C"], [0.5, -15.5, 1, "#FFC24A"], [-2, -7, 0.7, "#FFF2C4"], [3, -6.5, 0.7, "#FFF2C4"]]
+    .map(([dx, dy, r, c], i) => `<circle cx="12" cy="13.5" r="${r}" fill="${c}" style="--dx:${dx}px; --dy:${dy}px; animation-delay:${(0.56 + i * 0.018).toFixed(3)}s"/>`).join("");
   return `<svg class="ff-vif" viewBox="0 -3 24 27" aria-hidden="true">
       <defs>
         <linearGradient id="ffvA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB238"/><stop offset="1" stop-color="#E8452B"/></linearGradient>
@@ -25270,9 +25298,11 @@ function dessinFlammeVivante(){
         <linearGradient id="ffvC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF7DC"/><stop offset="1" stop-color="#FFD978"/></linearGradient>
       </defs>
       <g class="ffv-braises" fill="#FFC24A">${braises}</g>
+      <g class="ffv-etincelle"><path d="M12 14.4v-1.6M12 19.6v1.6M9.4 17h-1.6M14.6 17h1.6M10.2 15.2l-1.1-1.1M13.8 15.2l1.1-1.1M10.2 18.8l-1.1 1.1M13.8 18.8l1.1 1.1" stroke="#FFD978" stroke-width="0.55" stroke-linecap="round"/><circle cx="12" cy="17" r="1.15" fill="#FFF7DC"/></g>
       <g class="ffv-ext"><path fill="url(#ffvA)" d="M13.1 1.6c.3 2.75 1.75 4.35 3.3 5.95 1.65 1.7 3.05 3.5 3.05 6.3A7.45 7.45 0 0 1 12 21.3a7.45 7.45 0 0 1-7.45-7.25c0-2.6 1.2-4.4 2.75-5.95.5 1 1.25 1.7 2.25 2.05-.6-2.9.35-5.8 3.55-8.55Z"/></g>
       <g class="ffv-mil"><path fill="url(#ffvB)" d="M12.25 9.8c1.95 1.95 3.1 3.4 3.1 5.45A3.48 3.48 0 0 1 12 18.7a3.5 3.5 0 0 1-3.35-3.45c0-1.35.55-2.4 1.45-3.3.35.6.9 1 1.55 1.1-.35-1.4 0-2.75.6-3.25Z"/></g>
       <g class="ffv-coeur"><path fill="url(#ffvC)" d="M12 13.9c.85.9 1.3 1.6 1.3 2.5 0 .85-.55 1.45-1.3 1.45s-1.3-.6-1.3-1.45c0-.9.45-1.6 1.3-2.5Z"/></g>
+      <g class="ffv-gerbe">${gerbe}</g>
     </svg>`;
 }
 function feterFlamme(n, apres){
