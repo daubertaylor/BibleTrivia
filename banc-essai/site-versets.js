@@ -269,7 +269,7 @@ function textes(ref) {
     dit('7. dans le jeu : « Versets bibliques », troisième des sept onglets, ouvre le sommaire ; un thème touché arrive ; la flèche ramène au sommaire ; en anglais, « Bible verses »',
       !e1.ferme && e1.onglets.length === 7 && e1.onglets[2] === 'Versets bibliques' && /\/versets-bibliques\/$/.test(e1.ici) && e1.onglet === 'Versets bibliques' && e1.titre === 'Versets bibliques'
       && !!touche && !e2.ferme && /\/versets-bibliques\/[^/]+\/$/.test(e2.ici) && e2.onglet === 'Versets bibliques'
-      && !e3.ferme && /\/versets-bibliques\/$/.test(e3.ici) && en.onglet === 'Bible verses' && en.titre === 'Bible verses',
+      && !e3.ferme && /\/versets-bibliques\/$/.test(e3.ici) && en.onglet === '' && en.titre === 'Bible verses',
       JSON.stringify({ e1, touche, e2: e2.ici, e3: e3.ici, en }));
   } catch (e) { errs.push('le banc s\'est arrêté : ' + (e.stack || e.message)); }
   dit('9. aucune erreur', errs.length === 0, errs.slice(0, 3).join(' | '));

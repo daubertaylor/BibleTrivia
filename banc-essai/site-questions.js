@@ -23,7 +23,8 @@
         sommaire ; le menu du site a sa rubrique, allumée sur ces pages ;
      6. dans le jeu : « Questions bibliques », deuxième des sept onglets du
         site, ouvre le sommaire ; une question touchée arrive ; la flèche ‹
-        ramène au sommaire ; en anglais, l'onglet dit « Bible questions » ;
+        ramène au sommaire ; en anglais (v426), la rubrique n'existe qu'en
+        français : la page s'ouvre sans la rangée anglaise, sous son nom « Bible questions » ;
      7. sur un téléphone, rien ne dépasse en largeur et aucune bordure ;
      8. aucune erreur.
    Usage : node banc-essai/site-questions.js [url du jeu] */
@@ -247,7 +248,7 @@ function textes(ref) {
     dit('6. dans le jeu : « Questions bibliques », deuxième des sept onglets, ouvre le sommaire ; une question touchée arrive ; la flèche ramène au sommaire ; en anglais, « Bible questions »',
       !e1.ferme && e1.onglets.length === 7 && e1.onglets[1] === 'Questions bibliques' && /\/questions\/$/.test(e1.ici) && e1.onglet === 'Questions bibliques' && e1.titre === 'Questions bibliques'
       && !!touche && !e2.ferme && /\/questions\/[^/]+\/$/.test(e2.ici) && e2.onglet === 'Questions bibliques'
-      && !e3.ferme && /\/questions\/$/.test(e3.ici) && en.onglet === 'Bible questions' && en.titre === 'Bible questions',
+      && !e3.ferme && /\/questions\/$/.test(e3.ici) && en.onglet === '' && en.titre === 'Bible questions',
       JSON.stringify({ e1, touche, e2: e2.ici, e3: e3.ici, en }));
   } catch (e) { errs.push('le banc s\'est arrêté : ' + (e.stack || e.message)); }
   dit('8. aucune erreur', errs.length === 0, errs.slice(0, 3).join(' | '));

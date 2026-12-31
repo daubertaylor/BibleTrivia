@@ -17,7 +17,9 @@
      6. l'historique ne grandit jamais (le geste retour ne ramène pas dans le
         site) ;
      7. les pages légales s'ouvrent seules, sans rangée ;
-     8. en anglais, les onglets se disent en anglais ;
+     8. en anglais, les onglets se disent en anglais — et (v426) ne montrent
+        que les rubriques qui existent en anglais ; « guide/ » ouvre le
+        guide anglais (en/guide/), et en espagnol le guide espagnol ;
      9. aucune erreur.
    (v385) Une page ouverte par un lien garde la page d'où l'on vient, cachée
    dessous, pour le retour (voir site-retour.js) : le banc lit la page
@@ -169,10 +171,17 @@ const monotone = (xs, sens) => xs.every((x, i) => i === 0 || (sens > 0 ? x >= xs
     const o = await ouvrir(nav, 'en');
     await o.p.evaluate(() => { ouvrirSite('guide/'); });
     await pret(o.p); await o.p.waitForTimeout(500);
-    const r8 = await o.p.evaluate(() => [...document.querySelectorAll('#siteVeil .so-onglet')].map(b => b.textContent));
-    dit('8. en anglais, les onglets se disent en anglais', r8.join('|') === 'Quiz by book|Bible questions|Bible verses|Guide|What\'s new|FAQ|About', JSON.stringify(r8));
+    const r8 = await o.p.evaluate(() => ({ onglets: [...document.querySelectorAll('#siteVeil .so-onglet')].map(b => b.textContent), actif: (document.querySelector('#siteVeil .so-onglet.actif') || {}).textContent, url: document.querySelector('#siteVeil .site-cadre').contentWindow.location.pathname, h1: (document.querySelector('#siteVeil .site-cadre').contentDocument.querySelector('h1') || {}).textContent }));
+    dit('8. en anglais, les onglets se disent en anglais (les rubriques anglaises seules) ; « guide/ » ouvre le guide anglais', r8.onglets.join('|') === 'Quiz by book|Guide|FAQ|About' && r8.actif === 'Guide' && /\/en\/guide\/$/.test(r8.url) && r8.h1 === 'How to play Yada', JSON.stringify(r8));
     o.errs.forEach(x => errs.push(x));
     await o.ctx.close();
+    const e8 = await ouvrir(nav, 'es');
+    await e8.p.evaluate(() => { ouvrirSite('a-propos/'); });
+    await pret(e8.p); await e8.p.waitForTimeout(500);
+    const r8b = await e8.p.evaluate(() => ({ onglets: [...document.querySelectorAll('#siteVeil .so-onglet')].map(b => b.textContent), actif: (document.querySelector('#siteVeil .so-onglet.actif') || {}).textContent, url: document.querySelector('#siteVeil .site-cadre').contentWindow.location.pathname }));
+    dit('8 bis. en espagnol, « a-propos/ » ouvre es/acerca-de/, rangée espagnole', r8b.onglets.join('|') === 'Quiz por libro|Guía|Preguntas frecuentes|Acerca de' && r8b.actif === 'Acerca de' && /\/es\/acerca-de\/$/.test(r8b.url), JSON.stringify(r8b));
+    e8.errs.forEach(x => errs.push(x));
+    await e8.ctx.close();
   } catch (e) { ko++; console.log('  KO  le banc a échoué : ' + e.message); }
   dit('9. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));
   await nav.close();

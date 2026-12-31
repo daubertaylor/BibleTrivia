@@ -926,6 +926,19 @@ L10N = {
     bas="© 2026 Yada · yadaquiz.app — Las citas bíblicas proceden de versiones de dominio público (la Reina-Valera 1909 en español). Actualizado el %(d)s.",
     fil="Ruta de navegación", nav_site="El sitio", nav_mobile="El sitio (móvil)", niveaux_aria="Niveles", voisins_aria="Libros vecinos"),
 }
+# (v425) LES PAGES DU JEU DANS LES DEUX LANGUES : le guide, les questions fréquentes,
+# « À propos » et « Contact », écrits à la main dans contenu/pages/en/ et es/ (des
+# traductions fidèles des pages françaises, avec les mots du jeu dans sa langue).
+# Chaque page dit ses deux autres langues (hreflang), et le menu les mène.
+PAGES_L = {
+ "fr": {"guide": "guide/", "a-propos": "a-propos/", "faq": "faq/", "contact": "contact/"},
+ "en": {"guide": "en/guide/", "a-propos": "en/about/", "faq": "en/faq/", "contact": "en/contact/"},
+ "es": {"guide": "es/guia/", "a-propos": "es/acerca-de/", "faq": "es/preguntas-frecuentes/", "contact": "es/contacto/"},
+}
+MENU_L = {"en": [("guide", "Guide"), ("faq", "FAQ"), ("a-propos", "About")],
+          "es": [("guide", "Guía"), ("faq", "Preguntas frecuentes"), ("a-propos", "Acerca de")]}
+def alternates_de(nom):
+    return [(lg, PAGES_L[lg][nom]) for lg in ("fr", "en", "es")]
 MOIS_L = {"en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
           "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]}
 def date_l(iso, lg):
@@ -940,13 +953,17 @@ def el(s):
     """Le texte, échappé, sans la typographie française (pas d'espace avant « ? » en anglais ni en espagnol)."""
     return html.escape(s, quote=False)
 
-def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternates, jsonld=(), priorite="0.7"):
+def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternates, jsonld=(), priorite="0.7", rubrique=None):
     """Une page du site en anglais ou en espagnol : le même gabarit que page(), dans sa langue."""
     T = L10N[lg]
     r = "../" * chemin.count("/")
     assert len(titre) <= TITRE_MAX and len(description) <= DESC_MAX, (chemin, len(titre), len(description))
     accueil = T["dossier"]
-    menu = '<a href="%s%s"%s>%s</a>' % (r, accueil, ' aria-current="page"', el(T["menu"]))
+    # (v425) Le menu mène aussi au guide, aux questions fréquentes et à « À propos »,
+    # dans la langue de la page. Sans rubrique dite, c'est le quiz (ses pages).
+    rub = rubrique or accueil
+    menu = '<a href="%s%s"%s>%s</a>' % (r, accueil, ' aria-current="page"' if rub == accueil else "", el(T["menu"])) + "".join(
+        '<a href="%s%s"%s>%s</a>' % (r, PAGES_L[lg][nom], ' aria-current="page"' if rub == PAGES_L[lg][nom] else "", el(mot)) for nom, mot in MENU_L[lg])
     ld = list(jsonld) + [fil_json(miettes)]
     ld_html = "".join('<script type="application/ld+json">%s</script>\n' % json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in ld)
     sur, h1, chapeau, extra = bandeau
@@ -959,9 +976,10 @@ def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternate
     langues = "".join('<li><a href="%s%s" hreflang="%s" lang="%s">%s</a></li>' % (r, c, l2, l2, e(t) if l2 == "fr" else el(t)) for l2, c, t in T["autres_langues"])
     pied = ('<footer class="pied"><div class="pied-in">'
             '<div><b>Yada</b><p>%s</p><a class="jouer" href="%s">%s</a></div>' % (el(T["pied_txt"] % {"n": nombre_l(TOTAL, lg)}), jouer, el(T["jouer_jeu"]))
-            + '<div><b>%s</b><ul><li><a href="%s%s">%s</a></li>%s</ul></div>' % (el(T["pied_site"]), r, accueil, el(T["menu"]), langues)
-            + '<div><b>%s</b><ul><li><a href="%scontact/">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite">%s</a></li><li><a href="%smentions-legales/">%s</a></li></ul></div>'
-              % (el(T["pied_contact"]), r, el(T["ecrire"]), r, el(T["confid"]), r, el(T["mentions"]))
+            + '<div><b>%s</b><ul><li><a href="%s%s">%s</a></li>%s%s</ul></div>' % (el(T["pied_site"]), r, accueil, el(T["menu"]),
+                "".join('<li><a href="%s%s">%s</a></li>' % (r, PAGES_L[lg][nom], el(mot)) for nom, mot in MENU_L[lg]), langues)
+            + '<div><b>%s</b><ul><li><a href="%s%s">%s</a></li><li><a href="mailto:yadaquiz.app@gmail.com">yadaquiz.app@gmail.com</a></li><li><a href="%sconfidentialite#%s">%s</a></li><li><a href="%smentions-legales/">%s</a></li></ul></div>'
+              % (el(T["pied_contact"]), r, PAGES_L[lg]["contact"], el(T["ecrire"]), r, lg, el(T["confid"]), r, el(T["mentions"]))
             + '<p class="bas">%s</p>' % el(T["bas"] % {"d": "@@MAJ@@"})
             + "</div></footer>")
     doc = """<!DOCTYPE html>
@@ -1121,7 +1139,7 @@ for nom in ("guide", "a-propos", "nouveautes") + LEGALES:
     page(ch, meta["titre"], meta["description"], corps, rubrique=ch if not legale else None,
          priorite="0.8" if nom == "guide" else ("0.3" if legale else "0.6"),
          bandeau=(meta.get("sur_titre"), meta["h1"], meta.get("chapeau"), '<div class="actions"><a class="jouer grand" href="../">Jouer à Yada</a></div>' if nom not in ("nouveautes",) + LEGALES else ""),
-         miettes=[("", "Yada"), (ch, meta["titre_court"])])
+         miettes=[("", "Yada"), (ch, meta["titre_court"])], alternates=alternates_de(nom) if nom in PAGES_L["fr"] else ())
 
 # (v380) LA PAGE INTROUVABLE. Une adresse qui n'existe pas montrait la page
 # d'erreur de l'hébergeur, sans un lien : elle ramène maintenant au jeu et au
@@ -1143,8 +1161,38 @@ page(faq["chemin"], faq["titre"], faq["description"], '<div class="faq">' + "".j
      + appel("Le plus simple, c'est d'essayer", "Une partie dure quelques minutes. Pas de compte, rien à installer.", "Jouer à Yada", "../"),
      rubrique=faq["chemin"], priorite="0.6",
      bandeau=(faq["sur_titre"], faq["h1"], faq["chapeau"], ""),
-     miettes=[("", "Yada"), (faq["chemin"], faq["titre_court"])],
+     miettes=[("", "Yada"), (faq["chemin"], faq["titre_court"])], alternates=alternates_de("faq"),
      jsonld=[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": ld_q}])
+
+# (v425) LES MÊMES PAGES EN ANGLAIS ET EN ESPAGNOL (voir PAGES_L).
+JOUER_L = {"en": "Play Yada", "es": "Jugar a Yada"}
+APPEL_FAQ = {"en": ("The simplest way is to try it", "A game takes a few minutes. No account, nothing to install.", "Play Yada"),
+             "es": ("Lo más sencillo es probarlo", "Una partida dura unos minutos. Sin cuenta, nada que instalar.", "Jugar a Yada")}
+for lg in ("en", "es"):
+    nb = nombre_l(TOTAL, lg)
+    for nom in ("guide", "a-propos", "contact"):
+        meta, corps = entete(lire(os.path.join(ICI, "pages", lg, nom + ".html")))
+        assert meta["chemin"] == PAGES_L[lg][nom], (lg, nom)
+        corps = corps.replace("1,796", nb).replace("1796", nb)
+        ch = meta["chemin"]
+        page_l(lg, ch, meta["titre"], meta["description"], corps, rubrique=ch if nom != "contact" else None,
+               priorite="0.8" if nom == "guide" else ("0.3" if nom == "contact" else "0.6"),
+               bandeau=(meta.get("sur_titre"), meta["h1"], meta.get("chapeau"),
+                        '<div class="actions"><a class="jouer grand" href="../../?lang=%s">%s</a></div>' % (lg, el(JOUER_L[lg])) if nom != "contact" else ""),
+               miettes=[("", "Yada"), (ch, meta["titre_court"])], alternates=alternates_de(nom))
+    fq = json.loads(lire(os.path.join(ICI, "pages", lg, "faq.json")))
+    assert fq["chemin"] == PAGES_L[lg]["faq"], lg
+    items, ld_l = [], []
+    for qu, rep_ in fq["questions"]:
+        rep_ = rep_.replace("1,796", nb).replace("1796", nb)
+        items.append("<details><summary>%s</summary><div>%s</div></details>\n" % (el(qu), rep_))
+        ld_l.append({"@type": "Question", "name": qu, "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"<[^>]+>", " ", rep_).replace("  ", " ").strip()}})
+    a = APPEL_FAQ[lg]
+    page_l(lg, fq["chemin"], fq["titre"], fq["description"], '<div class="faq">' + "".join(items) + "</div>\n"
+           + '<div class="appel"><p><b>%s</b>%s</p><a class="jouer grand" href="../../?lang=%s">%s</a></div>\n' % (el(a[0]), el(a[1]), lg, el(a[2])),
+           rubrique=fq["chemin"], priorite="0.6", bandeau=(fq["sur_titre"], fq["h1"], fq["chapeau"], ""),
+           miettes=[("", "Yada"), (fq["chemin"], fq["titre_court"])], alternates=alternates_de("faq"),
+           jsonld=[{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": lg, "mainEntity": ld_l}])
 
 # ---------------------------------------------------------------- les fichiers communs
 os.makedirs(os.path.join(DEPOT, "site"), exist_ok=True)
@@ -1174,7 +1222,14 @@ L += ["", "## Le quiz biblique, livre par livre", "", "- [Les 66 quiz bibliques]
 for l in LIVRES:
     L.append("- [Quiz %s](%squiz-biblique/%s/) : %d questions." % (l["sur"], SITE, l["slug"], len(PAR_LIVRE[l["nom"]])))
 L += ["", "## In English", "", "- [Bible quiz, book by book](%sen/bible-quiz/): %s questions on the 66 books of the Bible, with answers and explanations (King James Version)." % (SITE, "{:,}".format(TOTAL)),
-      "", "## En español", "", "- [Quiz bíblico, libro por libro](%ses/quiz-biblico/): %d preguntas sobre los 66 libros de la Biblia, con respuestas y explicaciones (Reina-Valera 1909)." % (SITE, TOTAL)]
+      # (v426) le guide, les questions fréquentes et l'À propos existent aussi dans ces deux langues
+      "- [How to play Yada](%sen/guide/): every mode, the Path, the games." % SITE,
+      "- [Frequently asked questions](%sen/faq/)" % SITE,
+      "- [About](%sen/about/): who makes Yada, how the questions are written." % SITE,
+      "", "## En español", "", "- [Quiz bíblico, libro por libro](%ses/quiz-biblico/): %d preguntas sobre los 66 libros de la Biblia, con respuestas y explicaciones (Reina-Valera 1909)." % (SITE, TOTAL),
+      "- [Cómo jugar a Yada](%ses/guia/): cada modo, el Camino, los juegos." % SITE,
+      "- [Preguntas frecuentes](%ses/preguntas-frecuentes/)" % SITE,
+      "- [Acerca de](%ses/acerca-de/): quién hace Yada, cómo se escriben las preguntas." % SITE]
 L += ["", "## Le jeu", "", "- [Guide du jeu](%sguide/) : chaque mode, le Parcours, les jeux." % SITE,
       "- [Questions fréquentes](%sfaq/)" % SITE, "- [Nouveautés](%snouveautes/) : le journal des versions." % SITE,
       "- [À propos](%sa-propos/) : qui fait Yada, comment les questions sont écrites." % SITE, ""]
