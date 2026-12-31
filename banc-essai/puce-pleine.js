@@ -13,12 +13,9 @@
      2. la bande du bas et celle du haut sont pleines ensemble (80 ms d'écart
         au plus), et le milieu avant elles ;
      3. la puce est entièrement pleine (haut, milieu, bas) avant 0,45 s ;
-     4. (v377) la teinte pleine n'a plus d'heure : juste après le toucher, la
-        puce choisie garde son crème (le jeu le tient tant que l'encre ne la
-        couvre pas toute — voir remplissage.js, point 4) ; (v379) et elle se
-        pose sous l'encre d'un coup, dans l'image où celle-ci finit de couvrir
-        la puce (la goutte atteint maintenant tout le bord au même instant :
-        voir banc-essai/puce-bord.js) ;
+     4. (v429) juste après le toucher, la puce choisie est DÉJÀ corail : le
+        choix se pose d'un coup, sans encre ni transition de teinte (avant :
+        v377-v379, elle gardait son crème jusqu'à ce que l'encre la couvre) ;
      5. aucune erreur.
    Usage : node banc-essai/puce-pleine.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -89,8 +86,12 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
   dit('2. la bande du bas et celle du haut sont pleines ensemble (80 ms d\'écart au plus), le milieu avant elles',
     temps.length === 6 && temps.every(t => t.haut !== null && t.bas !== null && Math.abs(t.haut - t.bas) <= 80 && t.milieu <= Math.min(t.haut, t.bas)), JSON.stringify(temps));
   dit('3. la puce est entièrement pleine avant 0,45 s', temps.length === 6 && temps.every(t => Math.max(t.haut, t.milieu, t.bas) < 450), JSON.stringify(temps.map(t => Math.max(t.haut, t.milieu, t.bas))));
-  dit('4. juste après le toucher, la puce choisie garde son crème ; sous l\'encre, la teinte se pose d\'un coup (0 s)',
-    tenues.length === 6 && tenues.every(t => t === 'tenue') && delai === '0s / 0s', JSON.stringify(tenues) + ' — ' + delai);
+  /* (v429) « Que la sélection se remplisse d'un coup, et plus
+     progressivement. » La puce choisie n'attend plus l'encre : elle est
+     corail dès l'image qui suit le toucher, sans aucune transition de
+     teinte (voir UN CHOIX SE POSE D'UN COUP, et choix-d-un-coup.js). */
+  dit('4. juste après le toucher, la puce choisie est déjà corail — d\'un coup, sans transition de teinte',
+    tenues.length === 6 && tenues.every(t => t === 'rgb(236, 60, 26)') && (delai === null || delai === '0s / 0s'), JSON.stringify(tenues) + ' — ' + delai);
   dit('5. aucune erreur', errs.length === 0, errs.slice(0, 3).join(' | '));
   await nav.close();
   console.log(ko ? '\n  ' + ko + ' KO' : '\n  OK — une puce se remplit d\'un seul coup, le bas avec le haut');
