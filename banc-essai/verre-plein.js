@@ -67,6 +67,10 @@ const inventaire = () => [...document.querySelectorAll('.has-gs')].map(el => {
     });
     await p.goto(URL);
     await p.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 25000 });
+    /* (v429) Le verre est coupé (VERRE = false) : ce banc mesure son moteur
+       (couches .gs, photo calée, couche pleine) — sans verre, il est sans
+       objet. Il reprend tout seul si le verre revient. */
+    if (await p.evaluate(() => typeof VERRE !== 'undefined' && !VERRE)) { console.log('  OK — le verre est coupé (VERRE = false) : banc du moteur de verre sans objet'); await nav.close(); process.exit(0); }
     await p.evaluate(() => { state.teams = [{ name: 'Joueur 1' }, { name: 'Joueur 2' }, { name: 'Joueur 3' }]; state.lengthKey = 'normale'; selectMode('group'); });
     await p.waitForTimeout(1800);
     /* ---- 1-2 ---- */

@@ -71,6 +71,10 @@ const releve = () => {
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(URL);
     await p.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 30000 });
+    /* (v429) Le verre est coupé (VERRE = false) : ce banc mesure son moteur
+       (couches .gs, photo calée, couche pleine) — sans verre, il est sans
+       objet. Il reprend tout seul si le verre revient. */
+    if (await p.evaluate(() => typeof VERRE !== 'undefined' && !VERRE)) { console.log('  OK — le verre est coupé (VERRE = false) : banc du moteur de verre sans objet'); await nav.close(); process.exit(0); }
     await p.waitForTimeout(1500);
     return p;
   };

@@ -7,7 +7,7 @@
         retenue), même ombre, même coche, même voile d'appui (sa teinte, sa
         forme, sa taille autour du disque) ;
      2. sous le doigt (« :active », posé par l'outil de développement), le
-        même enfoncement ;
+        même geste — et depuis la v429, plus rien ne s'enfonce ;
      3. un tapotement sur la troisième couleur, filmé image par image
         pendant 0,65 s : le disque touché qui s'ouvre, celui qu'on quitte
         qui se referme, les deux coches, le voile — les mêmes valeurs au
@@ -140,7 +140,8 @@ const MESURES = () => {
       }
       dit('1. au repos, la même pastille (bouton, disque quitté et retenu, ombre, coche, voile)', !diff.length, diff.join(' · ') || JSON.stringify(forme(P.repos.quittee)));
       /* 2 */
-      dit('2. sous le doigt, le même enfoncement', P.k === G.k && P.k < 0.99, 'Profil ' + P.k + ' · groupe ' + G.k);
+      /* (v429) « Sans enfoncement, partout » : le même geste, et plus rien ne rétrécit. */
+      dit('2. sous le doigt, le même geste, et rien ne s\'enfonce', P.k === G.k && P.k >= 0.99, 'Profil ' + P.k + ' · groupe ' + G.k);
       /* 3 — les deux films, relus aux mêmes instants du geste : le voile
          d'appui depuis le contact du doigt, le disque et la coche depuis le
          clic (c'est lui qui change la couleur retenue). */
@@ -168,6 +169,10 @@ const MESURES = () => {
       const voisine = (X, t, k) => { const v = [-25, -12, 0, 12, 25].map(d => a(X.film.film, t + d, k)); return [Math.min(...v), Math.max(...v)]; };
       if (!geste.length) for (let t = 0; t <= 600; t += 30) for (const k of Object.keys(TOL)) {
         const tp = P.film.geste[DEPUIS[k]] + t, tg = G.film.geste[DEPUIS[k]] + t;
+        /* (v429) La taille du voile ne compte que là où il se voit : effacé
+           (opacité nulle), il retombe à sa taille de repos, et une image
+           d'écart entre les deux films en faisait un « écart » de 1,00. */
+        if (k === 'nvk' && (a(P.film.film, P.film.geste.voile + t, 'nv') < 0.03 || a(G.film.film, G.film.geste.voile + t, 'nv') < 0.03)) continue;
         const x = a(P.film.film, tp, k), y = a(G.film.film, tg, k);
         const [gy, hy] = voisine(G, tg, k), [gx, hx] = voisine(P, tp, k);
         const loin = (x < gy - TOL[k] || x > hy + TOL[k]) || (y < gx - TOL[k] || y > hx + TOL[k]);

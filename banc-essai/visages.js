@@ -21,6 +21,10 @@
      7. aucune erreur.
    Sur la v331, les étapes 1 à 4 tombent : le vert du visage prend +35 de
    rouge sous le doigt.
+   (v429) « Sans enfoncement, partout » : un visage ne s'enfonce plus. Il
+   dit « touché » en s'assombrissant à peine — les trois canaux baissent du
+   même facteur (0,80 à 0,97), aucune teinte ne s'y pose —, et le bouton
+   qui le porte ne rétrécit pas non plus.
    Usage : node banc-essai/visages.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
@@ -131,6 +135,11 @@ const DECOR = () => {
       };
       const detail = (m) => 'repos ' + m.avant.join(',') + ' · sous le doigt ' + m.sous.join(',') + ' · ondes ' + (m.ondes.join(' ') || 'aucune')
         + ' · visage ' + m.visage + (m.bouton !== null ? ' · bouton ' + m.bouton : '');
+      /* (v429) PLUS RIEN NE S'ENFONCE. Un visage dit « touché » en
+         s'assombrissant à peine (luminosité 0,9), sans prendre de couleur :
+         les trois canaux baissent du même facteur, entre 0,80 et 0,97. */
+      const assombri = (m) => { const r = m.sous.map((v, i) => v / Math.max(1, m.avant[i])); return r.every(x => x >= 0.8 && x <= 0.97) && Math.max(...r) - Math.min(...r) <= 0.05; };
+      const plat = (x) => x === null || x === undefined || x >= 0.99;
       const grand = () => p.evaluate(() => { const v = document.getElementById('photoGrandVeil'); const l = !!v; if (v) v.remove(); return l; });
       /* Rien ne doit rester par-dessus l'écran suivant (une feuille ouverte). */
       const ranger = () => p.evaluate(() => { document.querySelectorAll('.photo-veil, [id$="Veil"]').forEach(v => { try { if (v.id && typeof fermerFeuilleGroupe === 'function') fermerFeuilleGroupe(v.id); } catch (e) {} try { v.remove(); } catch (e) {} }); });
@@ -138,7 +147,7 @@ const DECOR = () => {
       /* 1 */
       let m = await toucher('.hero-profile .avatar', '.hero-profile');
       let ecran = await p.evaluate(() => state.screen);
-      dit('1. accueil, mon visage : il ne se teinte pas, il s\'enfonce, il ouvre le Profil', m.ecart < 6 && !m.ondes.length && m.bouton < 0.99 && ecran === 'profile', detail(m) + ' · écran ' + ecran);
+      dit('1. accueil, mon visage : aucune couleur, il s\'assombrit à peine sans s\'enfoncer, il ouvre le Profil', assombri(m) && !m.ondes.length && plat(m.bouton) && plat(m.visage) && ecran === 'profile', detail(m) + ' · écran ' + ecran);
       await ranger();
 
       /* 2 */
@@ -148,7 +157,7 @@ const DECOR = () => {
          le visage, et lui ouvre le menu de la photo. */
       m = await toucher('.avatar-tap .avatar', '.avatar-tap', [0.32, 0.32]);
       const g2 = await grand();
-      dit('2. Profil, mon visage : il ne se teinte pas, il s\'enfonce, il s\'ouvre en grand', m.ecart < 6 && !m.ondes.length && m.bouton < 0.99 && g2, detail(m) + ' · en grand ' + g2);
+      dit('2. Profil, mon visage : aucune couleur, il s\'assombrit à peine sans s\'enfoncer, il s\'ouvre en grand', assombri(m) && !m.ondes.length && plat(m.bouton) && plat(m.visage) && g2, detail(m) + ' · en grand ' + g2);
       await ranger();
 
       /* 3 */
@@ -158,7 +167,7 @@ const DECOR = () => {
       if (a3) {
         m = await toucher('.grp-profil .avatar', '.grp-profil');
         ecran = await p.evaluate(() => state.screen);
-        dit('3. Groupes, mon visage en haut : il ne se teinte pas, il s\'enfonce, il ouvre le Profil', m.ecart < 6 && !m.ondes.length && m.bouton < 0.99 && ecran === 'profile', detail(m) + ' · écran ' + ecran);
+        dit('3. Groupes, mon visage en haut : aucune couleur, il s\'assombrit à peine sans s\'enfoncer, il ouvre le Profil', assombri(m) && !m.ondes.length && plat(m.bouton) && plat(m.visage) && ecran === 'profile', detail(m) + ' · écran ' + ecran);
         await ranger();
       } else dit('3. Groupes, mon visage en haut : présent', false, 'absent');
 
@@ -171,8 +180,8 @@ const DECOR = () => {
         await p.evaluate((s) => document.querySelector(s).closest('.grp-ligne').setAttribute('data-banc', 'sam'), selSam);
         m = await toucher(selSam, '.grp-ligne[data-banc="sam"]');
         const g4 = await grand();
-        dit('4. infos du groupe, le visage de Sam : il ne se teinte pas, lui s\'enfonce, pas la ligne ; il s\'ouvre en grand',
-          m.ecart < 6 && !m.ondes.length && m.visage < 0.99 && m.bouton > 0.999 && g4, detail(m) + ' · en grand ' + g4);
+        dit('4. infos du groupe, le visage de Sam : aucune couleur, lui s\'assombrit à peine (pas la ligne), rien ne s\'enfonce ; il s\'ouvre en grand',
+          assombri(m) && !m.ondes.length && plat(m.visage) && m.bouton > 0.999 && g4, detail(m) + ' · en grand ' + g4);
         /* 6 — le nom, sur la même ligne : l'onde y est toujours. */
         const r6 = await p.locator('.grp-ligne[data-banc="sam"] .grp-txt').boundingBox();
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r6.x + 20, y: r6.y + r6.height / 2 }] });
@@ -191,7 +200,7 @@ const DECOR = () => {
       if (la5) {
         m = await toucher('#fil .b-av .avatar', null);
         const g5 = await grand();
-        dit('5. la discussion, le visage de Sam : il ne se teinte pas, il s\'enfonce, il s\'ouvre en grand', m.ecart < 6 && !m.ondes.length && m.visage < 0.99 && g5, detail(m) + ' · en grand ' + g5);
+        dit('5. la discussion, le visage de Sam : aucune couleur, il s\'assombrit à peine sans s\'enfoncer, il s\'ouvre en grand', assombri(m) && !m.ondes.length && plat(m.visage) && g5, detail(m) + ' · en grand ' + g5);
       } else dit('5. la discussion : le visage de Sam porte sa photo', false, 'absente');
       await ctx.close();
     }

@@ -85,7 +85,9 @@ const ZONE = (sel) => {
         if (!v) return null;
         const op = (e) => e ? +getComputedStyle(e).opacity : -1;
         const gs = v.querySelector('.gs');
+        const fond = getComputedStyle(v).backgroundColor, m = /rgba?\(([^)]+)\)/.exec(fond), al = m ? (m[1].split(',')[3] === undefined ? 1 : +m[1].split(',')[3]) : 0;
         return { ligne: op(v), verre: op(gs), peint: !!gs && /url\(/.test(getComputedStyle(gs).backgroundImage),
+          sansVerre: typeof VERRE !== 'undefined' && !VERRE, plein: al >= 0.999,
           contenu: [...v.children].filter(c => !c.matches('.gs, .glass-rim')).map(op) };
       });
       const juger = async (titre, num) => {
@@ -93,7 +95,9 @@ const ZONE = (sel) => {
         const sel = '.salle-liste .salle-ligne.vide';
         const z = await p.evaluate(ZONE, sel);
         const c = z ? await correlation(p, z, sel) : { corr: 1, detailDecor: 0 };
-        const entier = !!e && e.ligne === 1 && e.verre === 1 && e.peint && e.contenu.length >= 3 && e.contenu.every(o => Math.abs(o - 0.55) < 0.01);
+        /* (v429) Sans verre, la ligne est pleine : sa propre teinte opaque, et plus de couche .gs. */
+        const surface = e && (e.sansVerre ? (e.verre === -1 && e.plein) : (e.verre === 1 && e.peint));
+        const entier = !!e && e.ligne === 1 && surface && e.contenu.length >= 3 && e.contenu.every(o => Math.abs(o - 0.55) < 0.01);
         dit(num + '. ' + tel + ', ' + titre + ' : la ligne et son verre entiers, le contenu en retrait', entier, JSON.stringify(e));
         dit('   et le décor net ne passe plus au travers', c.detailDecor > 1.5 && c.corr < 0.1,
           'corrélation avec le décor ' + c.corr.toFixed(2) + ' (détail du décor ' + c.detailDecor.toFixed(1) + ')');

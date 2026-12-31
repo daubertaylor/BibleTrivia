@@ -8698,6 +8698,10 @@
   .retour-lecon.vu:active{ scale:none; }
   .sheet-grab:active::after{ transform:none; }
   .avatar.enfonce, .grp-av.enfonce{ scale:none; filter:brightness(0.9); transition-duration:0s; }
+  /* La pastille de la flamme sur la carte du Parcours (accueil) a son relief
+     à elle ; la règle des surfaces sans couche (:not(.has-gs)) le lui
+     retirait depuis que plus aucune couche ne s'attache. On le lui rend. */
+  .parcours-card .pc-feu:not(.has-gs){ box-shadow:var(--relief); }
   /* 3. L'APPUI : UNE TEINTE, D'UN COUP. Le voile d'appui grandissait depuis
      le centre (ou le doigt) jusqu'aux bords : un remplissage à chaque
      toucher. « Retirer beaucoup, voire totalement, les remplissages. » Il
@@ -8715,7 +8719,10 @@
      plus : basculerChoix change la classe, et la puce est corail à l'image
      même, libellé blanc compris. Aucune transition de teinte ni de couleur. */
   .chip::after, .len-chip::after, .bk-choix::after{ content:none; }
-  .chip, .len-chip, .bk-choix, .chip *, .len-chip *, .bk-choix *, .bible-item, .bible-item *, .lang-item, .lang-item *{ transition:none; }
+  /* (!important : « .chip.active, .len-chip.sel » gardaient leur fondu de
+     0,22 s, plus précis que cette règle — la puce prise se fondait encore,
+     seule la quittée se posait d'un coup. Banc : choix-d-un-coup.js.) */
+  .chip, .len-chip, .bk-choix, .chip *, .len-chip *, .bk-choix *, .bible-item, .bible-item *, .lang-item, .lang-item *{ transition:none !important; }
   /* 5. « UN LIVRE » : UNE LIGNE FINE. « Dans les modes Solo ou Groupe, je
      trouve le bouton Un livre assez gros. » C'était une puce pleine largeur
      sur deux lignes, plus haute que les testaments qu'elle complète. C'est
@@ -11568,7 +11575,16 @@ document.addEventListener("pointerdown", (e)=>{
     return;
   }
   if(!b || b.disabled) return;
-  if(b.matches(LIENS_TEXTE) || b.matches(VISAGES)) return;
+  /* (v429) SON PROPRE VISAGE (accueil, Profil, Groupes) n'avait que
+     l'enfoncement commun pour dire « touché » : sans lui, il ne répondait
+     plus du tout. Il s'assombrit comme celui des autres (.avatar.enfonce),
+     jamais de couleur posée dessus. */
+  if(b.matches(VISAGES)){
+    const av = b.querySelector(".avatar");
+    if(av){ if(ondeCourante) ondeRanger(); enfoncerVisage(av, null); }
+    return;
+  }
+  if(b.matches(LIENS_TEXTE)) return;
   /* (v423) Un doigt posé ENTRE deux cartes : le navigateur vise la plus
      proche, mais le clic sera annulé (voir UN TOUCHER ENTRE DEUX CARTES NE
      CHOISIT RIEN) — elle ne se teinte donc pas non plus. */

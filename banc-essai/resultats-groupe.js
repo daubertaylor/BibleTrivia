@@ -50,12 +50,15 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
           h: +rb.height.toFixed(1), bas: +(rc.bottom - rb.bottom).toFixed(2),
           lisible: sur(c.querySelector('.podium-name')) && sur(c.querySelector('.podium-score')) };
       });
-      return { carte: true, verre: carte.classList.contains('card') && carte.classList.contains('has-gs'), cols };
+      /* (v429) Sans verre, la carte est pleine : .card, et sa teinte opaque. */
+      const sansVerre = typeof VERRE !== 'undefined' && !VERRE;
+      const fond = getComputedStyle(carte).backgroundColor, m = /rgba?\(([^)]+)\)/.exec(fond), al = m ? (m[1].split(',')[3] === undefined ? 1 : +m[1].split(',')[3]) : 0;
+      return { carte: true, verre: carte.classList.contains('card') && (sansVerre ? al >= 0.999 : carte.classList.contains('has-gs')), cols };
     });
     /* ---- 1-2 ---- */
     await finir(['Taylor', 'Ana', 'Léo'], [120, 80, 40]);
     const a = await lire();
-    dit('1. un vainqueur : le podium est une carte de verre, noms et scores posés dessus', a.carte && a.verre && a.cols.length === 3 && a.cols.every(c => c.lisible),
+    dit('1. un vainqueur : le podium est une carte (de verre, ou pleine sans verre), noms et scores posés dessus', a.carte && a.verre && a.cols.length === 3 && a.cols.every(c => c.lisible),
       a.carte ? a.cols.map(c => c.nom + (c.lisible ? '' : ' (SUR LA PHOTO)')).join(', ') : 'pas de podium');
     const [g, m, d] = a.cols || [];
     dit('2. or au milieu et le plus haut, puis argent, puis bronze — toutes posées sur le bas de la carte',
