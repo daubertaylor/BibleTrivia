@@ -39,7 +39,7 @@ const OUTILS = () => {
   window.__filmer = (geste, ms) => new Promise(ok => {
     const a = document.getElementById('app');
     const avant = document.querySelector('#app > .screen:not(.screen-exit)');
-    const cartes = [...avant.querySelectorAll('.has-gs')].slice(0, 8);
+    const cartes = [...avant.querySelectorAll((typeof VERRE !== 'undefined' && !VERRE) ? GLASS_SEL : '.has-gs')].slice(0, 8);   // (v429) sans verre : les cartes pleines
     const y0 = cartes.map(c => c.getBoundingClientRect().top);
     const l = []; const t0 = performance.now();
     new Function(geste)();
@@ -94,16 +94,17 @@ const OUTILS = () => {
       const pp = passage;
       document.getAnimations().forEach(a => { try { a.pause(); a.currentTime = pp.duree * 0.4; } catch (e) {} });
       const x = __tr(pp.entrant);
-      const pendant = [...pp.entrant.querySelectorAll('.gs:not(.gs-plein)')].filter(g => getComputedStyle(g).display !== 'none').map(g => [g, g.getBoundingClientRect()]);
+      const sansVerre = typeof VERRE !== 'undefined' && !VERRE;   // (v429) sans verre : les cartes pleines du chemin glissent avec lui
+      const pendant = [...pp.entrant.querySelectorAll(sansVerre ? GLASS_SEL : '.gs:not(.gs-plein)')].filter(g => getComputedStyle(g).display !== 'none').map(g => [g, g.getBoundingClientRect()]);
       document.getAnimations().forEach(a => { try { a.play(); } catch (e) {} });
       await __dors(900);
       let pire = 0, n = 0;
       pendant.forEach(([g, r0]) => { if (!g.isConnected) return; const r1 = g.getBoundingClientRect(); n++; pire = Math.max(pire, Math.abs((r1.left + x) - r0.left), Math.abs(r1.top - r0.top)); });
-      return { pire: Math.round(pire * 100) / 100, n, x: Math.round(x) };
+      return { pire: Math.round(pire * 100) / 100, n, x: Math.round(x), sansVerre };
     });
     /* (Les pierres du chemin sont pleines : seules l'en-tête, la carte du
        haut et les bannières montrent le décor.) */
-    dit('3. … et le verre du chemin qui arrive glisse avec lui, et retrouve sa vue du décor à l\'arrivée', v.n >= 2 && v.x > 5 && v.pire <= 0.5, v.pire + ' px au plus sur ' + v.n + ' couches (glissement figé à ' + v.x + ' px)');
+    dit(v.sansVerre ? '3. … et les cartes du chemin qui arrive glissent avec lui, et retrouvent leur place à l\'arrivée' : '3. … et le verre du chemin qui arrive glisse avec lui, et retrouve sa vue du décor à l\'arrivée', v.n >= 2 && v.x > 5 && v.pire <= 0.5, v.pire + ' px au plus sur ' + v.n + ' couches (glissement figé à ' + v.x + ' px)');
 
     /* 5. Parcours → Accueil */
     r = await p.evaluate(() => __filmer("allerOnglet('mode')", 1200));

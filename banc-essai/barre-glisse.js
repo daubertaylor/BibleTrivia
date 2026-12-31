@@ -17,7 +17,11 @@
         barre, blancs dans la pastille, à chaque image d'une glissade ;
      3. un vrai toucher : la pastille bouge à l'écran avant la fin du dessin
         de l'écran suivant, et elle glisse PENDANT ce dessin (au moins trois
-        images en route) — puis l'écran des Jeux est bien là ;
+        images en route quand il reste 60 ms de dessin après son départ,
+        une au moins sinon). Sans le verre (v429), l'écran des Jeux se
+        dessine souvent en moins de 60 ms, plus vite que quelques images :
+        il n'y a alors plus rien à attendre, et la pastille doit partir
+        dans les 50 ms qui suivent — puis l'écran des Jeux est bien là ;
      4. deux touchers coup sur coup (Jeux puis Groupes) : un seul départ,
         vers le second ;
      5. au repos, la pastille n'a pas de couche à elle, et rien n'est
@@ -132,7 +136,7 @@ async function page(nav, w, h, dpr) {
     const r0 = Math.round(m.r0 - m.clic), r1 = Math.round(m.r1 - m.clic);
     const enRoute = xs.filter(x => x[0] > r0 && x[0] < r1 && x[1] > x0 + 2).length;
     const ecran = await p.evaluate(() => state.screen);
-    dit('3. vrai toucher : la pastille bouge avant la fin du dessin de l\'écran suivant, et glisse pendant', !!premier && premier[0] < r1 && enRoute >= 3 && ecran === 'jeux',
+    dit('3. vrai toucher : la pastille bouge avant la fin du dessin de l\'écran suivant, et glisse pendant', !!premier && ((r1 - r0) >= 60 ? (premier[0] < r1 && enRoute >= ((r1 - premier[0]) >= 60 ? 3 : 1)) : premier[0] <= r1 + 50) && ecran === 'jeux',   // (v429) dessin long : la pastille part avant sa fin et glisse pendant ; dessin court (< 60 ms) : elle part dans les 50 ms
       `dessin de ${r0} à ${r1} ms après le clic ; premier mouvement à ${premier ? premier[0] : '—'} ms ; ${enRoute} image(s) en route pendant le dessin ; écran ${ecran}`);
     await p.waitForFunction(() => !passage, null, { timeout: 6000 });
     await p.waitForTimeout(600);
