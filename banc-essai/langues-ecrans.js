@@ -1808,6 +1808,8 @@ const ouvrirLaLangue = async (p, lg) => {
     const releve = new Map();
     const ennuis = [];
     for(const [nom, faire, arg] of ETAPES){
+      /* SEULES='Parcours' : ne jouer que ces étapes, pour chercher vite (les autres barrières ne valent alors rien). */
+      if(process.env.SEULES && !new RegExp(process.env.SEULES).test(nom)) continue;
       try { await p.evaluate(faire, arg === undefined ? null : arg); } catch(e){ ennuis.push(nom + ' (' + lg + ') : impossible d\'ouvrir — ' + e.message.split('\n')[0]); continue; }
       await p.waitForTimeout(450);
       if(process.env.ECRANS && lg === 'en'){

@@ -65,6 +65,9 @@ async function page(nav, w, h, dpr) {
         const r = await p.evaluate(async (langue) => {
           if (LANGUE !== langue) setLangue(langue);
           grp.nonLus = 7; majBarre();
+          /* (v436) Le banc pose la pastille où il veut ; le jeu, lui, la ramenait à l'accueil quand son
+             rendu d'après la langue arrivait, et l'on mesurait ce départ. Il ne s'en mêle plus ici. */
+          const jeuMaj = window.majBarre; window.majBarre = () => {};
           const b = document.getElementById('barreBas'); const l = [];
           for (const o of ['accueil', 'parcours', 'jeux', 'groupes']) {
             b.classList.add('pose-nette'); poserPastille(b, o); void b.offsetWidth; b.classList.remove('pose-nette');
@@ -77,7 +80,7 @@ async function page(nav, w, h, dpr) {
               l.push([o + sel, Math.max(Math.abs(rc.left - ra.left), Math.abs(rc.top - ra.top), Math.abs(rc.width - ra.width), Math.abs(rc.height - ra.height))]);
             }
           }
-          grp.nonLus = 0; majBarre();
+          window.majBarre = jeuMaj; grp.nonLus = 0; majBarre();
           return l;
         }, langue);
         for (const x of r) if (x[1] > pire) { pire = x[1]; ou = `${w}x${h} ${langue} ${x[0]}`; }
