@@ -33,17 +33,16 @@
    quittée crème, à l'image même (deux couleurs, posées dans les 80 ms), au
    même rythme d'une famille à l'autre ; et les morceaux d'une ligne de la
    liste des versions changent dans la même image.
-   (v431) LE ROUGE GLISSE de l'ancienne case à la nouvelle : la quittée se vide
-   à l'image même, la prise devient corail (toujours d'un coup) quand la
-   pastille s'y pose. Les bancs « fondu » et « puce-bord », qui jugeaient
-   l'ancien remplissage, ont été retirés : glisse-choix juge la glissade.
+   (v431) Le rouge a glissé d'une case à l'autre, le temps d'une version.
+   (v433) PLUS RIEN NE VOYAGE : la case prise est corail et la quittée grise à
+   la même image (choix-net.js juge le geste ; ici, l'égalité entre familles).
    Usage : node banc-essai/remplir.js [url]
 */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
 const S_ETAPES = 2;     // (v429) d'un coup : deux couleurs au plus (avant, puis après)
 const S_FIN    = 80;    // (v429) la case quittée se vide dans les 80 ms (la première image ou presque)
-const S_GLISSE = 760;   // (v431) la case prise devient corail quand la pastille qui glisse s'y pose (600 ms, voir glisse-choix.js)
+const S_GLISSE = 80;    // (v433) la case prise est corail dans les 80 ms, comme l'autre est grise
 const S_ECART  = 80;    // ms d'écart toléré entre familles
 
 /* (v377) Les durées RÉELLES de l'encre, lues dans le jeu (puis ralenties) :

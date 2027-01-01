@@ -376,6 +376,10 @@
     --primary-soft:#FFE7DE;
     --gold:#EFAD26;
     --gold-deep:#A87A1F;
+    /* (v433) « La couleur de la référence des versets, je la trouve un peu fade. » Elle était d'un brun
+       moutarde, à l'accueil comme sur le verset du jour, alors que les Jeux l'écrivaient en corail. Une
+       seule couleur partout : le corail du jeu, un ton plus soutenu pour rester lisible sur le ciel. */
+    --ref-verset:#DB3311;
     /* ===== LE FEU N'EST PAS L'OR =====
        « Les flammes ont exactement la même couleur que les sept derniers
        jours, une fois qu'ils sont allumés. » Mesuré au pixel, texte masqué :
@@ -4118,6 +4122,9 @@
   .screen-exit{ animation:screenOut var(--tr-ferme) forwards; }
   @keyframes screenOut{ from{ opacity:1; transform:translate3d(0,0,0); } to{ opacity:0; transform:translate3d(0,-8px,0); } }
   .reveal-in{ animation:fadeSlide var(--tr-ouvre) both, fondu var(--tr-fondu) both; }
+  /* (v433) Ce qui suit une réponse est entier dès sa première image (voir glisserApresRevelation). */
+  :is(.fact-card, .btn-next, .award-label, .award-grid, .timeout-note).reveal-in{ animation:none; }
+  .solo-score-bar, .score-strip, .duel-scorebar{ position:relative; z-index:1; }
   /* (v361) Les marches du podium ne montent plus en arrivant : elles sont
      posées sur leur socle dès la première image et glissent avec l'écran
      (voir CE QUI ARRIVE AVEC SON ÉCRAN EST DÉJÀ LÀ). */
@@ -5506,7 +5513,7 @@
      toujours 1,5 rem de moins que le rail, et la même course (1,2 rem). */
   .switch{ --sw-l:clamp(3.3rem, calc(3.3rem + (100vw - 320px) * 0.145), 4rem);
     width:var(--sw-l); height:1.6rem; background-color:rgba(29,29,31,0.13); background-image:none; box-shadow:none;
-    transition:background-color 0.3s cubic-bezier(0.33,1,0.68,1); }
+    transition:none; }   /* (v433) le vert avance avec la bulle : voir L'INTERRUPTEUR A SON GESTE */
   .switch.on{ background-color:var(--pal-vert-b); box-shadow:none; }
   .switch::after{ top:0.15rem; left:0.15rem; width:calc(var(--sw-l) - 1.5rem); height:1.3rem; border-radius:var(--r-full);
     background:#fff; box-shadow:0 1px 2px rgba(0,0,0,0.16), 0 2px 7px rgba(0,0,0,0.1);
@@ -5987,7 +5994,7 @@
      Le défilement n'a plus lieu d'être : depuis que la carte grandit avec son
      texte, aucun des 248 versets ne déborde, dans aucune des versions. */
   .hero-verse-card{ overflow:hidden; overscroll-behavior:contain; touch-action:manipulation; }
-  .hero-verse-ref{ font-family:'Poppins',sans-serif; font-weight:700; font-size:calc(0.82rem * var(--vs, 1)); letter-spacing:0.08em; text-transform:uppercase; color:var(--gold-deep); }
+  .hero-verse-ref{ font-family:'Poppins',sans-serif; font-weight:700; font-size:calc(0.82rem * var(--vs, 1)); letter-spacing:0.08em; text-transform:uppercase; color:var(--ref-verset); }
 
   /* ---------- Partage du résultat ---------- */
   .end-bottom{ margin-top:auto; }
@@ -7310,7 +7317,19 @@
   .fil-bas .fb-ico svg{ width:100%; height:100%; }
   .fil-bas .fb-mot{ display:none; padding-right:0.2rem; }
   .fil-bas.nouveaux .fb-mot{ display:inline; }
-  .fil-bas::after{ content:""; position:absolute; left:0; right:0; top:50%; height:44px; transform:translateY(-50%); }
+  .fil-bas::after{ content:""; position:absolute; left:50%; width:max(100%, 44px); top:50%; height:44px; transform:translate(-50%,-50%); }
+  /* (v433) « Elle n'est pas cohérente avec le reste du jeu, je la trouve assez grosse, peut-être
+     mal placée. » Posée à droite, elle couvrait mes messages et leur heure. Elle va au milieu, en
+     bas du fil, plus petite (2,05 rem ; le doigt garde ses 44 px), dans la matière des boutons de
+     l'en-tête : blanc, rebord, ombre. « Nouveaux messages » est une capsule corail, comme tout ce
+     qui appelle. */
+  html .fil-bas[class]{ right:auto; left:50%; bottom:0.85rem; min-width:2.05rem; min-height:2.05rem; padding:0 0 3px; background:#FFFFFF; color:var(--ink); font-size:0.76rem;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,0.075), 0 4px 14px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.054); transform:translateX(-50%) translateY(0.4rem) scale(0.92); }
+  html .fil-bas.vu[class]{ transform:translateX(-50%); }
+  html .fil-bas .fb-ico[class]{ width:1.02rem; height:1.02rem; }
+  html .fil-bas.nouveaux[class]{ width:max-content; white-space:nowrap; padding:0 0.85rem 3px 0.62rem; gap:0.28rem; color:#fff; background:linear-gradient(180deg, #F86A45, #EE4A28);
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,0.16), 0 4px 14px rgba(0,0,0,0.12); }
+  html .fil-bas.nouveaux .fb-ico[class]{ color:#fff; }
   /* LE COMPOSITEUR : une capsule de verre, un bouton partie à gauche, l'envoi à droite. */
   .compo{ flex-shrink:0; border-radius:calc(var(--r-l) + 6px); padding:0.45rem; margin-bottom:0.1rem; }
   /* (v331) POURQUOI UN MESSAGE N'EST PAS PARTI (voir alerteCompo) : juste
@@ -7524,6 +7543,9 @@
      l'œil, pas au doigt : 44 px de haut en pixels, pas en rem — sur un petit
      écran la racine descend à 14,6 px, et 2,75rem n'y ferait plus que 40. */
   .compte-supprimer:active, .lien-conf:active, .grp-lien:active{ opacity:0.55; }
+  /* (v433) Devenus de vrais boutons blancs, ils pâlissaient encore comme des liens : « ils deviennent
+     totalement transparents ». Dans la page, ils s'enfoncent comme les autres (voir UN BOUTON S'ENFONCE). */
+  html #app .grp-lien:active{ opacity:1; }
   .compte-supprimer, .lien-conf{ align-self:center; border:0; background:none; color:var(--ink-soft); font-size:0.78rem; font-weight:600;
     text-decoration:underline; text-underline-offset:3px; padding:0.55rem 0.8rem; min-height:44px;
     border-radius:var(--r-full); }   /* l'onde d'appui en prend la forme : sans arrondi, elle était carrée */
@@ -7661,8 +7683,11 @@
   .ch-pct{ font-family:'Poppins',sans-serif; font-size:0.8rem; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
   .ch-tete .ch-aide{ display:flex; align-items:center; gap:0.35rem; }
   .ch-aide.ch-but{ color:var(--ink); font-weight:600; }
-  .ch-aide .ico{ width:1.05rem; height:1.05rem; display:inline-flex; flex-shrink:0; color:var(--pal-or-b); }
-  .ch-aide .ico svg{ width:100%; height:100%; }
+  /* (v433) « Le petit coffre au-dessus n'est pas du tout cohérent avec les coffres qu'on a
+     maintenant. » C'était une icône au trait, de l'ancienne DA : c'est le coffre du chemin lui-même,
+     en petit. Le dessin a de l'air autour de lui (pour son couvercle ouvert) : on le rogne. */
+  .ch-but-coffre{ position:relative; width:1.72rem; height:1.3rem; flex-shrink:0; }
+  .ch-but-coffre .cf-img{ position:absolute; left:50%; top:50%; width:2.04rem; height:auto; aspect-ratio:216/167; transform:translate(-50%,-55%); display:block; pointer-events:none; }
   .ch-unites{ display:flex; flex-direction:column; gap:1.5rem; margin-top:0.35rem; }
   /* (v423) Le bandeau d'une unité prend le relief des pierres : la même lèvre
      plus sombre au bas (« l'effet comme le reste », IMG_4470), le texte
@@ -8076,7 +8101,7 @@
   .jx-pastille svg{ width:100%; height:100%; }
   .question-card.jx-consigne{ min-height:0; flex-direction:column; padding-top:calc(1.05rem + 1px); padding-bottom:calc(1.05rem + 1px); }
   /* La référence du verset, sous la consigne : comme celle du verset de l'accueil. */
-  .jx-cref{ margin-top:0.32rem; font-family:'Poppins',sans-serif; font-weight:600; font-size:0.72rem; letter-spacing:0.07em; text-transform:uppercase; color:var(--primary); }
+  .jx-cref{ margin-top:0.32rem; font-family:'Poppins',sans-serif; font-weight:600; font-size:0.72rem; letter-spacing:0.07em; text-transform:uppercase; color:var(--ref-verset); }
   .jx-consigne .qtext{ font-size:clamp(1rem, calc(3.7 * var(--lw)), 1.18rem); }
   .jx-zone{ margin-bottom:var(--e-3); }
   .jx-zone.animate{ animation:fadeSlide var(--tr-ouvre) both, fondu var(--tr-fondu) both; }
@@ -8784,14 +8809,6 @@
   .salon-opts .len-label{ font-family:'Poppins',sans-serif; font-size:0.72rem; font-weight:700; letter-spacing:0.09em; text-transform:uppercase;
     color:var(--ink-soft); text-shadow:none; margin:0.55rem 0 0.4rem 0.1rem; }
   .salon-opts .len-label:first-child{ margin-top:0; }
-  /* (v431) LE ROUGE GLISSE (voir ce bloc dans le script) : la pastille et sa
-     rangée blanche. Rien ici ne crée de couche au repos : la pastille
-     n'existe que le temps de sa glissade. */
-  .glisse-choix{ position:absolute; z-index:6; overflow:hidden; pointer-events:none; margin:0; padding:0; contain:layout paint style; }
-  .glisse-choix > .gc-calque{ position:absolute; width:0; height:0; overflow:visible; }
-  .glisse-choix .gc-copie{ position:absolute !important; margin:0 !important; box-sizing:border-box; min-width:0 !important; max-width:none !important; flex:none !important;
-    background:none !important; background-color:transparent !important; box-shadow:none !important; transform:none !important; transition:none !important; animation:none !important; pointer-events:none; }
-  .glisse-choix .gc-copie::before, .glisse-choix .gc-copie::after{ content:none !important; }
   .bk-choix, .bible-item, .lang-item{ --press-tint: transparent; }
   /* (!important : « .chip.active, .len-chip.sel » gardaient leur fondu de
      0,22 s, plus précis que cette règle — la puce prise se fondait encore,
@@ -8873,11 +8890,11 @@
   /* ----- Le texte posé sur le ciel ----- */
   .hero-title{ color:#EE6A2B; background:linear-gradient(180deg, #F8B84A 8%, #EE6A2B 92%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; text-shadow:none; filter:none; }
   .home-verse{ color:#3A3A40; filter:none; }
-  .home-verse .hv-ref{ color:#B8701E; font-weight:700; }
+  .home-verse .hv-ref{ color:var(--ref-verset); font-weight:700; }
   .rvl-regle, footer.hint, .host-note, .online-hero-sub, .code-hint, .end-sub, .end-best{ color:var(--ink-soft); text-shadow:none; }
   .parcours-h, .profile-name, .online-hero-title, .code-big, .end-title, .award-label{ color:var(--ink); text-shadow:none; }
   .grp-h, .jx-h, .field-label, .len-label, .code-label{ color:rgba(29,29,31,0.62); text-shadow:none; }
-  .end-eyebrow, .end-eyebrow.record{ color:#B8701E; text-shadow:none; }
+  .end-eyebrow, .end-eyebrow.record{ color:var(--ref-verset); text-shadow:none; }
   .end-eyebrow, .end-eyebrow.record{ font-family:'Poppins',sans-serif; font-style:normal; font-weight:700; font-size:0.9rem; letter-spacing:0; }   /* DA : les petits titres en Poppins, comme « Le savais-tu ? » ; Fraunces reste aux versets */
   .error-msg{ color:var(--error); text-shadow:none; }
   .grp-lien{ color:var(--ink-soft); text-shadow:none; }
@@ -8942,6 +8959,9 @@
   .parcours-sum.ps-semaine .sj{ flex:1 1 0; width:auto; }
   .parcours-sum .sj:not(.fait):not(.gele){ background:var(--case); color:var(--ink-soft); }
   .parcours-sum .sj.auj:not(.fait):not(.gele){ background:#DCDCE2; color:var(--ink); }
+  /* (v433) Les jours ont le rebord des autres pastilles (Progression, et la page de la flamme). */
+  html .sj[class]{ box-shadow:inset 0 -3px 0 rgba(0,0,0,0.075); padding-bottom:3px; }
+  html .sj:is(.fait, .gele)[class]{ box-shadow:inset 0 -3px 0 rgba(0,0,0,0.16); text-shadow:none; }
   .streak-chip.hot .ico{ animation:none; width:1.08rem; height:1.08rem; }   /* (v432) la même flamme, chaude ou non : la pastille ne change plus de largeur (rien ne bouge à côté) */
   .daily-card.revoir-card .rv-n{ min-width:2.15rem; height:2.15rem; padding:0 0.5rem 0.14rem; border-radius:var(--r-full);
     display:inline-flex; align-items:center; justify-content:center; font-size:1rem; box-shadow:inset 0 -3px 0 rgba(0,0,0,0.16); }
@@ -9157,10 +9177,15 @@
 
   /* (DA) LE TITRE ET LE VERSET RESTENT SUR DU CIEL. Le désert met une falaise
      derrière le début du verset : une brume de ciel, douce et sans bord (la
-     lumière du matin, pas un panneau), garde l'encre nette par-dessus. */
+     lumière du matin, pas un panneau), garde l'encre nette par-dessus.
+     (v433) ELLE S'ÉTEINT AVANT LES BORDS. « Lorsque je vais de l'accueil au
+     Parcours, ça fait comme un léger filet transparent, une petite ligne. » Il
+     en restait 11 % au bord de l'écran (44 % derrière les résultats) : invisible
+     au repos, ce bord devenait une ligne verticale dès que l'écran glissait.
+     Le dégradé finit maintenant à zéro exactement au bord. */
   .accueil > .hero{ isolation:isolate; }
   .accueil > .hero::before{ content:""; position:absolute; z-index:-1; left:-1rem; right:-1rem; top:30%; bottom:-14%; pointer-events:none;
-    background:radial-gradient(var(--brume-x, 70%) 52% at 50% 58%, rgba(240,248,251,0.86) 0%, rgba(240,248,251,0.6) 42%, rgba(240,248,251,0) 78%); }
+    background:radial-gradient(50% 40.5% at 50% 58%, rgba(240,248,251,0.86) 0%, rgba(240,248,251,0.6) 54%, rgba(240,248,251,0.13) 89%, rgba(240,248,251,0) 100%); }
 
   /* ===== (DA) L'ÉCRAN DE CHARGEMENT DANS LE MONDE CLAIR =====
      Il se posait déjà sur le décor, mais avec les réglages du décor sombre :
@@ -9272,7 +9297,7 @@
   .em-cup{ width:104%; flex-shrink:0; filter:drop-shadow(0 8px 12px rgba(0,0,0,0.16)); }
   .end-hero, .online-hero, .profile-card{ position:relative; isolation:isolate; }
   .end-hero::before, .online-hero::before, .profile-card::before{ content:""; position:absolute; z-index:-1; left:-1rem; right:-1rem; top:34%; bottom:-30%; pointer-events:none;
-    background:radial-gradient(var(--brume-x, 70%) 47% at 50% 53%, rgba(240,248,251,0.9) 0%, rgba(240,248,251,0.74) 52%, rgba(240,248,251,0) 100%); }
+    background:radial-gradient(50% 44% at 50% 53%, rgba(240,248,251,0.9) 0%, rgba(240,248,251,0.76) 54%, rgba(240,248,251,0.5) 76%, rgba(240,248,251,0.14) 92%, rgba(240,248,251,0) 100%); }
   .online-hero::before, .profile-card::before{ top:22%; bottom:-22%; }
   .end-hero .end-sub, .online-hero .online-hero-sub{ color:rgba(29,29,31,0.78); font-weight:500; }
   /* UN TITRE POSÉ SUR LE DÉCOR VA DANS UNE PASTILLE BLANCHE — la même règle partout : « Qui a
@@ -9287,8 +9312,6 @@
   html .award-label > .aw-pts{ color:var(--primary); font-weight:700; }
   html .parcours-h > small{ color:var(--ink-soft); }
   .adj-btn{ --glass-tint:var(--case); background-color:var(--case); }
-  /* Sur un grand écran la colonne est au milieu de la page : la brume s'éteint avant ses bords. */
-  @media (min-width:700px){ :root{ --brume-x:50%; } }
   @media (min-width:1350px) and (hover:hover) and (pointer:fine){ html.avec-barre .accueil > .home-cartes :is(.mode-desc, .dc-txt small, .pc-txt small){ font-size:0.78rem; } }
   /* Sur un petit portable, des pastilles un peu plus petites rendent leur air aux cartes. */
   @media (min-width:900px) and (max-height:720px) and (hover:hover) and (pointer:fine){
@@ -12109,7 +12132,7 @@ function ondeRanger(){
    et quand le lien ouvrait une page par-dessus, l'onde restait figée à mi-
    course jusqu'au toucher suivant (son animation ne finissait jamais sous la
    page). Un lien pâlit sous le doigt, c'est tout. */
-const LIENS_TEXTE = ".lien-conf, .grp-lien, .compte-supprimer";
+const LIENS_TEXTE = ".lien-conf, .compte-supprimer, .pv-signaler, .sheet-veil .grp-lien";   // (v433) « Les règles de la communauté » est un bouton (voir .grp-lien:active)
 /* ===== (v332) UN VISAGE NE SE TEINTE PAS =====
    « Supprimer le halo rose lorsque je clique sur ma photo de profil ou sur
    la photo de quelqu'un d'autre. » C'était l'onde du bouton qui porte le
@@ -12239,6 +12262,156 @@ const ondeLache = ()=>{
 };
 document.addEventListener("pointerup", ondeLache, { passive:true, capture:true });
 document.addEventListener("pointercancel", ondeLache, { passive:true, capture:true });
+/* ===== (v433) UN BOUTON S'ENFONCE DANS SON ÉPAISSEUR =====
+   « Un effet d'enfoncement : lorsque j'appuie sur un bouton, il s'enfonce.
+     Vraiment proprement, comme si le bouton s'enfonçait bien. »
+   L'ancien (scale 0,968, retiré en v429) RÉTRÉCISSAIT le bouton : à côté de
+   ses voisines restées grandes, une case avait l'air mal remplie, et certains
+   boutons s'enfonçaient, d'autres non. Celui-ci ne change aucune taille : la
+   face DESCEND dans le rebord qu'on voit dessous, comme une touche. Le bas du
+   bouton ne bouge pas (il est posé), le rebord se réduit à un pixel, l'ombre
+   portée disparaît avec la hauteur. Au lâcher, la face remonte.
+   UNE SEULE RÈGLE : ce qui a un rebord s'enfonce, de la hauteur de ce rebord ;
+   ce qui n'en a pas (une ligne, un lien, un onglet, un visage) garde sa teinte.
+   On lit donc le rebord sur le bouton lui-même : aucun n'est oublié, aucun
+   n'est à déclarer. Restent à part : l'interrupteur (sa bulle glisse), une
+   bulle de la discussion (on la lit, on ne l'appuie pas), et les pièces des
+   jeux qu'on prend au doigt.
+   « translate » seul, à part de « transform » : les deux ne se gênent pas. */
+const SANS_ENFONCER = ".switch, .bb-onglet, .b-bulle, .jx-livre, .jx-qui, .jx-ou, .jx-bout, .jx-pose, .hero-icon-btn, .hero-verse-card, .avatar-tap, .hero-profile, .grp-profil";
+let enfoncement = null;
+function rebordDe(cs){
+  const m = /0px -([\d.]+)px 0px 0px inset/.exec(cs.boxShadow || "");
+  return m ? parseFloat(m[1]) : 0;
+}
+function enfoncer(b){
+  const cs = getComputedStyle(b), rebord = rebordDe(cs);
+  if(!(rebord >= 2) || !b.animate) return null;
+  const n = Math.round((rebord - 1) * 10) / 10, h = b.offsetHeight, l = b.offsetWidth;
+  let ray = parseFloat(cs.borderBottomLeftRadius) || 0;
+  if(/%/.test(cs.borderBottomLeftRadius)) ray = ray / 100 * Math.min(h, l);
+  ray = Math.min(ray, h / 2, l / 2);
+  /* Ce qui dépasse du bouton (une pastille de compte sur un coin) ne se coupe pas. */
+  const rb = b.getBoundingClientRect();
+  const deborde = Array.prototype.some.call(b.children, c => { if(c.tagName === "svg" || getComputedStyle(c).visibility === "hidden") return false; const q = c.getBoundingClientRect(); return q.width > 0 && (q.top < rb.top - 1 || q.right > rb.right + 1 || q.left < rb.left - 1); });
+  const decoupe = (k) => "inset(0px 0px " + k + "px 0px round " + ray + "px)";
+  /* Le bouton garde le décalage qu'il a déjà (la roue et la flèche de l'en-tête sont relevées de 2 px). */
+  const d0 = /^(-?[\d.]+)px(?: (-?[\d.]+)px)?/.exec(cs.translate || ""), bx = d0 ? +d0[1] : 0, by = d0 ? +(d0[2] || 0) : 0;
+  const place = (k) => bx + "px " + Math.round((by + k) * 10) / 10 + "px";
+  const images = (de, vers) => deborde ? [{ translate:place(de) }, { translate:place(vers) }]
+    : [{ translate:place(de), clipPath:decoupe(de) }, { translate:place(vers), clipPath:decoupe(vers) }];
+  const e = { b, n, pose:performance.now(), remonte:false };
+  e.descente = b.animate(images(0, n), { duration:70, easing:"cubic-bezier(0.3,0,0.4,1)", fill:"forwards" });
+  e.lacher = ()=>{
+    if(e.remonte) return; e.remonte = true;
+    /* Un toucher bref se voit quand même : la face finit de descendre, puis remonte. */
+    const reste = Math.max(0, 70 - (performance.now() - e.pose));
+    setTimeout(()=>{
+      if(!b.isConnected){ try{ e.descente.cancel(); }catch(x){} return; }
+      const m = b.animate(images(n, 0), { duration:190, easing:"cubic-bezier(0.22,1,0.36,1)" });
+      try{ e.descente.cancel(); }catch(x){}
+      e.montee = m;
+      /* L'ombre portée revient en fondu, pas d'un coup. */
+      m.onfinish = ()=>{ try{
+        /* L'ombre de MAINTENANT : une case vient peut-être de devenir corail. */
+        const ombre = getComputedStyle(b).boxShadow;
+        const sans = ombre.replace(/rgba?\(([^)]*)\)( [^,]*)/g, (t, c, suite) => /inset/.test(suite) ? t : "rgba(0, 0, 0, 0)" + suite);
+        if(sans !== ombre) b.animate([{ boxShadow:sans }, { boxShadow:ombre }], { duration:130, easing:"ease-out" });
+      }catch(x){} };
+    }, reste);
+  };
+  return e;
+}
+(function(){
+  let attente = 0, x0 = 0, y0 = 0, cible = null;
+  const fini = ()=>{ if(attente){ clearTimeout(attente); attente = 0; } if(enfoncement){ enfoncement.lacher(); enfoncement = null; } cible = null; };
+  /* Dans une liste qui défile, on attend un souffle : un doigt qui fait défiler n'appuie sur rien. */
+  const defile = (b)=>{ for(let p = b.parentElement; p && p !== document.documentElement; p = p.parentElement){ if(p.scrollHeight > p.clientHeight + 8){ const o = getComputedStyle(p).overflowY; if(o === "auto" || o === "scroll") return true; } } return false; };
+  document.addEventListener("pointerdown", (e)=>{
+    fini();
+    if(e.button > 0) return;
+    const b = e.target && e.target.closest ? e.target.closest("button, .mode-card") : null;
+    if(!b || b.disabled || b.matches(SANS_ENFONCER) || b.classList.contains("is-waiting")) return;
+    if(appuiPose && appuiPose.cible && b !== appuiPose.cible && !b.contains(appuiPose.cible) && !(appuiPose.cible.closest && appuiPose.cible.closest("label"))) return;
+    x0 = e.clientX; y0 = e.clientY; cible = b;
+    if(defile(b)) attente = setTimeout(()=>{ attente = 0; if(cible === b && b.isConnected) enfoncement = enfoncer(b); }, 55);
+    else enfoncement = enfoncer(b);
+  }, { passive:true, capture:true });
+  document.addEventListener("pointermove", (e)=>{ if(cible && Math.hypot(e.clientX - x0, e.clientY - y0) > 9 && attente) fini(); }, { passive:true, capture:true });
+  document.addEventListener("pointerup", ()=>{
+    /* Un toucher plus court que l'attente : il s'enfonce et remonte d'un même geste. */
+    if(attente && cible && cible.isConnected){ clearTimeout(attente); attente = 0; enfoncement = enfoncer(cible); }
+    fini();
+  }, { passive:true, capture:true });
+  document.addEventListener("pointercancel", fini, { passive:true, capture:true });
+  window.addEventListener("blur", fini);
+})();
+/* ===== (v433) L'INTERRUPTEUR A SON GESTE, ET SON ICÔNE AUSSI =====
+   « Une petite animation qui rappelle le reste du jeu, lorsque la petite bulle
+     se met sur on ou off. » La bulle glisse en s'étirant vers où elle va, puis
+   se ramasse, comme la pastille de la barre du bas ; le vert avance SOUS elle,
+   du bord jusqu'au bout (et recule avec elle), au lieu de s'allumer d'un coup ;
+   et l'icône de la ligne fait son geste à elle, comme celles de la barre : la
+   note sautille, les ondes battent, la cloche sonne, la bestiole frétille.
+   Éteint, elle se pose, sans bruit. Rien n'en reste au repos. */
+function gesteIconeLigne(ico, allume){
+  const sv = ico && ico.querySelector("svg"); if(!sv || !sv.animate) return;
+  const joue = (images, duree, origine) => { sv.style.transformOrigin = origine; sv.animate(images, { duration:duree, easing:"ease-out" }).onfinish = ()=> sv.style.removeProperty("transform-origin"); };
+  const T0 = { transform:"none" };
+  if(!allume){ joue([T0, { transform:"scale(0.82)", offset:0.38 }, { transform:"scale(1.03)", offset:0.76 }, T0], 340, "50% 50%"); return; }
+  const c = ico.classList;
+  if(c.contains("mus")) joue([T0, { transform:"translateY(-2.4px) rotate(-11deg)", offset:0.24 }, { transform:"translateY(0) rotate(7deg)", offset:0.5 }, { transform:"translateY(-1.2px) rotate(-4deg)", offset:0.74 }, T0], 560, "40% 80%");
+  else if(c.contains("sfx")) joue([T0, { transform:"scaleY(0.55)", offset:0.16 }, { transform:"scaleY(1.2)", offset:0.36 }, { transform:"scaleY(0.74)", offset:0.56 }, { transform:"scaleY(1.08)", offset:0.78 }, T0], 560, "50% 50%");
+  else if(c.contains("ntf")) joue([T0, { transform:"rotate(17deg)", offset:0.18 }, { transform:"rotate(-14deg)", offset:0.4 }, { transform:"rotate(8deg)", offset:0.62 }, { transform:"rotate(-3deg)", offset:0.82 }, T0], 620, "50% 8%");
+  else if(c.contains("rap")) joue([T0, { transform:"rotate(-12deg)", offset:0.2 }, { transform:"rotate(10deg)", offset:0.45 }, { transform:"rotate(-5deg)", offset:0.7 }, T0], 520, "50% 55%");
+  else joue([T0, { transform:"translateY(-2.2px) scale(1.06)", offset:0.34 }, { transform:"translateY(0) scale(1.06,0.9)", offset:0.66 }, T0], 460, "50% 90%");
+}
+function gesteInterrupteur(sw){
+  if(!sw || !sw.animate) return;
+  const on = sw.classList.contains("on");
+  try{
+    const cadre = sw.getBoundingClientRect(), W = cadre.width, H = cadre.height, g = getComputedStyle(sw, "::after"), w = parseFloat(g.width) || 0, bord = parseFloat(g.left) || 2, course = W - w - 2 * bord;
+    const vert = getComputedStyle(document.documentElement).getPropertyValue("--pal-vert-b").trim() || "#0E9A4B", gris = "#E1E1E2";
+    /* L'avant de la bulle part d'abord, l'arrière suit : elle s'étire, puis se ramasse. */
+    const borne = (x) => Math.max(0, Math.min(1, x));
+    const devant = (t) => { const x = borne(t / 0.85); return 1 - (1 - x) * (1 - x); };
+    const derriere = (t) => { const x = borne((t - 0.1) / 0.9); return x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x); };
+    /* Le vert est une capsule SOUS la bulle : son bout arrondi l'accompagne, et elle couvre tout le rail
+       quand la bulle est posée. Trois bandes posées l'une sur l'autre (le bout, le corps, le gris), et
+       surtout pas « background-color » : Chrome l'anime à part et le peint alors en carré. */
+    const bande = (c) => "linear-gradient(" + c + "," + c + ")";
+    const images = "radial-gradient(closest-side," + vert + " calc(100% - 0.5px),transparent)," + bande(vert) + "," + bande(gris);
+    const bulle = [], rail = [], N = 24;
+    for(let k = 0; k <= N; k++){
+      const t = k / N, a = devant(t), r = derriere(t);
+      const gauche = course * (on ? r : 1 - a), droite = w + course * (on ? a : 1 - r);
+      /* Le bout du vert reste caché sous la bulle pendant qu'elle voyage ; il gagne le bout du rail quand elle y est. */
+      const dessous = gauche + H * 0.8, plein = on ? borne(t / 0.2) * (dessous + (W - dessous) * borne((t - 0.55) / 0.4))
+                                                  : (1 - borne((t - 0.78) / 0.22)) * (W + (dessous - W) * borne(t / 0.42));
+      bulle.push({ transform:"translateX(" + gauche.toFixed(2) + "px)", width:(droite - gauche).toFixed(2) + "px" });
+      rail.push({ backgroundImage:images, backgroundRepeat:"no-repeat", backgroundPosition:(plein - H).toFixed(2) + "px 0px, 0px 0px, 0px 0px",
+        backgroundSize:H + "px 100%, " + Math.max(0, plein - H / 2).toFixed(2) + "px 100%, 100% 100%" });
+    }
+    sw.animate(bulle, { duration:380, easing:"linear", pseudoElement:"::after" });
+    sw.animate(rail, { duration:380, easing:"linear" });
+  }catch(e){}
+  const ligne = sw.closest(".set-row");
+  try{ gesteIconeLigne(ligne && ligne.querySelector(".set-ico"), on); }catch(e){}
+}
+/* Un seul endroit pour tous : on regarde l'état avant et après le toucher. La permission des rappels
+   se demande d'abord au téléphone : on attend alors sa réponse (six secondes au plus). */
+document.addEventListener("click", (e)=>{
+  const sw = e.target && e.target.closest ? e.target.closest(".switch") : null;
+  if(!sw || sw.disabled) return;
+  const avant = sw.classList.contains("on"), id = sw.id, fin = performance.now() + 6000;
+  const voir = ()=>{
+    const s = sw.isConnected ? sw : (id ? document.getElementById(id) : null);
+    if(!s) return;
+    if(s.classList.contains("on") !== avant){ gesteInterrupteur(s); return; }
+    if(performance.now() < fin) requestAnimationFrame(voir);
+  };
+  queueMicrotask(()=> setTimeout(voir, 0));
+}, true);
 /* ===== (v345) CHAQUE ICÔNE À DÉGRADÉ PORTE SES PROPRES IDENTIFIANTS =====
    « Les flammes doivent être fixes, et pas réapparaître à chaque ouverture ou
    fermeture. » La flamme peint son dégradé PAR RÉFÉRENCE : fill="url(#flA)".
@@ -12376,10 +12549,10 @@ const ICONS = {
      autres (24 × 24, 1,9, bouts ronds). */
   chemin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.4" cy="19.2" r="1.8"/><circle cx="18.6" cy="4.8" r="1.8"/><path d="M7.2 19.2h7.6a3.4 3.4 0 0 0 0-6.8H9.2a3.4 3.4 0 0 1 0-6.8h7.6"/></svg>`,
   cadenas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5.2" y="10.4" width="13.6" height="9.8" rx="2.4"/><path d="M8.4 10.4V7.9a3.6 3.6 0 0 1 7.2 0v2.5"/></svg>`,
-  /* (v368) LES DIAMANTS, LES COFFRES, LA BOUTIQUE. Le diamant est plein, à
-     facettes (des voiles de blanc et d'ombre sur sa couleur, sans dégradé
-     nommé : il peut paraître dix fois dans une page) ; le coffre, la
-     boutique au trait, comme leurs voisins. */
+  /* (v368) LES DIAMANTS, LA BOUTIQUE. Le diamant est plein, à facettes (des
+     voiles de blanc et d'ombre sur sa couleur, sans dégradé nommé : il peut
+     paraître dix fois dans une page) ; la boutique au trait, comme ses
+     voisins. (v433) Plus de coffre au trait : voir coffreImg. */
   /* (v383) UNE GEMME, PAS UN DIAMANT DE DESSIN ANIMÉ. « Continue le travail
      sur les gemmes et tout ce qui va avec. » Le mot est « gemmes » depuis la
      v379 ; le dessin, lui, restait un diamant taillé en brillant, le 💎 de
@@ -12392,8 +12565,6 @@ const ICONS = {
      (ICONS.diamant) ne change pas. */
   diamant: gemmeSvg(0),
   diamantUni: `<svg viewBox="0 0 24 24" stroke="none"><polygon fill="currentColor" points="8,2.5 16,2.5 21,7.5 21,16.5 16,21.5 8,21.5 3,16.5 3,7.5"/><path fill="#fff" fill-opacity="0.5" d="M8 2.5 16 2.5 14.3 7 9.7 7ZM3 7.5 8 2.5 9.7 7 7 9.7Z"/><path fill="#fff" fill-opacity="0.62" d="M16 2.5 21 7.5 17 9.7 14.3 7Z"/><path fill="#fff" fill-opacity="0.18" d="M3 16.5 3 7.5 7 9.7 7 14.3Z"/><path fill="#000" fill-opacity="0.24" d="M21 16.5 16 21.5 14.3 17 17 14.3ZM8 21.5 3 16.5 7 14.3 9.7 17Z"/><path fill="#000" fill-opacity="0.34" d="M16 21.5 8 21.5 9.7 17 14.3 17Z"/><polygon fill="#fff" fill-opacity="0.28" points="9.7,7 14.3,7 7,14.3 7,9.7"/></svg>`,
-  coffre: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.4h16v7.8a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 18.2Z"/><path d="M4 10.4V8.6A4.6 4.6 0 0 1 8.6 4h6.8A4.6 4.6 0 0 1 20 8.6v1.8"/><rect x="10.2" y="9" width="3.6" height="4.4" rx="1"/></svg>`,
-  coffreOuvert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16v6.2A1.8 1.8 0 0 1 18.2 20H5.8A1.8 1.8 0 0 1 4 18.2Z"/><path d="M4.6 12 3.3 6.9a1.2 1.2 0 0 1 .9-1.5l13.3-2.7a1.2 1.2 0 0 1 1.4 1l1 4.6"/><line x1="12" y1="14.6" x2="12" y2="16.8"/></svg>`,
   boutique: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 8h12.8l-1 11.2a1.8 1.8 0 0 1-1.8 1.6H8.4a1.8 1.8 0 0 1-1.8-1.6Z"/><path d="M9 8V6.6a3 3 0 0 1 6 0V8"/></svg>`,
   couronne: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 8.2l4.1 3.9L12 5.4l4.3 6.7 4.1-3.9-1.7 10H5.3l-1.7-10Z"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
@@ -12942,25 +13113,18 @@ function pageDesLivres(actuel, action, min, note){
      <div class="bk-carte"><div class="bk-sec">${T("Nouveau Testament")}</div><div class="bk-grid">${nt.map(tuile).join("")}</div></div>
      <p class="alea-note">${note}</p>`);
 }
-/* ===== LA TUILE SE REMPLIT, PUIS LA PAGE REPART (v325) =====
-   Le même geste que les puces de l'écran d'avant (basculerChoix) : l'encre
-   part du doigt, la tuile quittée se vide vers la nouvelle. La page attendait
-   180 ms avant de repartir : on ne voyait que le premier tiers du rouge. Elle
-   attend maintenant que l'encre ait couvert la tuile — les huit premiers
-   dixièmes de sa course ; le dernier, qui finit d'arrondir les coins, se
-   joue pendant que la page s'en va. Un seul toucher compte, même tapé deux
-   fois. */
+/* ===== LA TUILE EST PRISE, PUIS LA PAGE REPART (v325, v433) =====
+   Le même geste que les cases de l'écran d'avant (basculerChoix). La page
+   attend qu'on ait vu la tuile corail avant de repartir. Un seul toucher
+   compte, même tapé deux fois. */
 function remplirLivre(v, i){
   if(v._choisi) return false;
   v._choisi = true;
-  let glisse = false;
-  try{ glisse = basculerChoix("#livreVeil .bk-choix", "sel", String(i)); }
+  try{ basculerChoix("#livreVeil .bk-choix", "sel", String(i)); }
   catch(e){ v.querySelectorAll(".bk-choix").forEach(x => x.classList.toggle("sel", x.dataset.i === String(i))); }
-  /* (v431) Le rouge glisse de l'ancien livre au nouveau (voir LE ROUGE
-     GLISSE) : la page repart aux huit dixièmes de la glissade, le dernier se
-     joue pendant qu'elle s'en va. Choisi d'un coup (premier choix, ancien
-     livre hors de l'écran) : le temps de le voir. */
-  const d = glisse ? Math.round(horlogeGlisse().ms * 0.85) : 320;
+  /* (v433) La tuile s'enfonce et remonte corail (voir LA CASE S'ENFONCE ET
+     REMONTE EN ROUGE) : la page repart une fois qu'on l'a vue posée. */
+  const d = 320;
   /* Seulement CETTE page : refermée au doigt puis rouverte entre-temps, la
      nouvelle ne doit pas repartir toute seule. */
   setTimeout(() => { if(document.getElementById("livreVeil") === v) fermerFeuilleGroupe("livreVeil"); }, d);
@@ -14954,6 +15118,7 @@ function closeModal(){
   if(!v) return;
   v.id = "";
   v.classList.add("closing");
+  teinteDuHaut();
   /* (v373) Fermée par ce qui vient de changer d'écran — son bouton a
      dessiné l'écran suivant juste avant de la fermer, et le glissement n'a
      pas encore commencé : elle part avec sa page (voir LA FENÊTRE PART AVEC
@@ -15521,7 +15686,24 @@ function majPages(){
      page qu'on tire (« tiree ») ne le couvre plus. */
   const couvre = ouvertes.some(v => v.classList.contains("page") && v.classList.contains("posee") && !v.classList.contains("tiree"));
   document.documentElement.classList.toggle("sous-page", couvre);
+  teinteDuHaut();
   retourTelephone(ouvertes.length);
+}
+/* ===== (v433) LE HAUT DE L'ÉCRAN D'IPHONE PREND LA COULEUR DE LA PAGE =====
+   Sur les captures de Taylor, l'heure et la batterie sont posées sur un voile
+   flou du système, teinté du bleu déclaré par le jeu (« theme-color »). Sur le
+   ciel, rien à dire ; sur une page grise (la série, les Réglages), cela
+   faisait un nuage bleu. Une page grise qui couvre l'écran annonce donc son
+   gris, et le ciel reprend son bleu dès qu'elle repart. iPhone et iPad
+   seulement : ailleurs, cette couleur peint la barre du système. */
+function teinteDuHaut(){
+  try{
+    if(!IS_IOS) return;
+    const m = document.querySelector('meta[name="theme-color"]'); if(!m) return;
+    const grise = document.querySelector(".sheet-veil.page.posee:not(.closing):not(.tiree):not(#photoGrandVeil), .modal-veil.fete-page:not(.closing)");
+    const c = grise ? "#F2F2F7" : "#55B3E7";
+    if(m.content !== c) m.content = c;
+  }catch(e){}
 }
 /* ===== LE BOUTON « RETOUR » DU TÉLÉPHONE REFERME LA PAGE =====
    Sur Android, le geste ou le bouton retour fermait l'application entière,
@@ -25400,29 +25582,17 @@ function finirEncre(c, apres, duree, avance, attente){
    vers la nouvelle) a laissé la place au plus simple des gestes : la classe
    change, la puce est corail à l'image même. On efface au passage tout ce
    qu'une encre en vol aurait pu laisser sur la puce. */
-/* ===== (v431) LE ROUGE GLISSE D'UNE CASE À L'AUTRE =====
-   « Pour la durée de la partie, etc., je veux l'animation du rouge qui se
-     propage pour aller remplir la case : le rouge qui sort d'une case pour
-     aller remplir une autre case, exactement la même animation à
-     l'identique [que la barre du bas]. Tu le fais pour tous les modes. »
-   « Le remplissage ne doit jamais être grisé à quelque moment que ce soit :
-     toujours de la même couleur exacte. »
-   C'est le geste de la pastille de la barre du bas (voir LE BLANC N'EXISTE
-   QUE SOUS LE CORAIL), repris pièce pour pièce :
-   — une pastille corail, copie exacte de la case choisie (son fond, son
-     arrondi, son relief), part de l'ancienne case et glisse jusqu'à la
-     nouvelle, par une translation que le téléphone joue seul ;
-   — elle porte la rangée en blanc, posée exactement sur la vraie, qui glisse
-     d'autant en sens inverse : les deux mouvements s'annulent à chaque image,
-     et un mot devient blanc à mesure que le corail le couvre, au pixel près ;
-   — la même horloge : la durée et la courbe sont lues dans --tr-plie, celle
-     de la barre. Un toucher pendant la glissade repart d'où elle est.
-   Les vraies cases ne changent jamais de couleur en route : sombres et
-   claires dessous, corail et blanc dans la pastille. La case visée ne prend
-   sa classe qu'à l'arrivée, dans la même image où la pastille s'en va : rien
-   ne pâlit, rien ne grise (plus aucun voile d'appui sur une case qu'on
-   choisit : voir L'APPUI). Sans case de départ visible (premier choix, une
-   case hors de l'écran), le choix se pose d'un coup, comme avant. */
+/* ===== (v433) LA CASE S'ENFONCE ET REMONTE EN ROUGE =====
+   « Pour les différents modes, l'animation des boutons : si je passe de toute
+     la Bible à l'Ancien Testament, l'animation qui se fait est absolument
+     dégueulasse. Lorsque j'appuie sur le bouton, ça passe directement au
+     bouton où j'ai décidé d'appuyer, sans pour autant avoir une animation du
+     rouge qui se déplace. »
+   La pastille corail qui voyageait d'une case à l'autre (v431) est retirée.
+   Il ne reste que le geste de tous les boutons (voir UN BOUTON S'ENFONCE) : la
+   case descend sous le doigt et remonte corail ; l'ancienne redevient grise à
+   la même image. Aucun rouge ne se déplace, aucune teinte ne se fond. */
+/* L'horloge de la pastille de la barre du bas (durée et courbe de --tr-plie). */
 let glisseHorloge = null;
 function horlogeGlisse(){
   if(glisseHorloge) return glisseHorloge;
@@ -25434,104 +25604,15 @@ function horlogeGlisse(){
   }catch(e){}
   return (glisseHorloge = { ms, courbe });
 }
-function caseVisible(e){
-  if(!e || !e.isConnected || !e.getClientRects().length) return false;
-  const r = e.getBoundingClientRect();
-  return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-}
-/* La pastille en route dans ce groupe : on repart d'où elle est. */
-function glisseEnCours(selecteur){
-  const g = document.querySelector('.glisse-choix[data-groupe="' + CSS.escape(selecteur) + '"]');
-  return g && g.isConnected ? g : null;
-}
-function glisserChoix(selecteur, classe, avant, apres, tous){
-  if(document.hidden || !caseVisible(apres)) return false;
-  const encours = glisseEnCours(selecteur);
-  const depart = encours || avant;
-  if(!depart || depart === apres || !caseVisible(depart)) return false;
-  /* Le conteneur commun le plus proche : la rangée, la grille, la carte. */
-  let c = (avant && avant.isConnected ? avant : apres).parentElement;
-  while(c && !(c.contains(apres) && (!avant || c.contains(avant)) && (!encours || c.contains(encours)))) c = c.parentElement;
-  if(!c || c === document.body || c === document.documentElement) return false;
-  const h = horlogeGlisse();
-  const cr = c.getBoundingClientRect();
-  const rel = (e)=>{ const r = e.getBoundingClientRect();
-    return { x: r.left - cr.left - c.clientLeft + c.scrollLeft, y: r.top - cr.top - c.clientTop + c.scrollTop, w: r.width, h: r.height }; };
-  const a = rel(depart), b = rel(apres);
-  /* La matière de la pastille : celle de la case CHOISIE (l'ancienne, qui
-     porte encore sa classe ; ou la pastille déjà en route). */
-  let mat;
-  if(encours) mat = encours._mat;
-  else {
-    const cs = getComputedStyle(avant);
-    mat = { fond: cs.backgroundColor, image: cs.backgroundImage, rayon: cs.borderRadius, ombre: cs.boxShadow };
-  }
-  if(encours){ try{ encours.getAnimations({ subtree:true }).forEach(x => x.cancel()); }catch(e){} encours.remove(); }
-  if(getComputedStyle(c).position === "static"){ c.style.position = "relative"; c._glissePose = true; }
-  const g = document.createElement("div");
-  g.className = "glisse-choix"; g.dataset.groupe = selecteur; g._mat = mat; g._cible = apres;
-  g.setAttribute("aria-hidden", "true");
-  g.style.cssText = `left:${a.x}px; top:${a.y}px; width:${a.w}px; height:${a.h}px; border-radius:${mat.rayon};`
-    + `background-color:${mat.fond}; background-image:${mat.image}; box-shadow:${mat.ombre};`;
-  const calque = document.createElement("div");
-  calque.className = "gc-calque";
-  calque.style.cssText = `left:${-a.x}px; top:${-a.y}px;`;
-  tous.forEach(e=>{
-    if(!c.contains(e) || !e.getClientRects().length) return;
-    const q = rel(e), k = e.cloneNode(true);
-    k.removeAttribute("id"); k.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
-    k.removeAttribute("onclick"); k.setAttribute("tabindex", "-1");
-    k.classList.remove("onde", "onde-part", "eclat", "remplit", "devide", "encre-sort", "goutte-puce", "encre-posee");
-    k.classList.add(classe, "gc-copie");
-    k.style.cssText = `left:${q.x}px; top:${q.y}px; width:${q.w}px; height:${q.h}px;`;
-    calque.appendChild(k);
-  });
-  g.appendChild(calque);
-  c.appendChild(g);
-  const fin = ()=>{
-    if(!g.isConnected) return;
-    if(apres.isConnected && apres.dataset.k === g._k && !apres.classList.contains(classe)) apres.classList.add(classe);
-    g.remove();
-    if(c._glissePose && !c.querySelector(".glisse-choix")){ c.style.removeProperty("position"); c._glissePose = false; }
-  };
-  g._k = apres.dataset.k;
-  const opt = { duration: h.ms, easing: h.courbe, fill: "forwards" };
-  let anim;
-  if(Math.abs(a.w - b.w) < 1.5 && Math.abs(a.h - b.h) < 1.5){
-    const dx = b.x - a.x, dy = b.y - a.y;
-    anim = g.animate([{ transform:"translate(0px,0px)" }, { transform:`translate(${dx}px,${dy}px)` }], opt);
-    calque.animate([{ transform:"translate(0px,0px)" }, { transform:`translate(${-dx}px,${-dy}px)` }], opt);
-  } else {
-    /* Deux cases de tailles différentes (un testament et « Un livre ») : la
-       pastille change de boîte en route, son calque la suit. */
-    const rb = getComputedStyle(apres).borderRadius || mat.rayon;
-    anim = g.animate([{ left:a.x+"px", top:a.y+"px", width:a.w+"px", height:a.h+"px", borderRadius:mat.rayon },
-                      { left:b.x+"px", top:b.y+"px", width:b.w+"px", height:b.h+"px", borderRadius:rb }], opt);
-    calque.animate([{ left:-a.x+"px", top:-a.y+"px" }, { left:-b.x+"px", top:-b.y+"px" }], opt);
-  }
-  anim.onfinish = fin;
-  /* Le filet : une page cachée ne joue plus ses animations. */
-  setTimeout(fin, h.ms + 400);
-  return true;
-}
 function basculerChoix(selecteur, classe, k){
-  const tous = Array.from(document.querySelectorAll(selecteur));
-  const avant = tous.find(c => c.classList.contains(classe) && c.dataset.k !== k) || null;
-  const apres = tous.find(c => c.dataset.k === k) || null;
-  let glisse = false;
-  try{ glisse = !!apres && !apres.classList.contains(classe) && glisserChoix(selecteur, classe, avant, apres, tous); }catch(e){ glisse = false; }
-  if(!glisse){ const g = glisseEnCours(selecteur); if(g) g.remove(); }
-  tous.forEach(c=>{
+  document.querySelectorAll(selecteur).forEach(c=>{
     const choisie = c.dataset.k === k;
     c._doigt = 0; c._encre = null;
     if(c._couvreF){ try{ cancelAnimationFrame(c._couvreF); }catch(e){} c._couvreF = 0; }
     c.classList.remove("remplit", "devide", "encre-sort", "goutte-puce", "encre-posee");
     c.style.removeProperty("--glass-tint");
-    /* La case visée attend la pastille (voir LE ROUGE GLISSE). */
-    const voulu = choisie && !glisse;
-    if(c.classList.contains(classe) !== voulu) c.classList.toggle(classe, voulu);
+    if(c.classList.contains(classe) !== choisie) c.classList.toggle(classe, choisie);
   });
-  return glisse;
 }
 function setLength(key){
   state.lengthKey = key;
@@ -26391,6 +26472,7 @@ function feterFlamme(n, apres){
   };
   veil.querySelector("#modalOk").onclick = suite;
   veil.addEventListener("click", (e)=>{ if(e.target === veil) suite(); });
+  teinteDuHaut();
 }
 function checkAchievements(opts){
   const p = loadProgress(), d = achDerived(p), newly = [];
@@ -27318,7 +27400,7 @@ function renderChemin(){
         ${tete}
         <span class="ch-jauge" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}"><i style="--p:${(faites / total).toFixed(4)}"></i></span>
         <span class="ch-ligne"><small class="ch-compte">${escapeHtml(Tf(faites > 1 ? "{n} leçons sur {t}" : "{n} leçon sur {t}", { n:faites, t:total }))}</small><small class="ch-pct">${escapeHtml(pct)}</small></span>
-        <small class="ch-aide${but.coffre ? " ch-but" : ""}">${but.coffre ? `<span class="ico">${ICONS.coffre}</span>` : ""}${escapeHtml(but.mot)}</small>
+        <small class="ch-aide${but.coffre ? " ch-but" : ""}">${but.coffre ? `<span class="ch-but-coffre" aria-hidden="true">${coffreImg("pret")}</span>` : ""}${escapeHtml(but.mot)}</small>
       </button>
       <button class="ch-diamants" onclick="ouvrirBoutique()" aria-label="${escapeHtml(Tf(solde > 1 ? "{n} gemmes · Boutique" : "{n} gemme · Boutique", { n:solde }))}"><span class="ico">${ICONS.diamant}</span><b>${solde}</b><span class="chev">${ICONS.chevronRight}</span></button>
     </div>
@@ -40454,8 +40536,8 @@ function renderPlay(){
     let cls = "option-btn";
     let trailingIcon = "";
     if(state.revealed){
-      if(opt===q.correct){ cls+=" correct" + (pop?" reveal-pop":""); trailingIcon = `<span class="opt-icon">${plein("coche")}</span>`; }
-      else if(state.mode==="solo" && opt===state.soloSelected){ cls+=" incorrect" + (pop?" reveal-shake":""); trailingIcon = `<span class="opt-icon">${plein("croixReponse")}</span>`; }
+      if(opt===q.correct){ cls+=" correct"; trailingIcon = `<span class="opt-icon">${plein("coche")}</span>`; }
+      else if(state.mode==="solo" && opt===state.soloSelected){ cls+=" incorrect"; trailingIcon = `<span class="opt-icon">${plein("croixReponse")}</span>`; }
       else { cls+=" dim"; }
     }
     const interactive = state.mode==="solo" && !state.revealed;
@@ -42062,8 +42144,8 @@ function renderOnlinePlay(){
     const letter=["A","B","C","D"][idx];
     let cls="option-btn";
     if(net.revealed){
-      if(opt===q.correct) cls+=" correct"+(pop?" reveal-pop":"");
-      else if(opt===net.selected) cls+=" incorrect"+(pop?" reveal-shake":"");
+      if(opt===q.correct) cls+=" correct";
+      else if(opt===net.selected) cls+=" incorrect";
       else cls+=" dim";
     }
     if(!net.revealed){
@@ -43386,9 +43468,25 @@ function positionsDuJeu(app){
     o.reponses = Array.prototype.map.call(g.querySelectorAll(":scope > .option-btn"), e => { const r = e.getBoundingClientRect(); return { x: r.left - rg.left, y: r.top - rg.top }; }); }
   return o;
 }
+/* (v433) LA VERSION FINALE, TOUT DE SUITE. « Le bouton rouge s'affiche
+   parfaitement, mais assez lentement : il faut que sa version finale soit
+   affichée dès qu'il apparaît, et qu'elle n'apparaisse pas à la suite. » Un
+   halo s'élargissait 0,58 s autour de la réponse, rouge ou verte ; tant qu'il
+   jouait, il REMPLAÇAIT l'ombre du bouton : son rebord n'arrivait qu'à la fin.
+   Il n'y a plus de halo. Et ce qui arrive dessous (« Le savais-tu ? »,
+   « Question suivante », « Qui a trouvé… ») n'apparaît plus en fondu : entier
+   dès la première image, il monte d'un bloc avec les réponses. */
 function glisserApresRevelation(ecran, avant){
   const ms = msPli();
   let bouge = false;
+  const repere = ecran.querySelector(".options-grid:not(.jx-zone *)") ? ".options-grid:not(.jx-zone *)" : ".jx-zone";
+  const er = ecran.querySelector(repere), suite = er && avant[repere] != null ? avant[repere] - er.getBoundingClientRect().top : 0;
+  if(Math.abs(suite) >= 1) ecran.querySelectorAll(".reveal-in").forEach(e => {
+    e.style.transition = "none"; e.style.transform = "translateY(" + suite.toFixed(2) + "px)";
+    void e.offsetHeight;
+    e.style.transition = "transform " + tempoPli(); e.style.transform = "";
+    setTimeout(()=>{ e.style.removeProperty("transition"); e.style.removeProperty("transform"); }, ms + 40);
+  });
   JEU_GLISSE.forEach(sel => {
     const e = ecran.querySelector(sel);
     if(!e || avant[sel] == null) return;

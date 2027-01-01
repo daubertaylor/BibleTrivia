@@ -7,7 +7,7 @@
    vrai sélecteur du téléphone) et son interrupteur. Le banc joue un joueur,
    jeu installé, notifications accordées, et lit ce qui part vers le serveur
    (la fonction push_enregistrer) :
-     1. la rangée de la prière est là, éteinte, à 7 h, avec sa bougie au trait
+     1. la rangée de la prière est là, éteinte, à 7 h, avec sa bougie pleine
         (ICONS.priere) ; celle de la lecture n'y est plus ;
      2. allumer la prière : abonnement, puis p_priere = l'heure en minutes,
         p_lecture = -1, p_jeu = false (les rappels du jeu restent éteints) ;
@@ -111,14 +111,14 @@ const regler = async (p, sel, v) => { await p.evaluate(([s, v]) => { const i = d
     heure: document.getElementById('hPriere') && document.getElementById('hPriere').value,
     allume: !!(document.getElementById('swPriere') && document.getElementById('swPriere').classList.contains('on')),
     noms: [...document.querySelectorAll('.rh-row .set-txt b')].map(b => b.textContent),
-    /* (v391) La bougie au trait (ICONS.priere), comparée telle que le
+    /* (v432) La bougie pleine, comme toutes les icônes de rangée (plein("priere")), comparée telle que le
        navigateur l'écrit, pas telle que la source la tape. Elle remplace le
        logo plein des groupes (« Bougie »), qui avait lui-même remplacé, par
        erreur, la note de musique. */
-    bougie: (() => { const d = document.createElement('span'); d.innerHTML = ICONS.priere; const ico = document.querySelector('#rowPriere .set-ico'); return !!ico && ico.innerHTML === d.innerHTML; })(),
+    bougie: (() => { const d = document.createElement('span'); d.innerHTML = plein('priere'); const ico = document.querySelector('#rowPriere .set-ico'); return !!ico && ico.innerHTML === d.innerHTML; })(),
   }));
   dire(r1.priere && !r1.lecture && r1.noms.length === 1, '1. une seule rangée, la prière (la lecture est retirée) : ' + r1.noms.join(', '));
-  dire(r1.bougie, '   la prière a la bougie au trait');
+  dire(r1.bougie, '   la prière a la bougie pleine');
   dire(r1.heure === '07:00' && !r1.allume, '   éteinte, à son heure par défaut ' + r1.heure);
 
   await toucher(p, '#swPriere');
