@@ -31,8 +31,7 @@ const ECRANS = [
     const A = await g(a), B = await g(b), W = A.width; const col = (X) => { let m = 0; for (let y = 0; y < A.height; y++) { const k = (y * W + X) * 4; m = Math.max(m, Math.abs(A.data[k] - B.data[k]), Math.abs(A.data[k + 1] - B.data[k + 1]), Math.abs(A.data[k + 2] - B.data[k + 2])); } return m; };
     return { bords: [col(0), col(1), col(W - 2), col(W - 1)], milieu: col(W >> 1) }; }, [a, b]);
   let brumes = 0;
-  for (const [nom, aller] of ECRANS) {
-    await p.evaluate(aller); await p.waitForTimeout(1300);
+  const mesurer = async () => {
     /* On écarte l'écran de 60 px : ses bords entrent dans la photo. */
     await p.evaluate(() => { document.getElementById('filetStyle')?.remove(); const s = document.createElement('style'); s.id = 'filetStyle'; s.textContent = '*, *::before, *::after{ animation-play-state:paused !important; } #app > .screen :not(.hero):not(.accueil):not(.end-hero):not(.online-hero):not(.profile-card){ visibility:hidden !important; } .hero > *, .end-hero > *, .online-hero > *, .profile-card > *{ visibility:hidden !important; } #barreBas, .toast, #achToast{ visibility:hidden !important; }'; document.head.appendChild(s); });
     await p.waitForTimeout(150);
@@ -41,11 +40,19 @@ const ECRANS = [
     await p.waitForTimeout(150);
     const sans = (await p.screenshot()).toString('base64');
     const r = await lire(avec, sans);
-    if (r.milieu > 4) brumes++;
     await p.evaluate(() => { document.getElementById('filetStyle').remove(); const s = document.querySelector('#app > .screen:not(.screen-exit)'); if (s) s.style.removeProperty('visibility'); });
+    return r;
+  };
+  const temoin = async () => { await p.evaluate(ECRANS[0][1]); await p.waitForTimeout(1300); await p.evaluate(() => { const s = document.createElement('style'); s.id = 'temoinBrume'; s.textContent = '.accueil > .hero::before{ content:""; position:absolute; z-index:-1; left:-1rem; right:-1rem; top:30%; bottom:-14%; background:rgba(200,220,240,0.9); }'; document.head.appendChild(s); }); return mesurer(); };
+  for (const [nom, aller] of ECRANS) {
+    await p.evaluate(aller); await p.waitForTimeout(1300);
+    const r = await mesurer(); if (r.milieu > 4) brumes++;
     dit(nom + ' : rien n\'est peint sur ses bords', Math.max(...r.bords) <= 2, 'bords ' + r.bords.join(' ') + ', milieu ' + r.milieu);
   }
-  dit('la mesure voit bien la brume au milieu d\'au moins deux écrans', brumes >= 2, brumes + ' écran(s)');
+  /* (v436) Le fond est uni : plus aucune brume derrière un écran. Et pour être sûr que la mesure en verrait une,
+     on en pose une fausse sur l'Accueil, coupée net aux bords : elle doit la voir, au milieu et sur les bords. */
+  dit('le fond uni : plus rien n\'est peint derrière le contenu d\'un écran', brumes === 0, brumes + ' écran(s)');
+  const t = await temoin(); dit('la mesure verrait une brume (témoin posé exprès)', t.milieu > 4 && Math.max(...t.bords) > 2, JSON.stringify(t));
   dit('aucune erreur', errs.length === 0, errs.slice(0, 2).join(' | '));
   await nav.close();
   console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  Tout est bon.');
