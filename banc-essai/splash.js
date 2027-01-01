@@ -18,7 +18,7 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html', VERT = 'rgb(15, 169, 104)';
 let ko = 0; const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  ') + q + (d ? '   (' + String(d).slice(0, 300) + ')' : '')); };
-const mesure = () => { const q = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, h: r.top, b: r.bottom, l: r.width }; }; const d = document.getElementById('depart').getBoundingClientRect();
+const mesure = () => { const q = (s) => { const r = document.querySelector('#depart ' + s).getBoundingClientRect(); return { x: r.left + r.width / 2, h: r.top, b: r.bottom, l: r.width }; }; const d = document.getElementById('depart').getBoundingClientRect();
   return { fond: getComputedStyle(document.getElementById('depart')).backgroundColor, plein: d.width === innerWidth && d.height === innerHeight, t: q('.dp-tete'), m: q('.dp-mot'), W: innerWidth, H: innerHeight }; };
 const bon = (m) => m.fond === VERT && m.plein && Math.abs(m.t.x - m.W / 2) < 1 && Math.abs(m.m.x - m.W / 2) < 1 && m.t.h > 0 && m.t.b + 12 < m.m.h && m.m.b < m.H - 10 && m.t.l < m.W * 0.6;
 (async () => {
