@@ -62,7 +62,11 @@ const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
     });
     if(!r.length){ console.log('  ' + ecran + ' : aucune rangée avec une puce choisie'); continue; }
     for(const o of r){
-      const bon = o.ombreChoisie === o.ombreLibre;
+      /* (v432) Le rebord de la DA est au même endroit sur les deux, plus marqué sur la case
+         corail : on compare la forme (décalages, flou, étalement, côté), pas sa force — et une
+         ombre qui n'est pas neutre reste un halo. */
+      const forme = (t) => t.replace(/rgba\(0, 0, 0, [\d.]+\)/g, 'neutre');
+      const bon = forme(o.ombreChoisie) === forme(o.ombreLibre) && !/rgb/.test(forme(o.ombreChoisie));
       const change = o.fondChoisie !== o.fondLibre;
       if(!bon || !change) ko++;
       console.log('  ' + (bon && change ? 'OK ' : 'KO ') + (ecran + ' / ' + o.groupe).padEnd(34)

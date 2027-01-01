@@ -98,14 +98,14 @@ const reglages = (p) => p.evaluate(async () => {
             doigt: s ? Math.round(s.getBoundingClientRect().height) : 0, uneLigne: l ? Math.round(l.getBoundingClientRect().height) : 0 };
         });
         dit('2. le volume tient sur une ligne (pastille, mot, curseur, valeur), plus de seconde rangée, 44 px au doigt', v.ligne && v.dedans && v.ancienne === 0 && v.doigt >= 40 && v.uneLigne < 80, JSON.stringify(v));
-        /* 9. les icônes des Réglages : une couleur par groupe, une ombre neutre, un trait de 2 */
+        /* 9. les icônes des Réglages : une couleur par groupe, un rebord neutre, des glyphes pleins */
         const ic = await p.evaluate(() => {
           const groupes = [...document.querySelectorAll('#settingsVeil .reglages .set-groupe')].map(g => [...new Set([...g.querySelectorAll('.set-ico')].map(i => getComputedStyle(i).backgroundImage))]);
-          const ombres = [...document.querySelectorAll('#settingsVeil .set-ico')].map(i => getComputedStyle(i).boxShadow).filter(b => !/rgba\(36, 24, 12, 0\.2\)/.test(b));
-          const traits = [...document.querySelectorAll('#settingsVeil .set-ico svg :is(path, line, circle, rect, polyline)')].map(e => getComputedStyle(e).strokeWidth).filter(w => w !== '2px');
+          const ombres = [...document.querySelectorAll('#settingsVeil .set-ico')].map(i => getComputedStyle(i).boxShadow).filter(b => !/^rgba\(0, 0, 0, 0\.16\) 0px -4px 0px 0px inset$/.test(b));
+          const traits = [...document.querySelectorAll('#settingsVeil .set-ico svg')].filter(s => !s.classList.contains('plein')).map(s => s.outerHTML.slice(0, 60));   // (v432) des glyphes pleins
           return { couleurs: groupes.map(g => g.length), ombres: ombres.slice(0, 2), traits: [...new Set(traits)] };
         });
-        dit('9. Réglages : une couleur par groupe, la même ombre neutre partout, des traits de 2', ic.couleurs.every(n => n <= 1) && !ic.ombres.length && !ic.traits.length, JSON.stringify(ic));
+        dit('9. Réglages : une couleur par groupe, le même rebord neutre partout, des glyphes pleins', ic.couleurs.every(n => n <= 1) && !ic.ombres.length && !ic.traits.length, JSON.stringify(ic));
       }
       await ctx.close();
     }
@@ -219,13 +219,13 @@ const reglages = (p) => p.evaluate(async () => {
         const gauches = [...new Set(b.map(x => Math.round(x.getBoundingClientRect().left)))];
         const der = b[b.length - 1], hr = h.getBoundingClientRect();
         const sousTitres = [...h.querySelectorAll('.mode-desc')].map(d => d.getClientRects().length <= 1 && d.getBoundingClientRect().height < parseFloat(getComputedStyle(d).fontSize) * 1.7);
-        const ombres = [...document.querySelectorAll('.accueil .mode-icon')].map(i => getComputedStyle(i).boxShadow).filter(s => !/rgba\(36, 24, 12, 0\.2\)/.test(s));
-        const traits = [...new Set([...document.querySelectorAll('.accueil .mode-icon svg :is(path, line, circle, rect, polyline, polygon)')].map(e => getComputedStyle(e).strokeWidth))];
+        const ombres = [...document.querySelectorAll('.accueil .mode-icon')].map(i => getComputedStyle(i).boxShadow).filter(s => !/^rgba\(0, 0, 0, 0\.16\) 0px -4px 0px 0px inset$/.test(s));
+        const traits = [...document.querySelectorAll('.accueil .mode-icon svg')].filter(s => !s.classList.contains('plein')).length;   // (v432) des glyphes pleins
         return { grille: getComputedStyle(h).display === 'grid', colonnes: gauches.length, pleine: Math.abs(der.getBoundingClientRect().width - hr.width) <= 1, uneLigne: sousTitres.every(Boolean), ombres: ombres.length, traits, bas: Math.round(h.getBoundingClientRect().bottom), H: innerHeight };
       });
       if (grille) dit('8. ' + nom + ' : deux colonnes, la dernière carte sur toute la largeur, chaque sous-titre sur une ligne', r.grille && r.colonnes === 2 && r.pleine && r.uneLigne && r.bas <= r.H, JSON.stringify(r));
       else dit('8. ' + nom + ' : une seule colonne, comme avant', !r.grille && r.colonnes === 1, JSON.stringify(r));
-      if (nom === 'iPhone 390 × 844') dit('9. accueil : la même ombre neutre sous chaque pastille, des pictogrammes au trait de 2', r.ombres === 0 && r.traits.length === 1 && r.traits[0] === '2px', JSON.stringify({ ombres: r.ombres, traits: r.traits }));
+      if (nom === 'iPhone 390 × 844') dit('9. accueil : le même rebord neutre sous chaque pastille, des pictogrammes pleins', r.ombres === 0 && r.traits === 0, JSON.stringify({ ombres: r.ombres, traits: r.traits }));
       await ctx.close();
     }
 

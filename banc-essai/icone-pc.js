@@ -10,7 +10,7 @@
      2. les cartes gardent leur air : 14 px au moins entre elles et au-dessus
         de la barre (ou ce qu'elles avaient, si c'était moins) ;
      3. la page ne défile pas ;
-     4. le halo tient entier, à 4 px au moins du haut de l'écran ;
+     4. son cadre blanc (5 px, v432 ; c'était un halo doré) tient entier, à 4 px au moins du haut de l'écran ;
      5. elle ne dépasse pas son plafond (9,8 rem) ;
    puis :
      6. la fenêtre agrandie, l'icône est refaite à la nouvelle place ;
@@ -44,7 +44,7 @@ const relever = (p) => p.evaluate(() => {
     const c = [...ec.querySelectorAll('.home-cartes > .mode-card, .home-cartes > .parcours-card')].map(x => x.getBoundingClientRect());
     const barre = document.getElementById('barreBas').getBoundingClientRect();
     const app = document.getElementById('app');
-    return { icone: ic.offsetWidth, halo: Math.round(wr.top - wr.height * 0.22), ecart: Math.round(c[1].top - c[0].bottom),
+    return { icone: ic.offsetWidth, halo: Math.round(wr.top - 5), ecart: Math.round(c[1].top - c[0].bottom),
              dessous: Math.round(barre.top - c[c.length - 1].bottom), deborde: app.scrollHeight - app.clientHeight };
   };
   const avec = m(), classe = z.classList.contains('hero-pc'), val = z.style.getPropertyValue('--hero-pc');
@@ -76,7 +76,7 @@ const relever = (p) => p.evaluate(() => {
     dit('1. l\'icône ne rapetisse jamais, et grandit là où la place le permet', !pire.recule && gagne >= 5, gagne + ' fenêtres sur ' + tailles.length + ' lui font de la place');
     dit('2. les cartes gardent leur air (14 px au moins entre elles et au-dessus de la barre)', pire.air, pire.airTxt.join(', '));
     dit('3. la page ne défile pas', pire.deborde <= 0, 'dépassement le plus grand : ' + pire.deborde + ' px');
-    dit('4. le halo tient entier, à 4 px au moins du haut de l\'écran', pire.halo >= 4, 'le plus haut : ' + pire.halo + ' px');
+    dit('4. son cadre blanc tient entier, à 4 px au moins du haut de l\'écran', pire.halo >= 4, 'le plus haut : ' + pire.halo + ' px');
     dit('5. elle ne dépasse pas son plafond (9,8 rem)', pire.plafond);
 
     /* ---- 6 ---- */

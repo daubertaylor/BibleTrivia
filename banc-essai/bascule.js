@@ -56,7 +56,7 @@ const ETAPES = [1, 2, 3, 8, 3, 2, 1, 2];
     const bonneVue = r.li && !r.face;
     /* 2. LE MOT SUIT LE NOMBRE : un duel, c'est exactement deux. */
     const motAttendu = n === 2 ? 'du duel' : 'de la partie';
-    const bonMot = (r.lbl || '').indexOf(motAttendu) >= 0;
+    const bonMot = (r.lbl || '').toLowerCase().indexOf(motAttendu) >= 0;   // les étiquettes sont en capitales depuis la v432
     /* 3. UNE RANGÉE PAR JOUEUR, et la place vide seulement quand on est seul. */
     const videsAttendues = n === 1 ? 1 : 0;
     const bonnesLignes = r.joueurs === n && r.vides === videsAttendues;

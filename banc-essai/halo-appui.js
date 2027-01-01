@@ -97,7 +97,10 @@ const PLUS = [
 ];
 /* Ce qui ne doit JAMAIS se colorer sous le doigt. (La lueur du bonhomme
    qui prie est la sienne : clignote.js la suit.) */
-const SANS = /^button\.(switch|bb-onglet|ach|hero-verse-card|grp-tete|avatar-tap|lien-conf|grp-lien|sheet-grab|icon-btn\.hero-profile|icon-btn\.grp-profil)\b/;
+/* (v431) Ce qu'on CHOISIT (une puce, une version, une couleur) n'a plus de voile : le rouge qui
+   glisse jusqu'à lui dit déjà « c'est pris » (voir L'APPUI, index.html). « Un livre » ouvre une
+   page : lui s'assombrit, comme une carte. */
+const SANS = /^button\.(chip(?!\.puce-livre)|len-chip|color-dot|bible-item|grp-teinte|bk\.bk-choix|switch|bb-onglet|ach|hero-verse-card|grp-tete|avatar-tap|lien-conf|grp-lien|sheet-grab|icon-btn\.hero-profile|icon-btn\.grp-profil)\b/;
 const IGNORE = /^button\.hero-icon-btn\b/;
 const VISAGE = /^button\.(avatar-tap|icon-btn\.hero-profile|icon-btn\.grp-profil)\b/;
 const BULLE = /^button\.b-bulle\b/;
