@@ -6425,6 +6425,9 @@
      mesure que la pastille le couvre. Au repos, rien n'a de couche à soi :
      deux translations plates (voir LA PASTILLE N'A PAS DE COUCHE À ELLE), et
      le mot blanc, dans la pastille, ne peut plus être peint dessous. */
+  /* (v436) Trois traits d'air derrière le rouge, sous lui et sous les mots : voir LE SOUFFLE QUI POUSSE LE ROUGE. */
+  .bb-vent{ position:absolute; z-index:0; top:0.44rem; bottom:0.44rem; left:0.44rem; pointer-events:none; }
+  .bb-vent > i{ position:absolute; height:3px; border-radius:9px; }
   .bb-blanc{ position:absolute; top:0; left:0; height:100%; width:400%; display:grid; grid-template-columns:repeat(4, 1fr);
     color:#fff; transition:transform var(--tr-ouvre); }
   /* ===== LA PASTILLE N'A PAS DE COUCHE À ELLE (v318) =====
@@ -12550,6 +12553,7 @@ function enfoncer(b){
     const reste = Math.max(0, 70 - (performance.now() - e.pose));
     setTimeout(()=>{
       if(!b.isConnected){ try{ e.descente.cancel(); }catch(x){} return; }
+      if(e.sonne) sonGeste("remonte");
       const m = b.animate(images(n, 0), { duration:190, easing:"cubic-bezier(0.22,1,0.36,1)" });
       try{ e.descente.cancel(); }catch(x){}
       e.montee = m;
@@ -12569,20 +12573,28 @@ function enfoncer(b){
   const fini = ()=>{ if(attente){ clearTimeout(attente); attente = 0; } if(enfoncement){ enfoncement.lacher(); enfoncement = null; } cible = null; };
   /* Dans une liste qui défile, on attend un souffle : un doigt qui fait défiler n'appuie sur rien. */
   const defile = (b)=>{ for(let p = b.parentElement; p && p !== document.documentElement; p = p.parentElement){ if(p.scrollHeight > p.clientHeight + 8){ const o = getComputedStyle(p).overflowY; if(o === "auto" || o === "scroll") return true; } } return false; };
+  /* (v436) Le « toup » part avec la face qui descend, le « tic » avec elle quand elle remonte. Ce qui a son
+     propre son (une réponse, une case à choisir) s'enfonce en silence et sonne au choix. Le tout premier
+     toucher, lui, ne fait qu'ouvrir le son : c'est le clic qui sonne. */
+  const presser = (b)=>{
+    const e = enfoncer(b);
+    if(e && audioUnlocked && actx && actx.state === "running" && !b.matches(SON_A_LUI) && !b.matches(SON_CHOIX)){ e.sonne = true; b._sonne = true; sonGeste("enfonce"); }
+    return e;
+  };
   document.addEventListener("pointerdown", (e)=>{
     fini();
     if(e.button > 0) return;
     const b = e.target && e.target.closest ? e.target.closest("button, .mode-card") : null;
     if(!b || b.disabled || b.matches(SANS_ENFONCER) || b.classList.contains("is-waiting")) return;
     if(appuiPose && appuiPose.cible && b !== appuiPose.cible && !b.contains(appuiPose.cible) && !(appuiPose.cible.closest && appuiPose.cible.closest("label"))) return;
-    x0 = e.clientX; y0 = e.clientY; cible = b;
-    if(defile(b)) attente = setTimeout(()=>{ attente = 0; if(cible === b && b.isConnected) enfoncement = enfoncer(b); }, 55);
-    else enfoncement = enfoncer(b);
+    x0 = e.clientX; y0 = e.clientY; cible = b; b._sonne = false;
+    if(defile(b)) attente = setTimeout(()=>{ attente = 0; if(cible === b && b.isConnected) enfoncement = presser(b); }, 55);
+    else enfoncement = presser(b);
   }, { passive:true, capture:true });
   document.addEventListener("pointermove", (e)=>{ if(cible && Math.hypot(e.clientX - x0, e.clientY - y0) > 9 && attente) fini(); }, { passive:true, capture:true });
   document.addEventListener("pointerup", ()=>{
     /* Un toucher plus court que l'attente : il s'enfonce et remonte d'un même geste. */
-    if(attente && cible && cible.isConnected){ clearTimeout(attente); attente = 0; enfoncement = enfoncer(cible); }
+    if(attente && cible && cible.isConnected){ clearTimeout(attente); attente = 0; enfoncement = presser(cible); }
     fini();
   }, { passive:true, capture:true });
   document.addEventListener("pointercancel", fini, { passive:true, capture:true });
@@ -12611,6 +12623,7 @@ function gesteIconeLigne(ico, allume){
 function gesteInterrupteur(sw){
   if(!sw || !sw.animate) return;
   const on = sw.classList.contains("on");
+  sonGeste(on ? "allume" : "eteint");   // (v436) allumer monte, éteindre descend
   try{
     const cadre = sw.getBoundingClientRect(), W = cadre.width, H = cadre.height, g = getComputedStyle(sw, "::after"), w = parseFloat(g.width) || 0, bord = parseFloat(g.left) || 2, course = W - w - 2 * bord;
     const vert = getComputedStyle(document.documentElement).getPropertyValue("--pal-vert-b").trim() || "#0E9A4B", gris = "#E1E1E2";
@@ -13275,7 +13288,7 @@ function startQTimer(seconds, onExpire){
   updateTimerChip();
   qTimerId = setInterval(()=>{
     qTimerLeft -= 1;
-    if(qTimerLeft <= 5 && qTimerLeft > 0 && settings.sfx){ tock(880, 0, 0.006); }
+    if(qTimerLeft <= 5 && qTimerLeft > 0){ sonGeste("seconde"); }
     if(qTimerLeft <= 0){
       stopQTimer();
       updateTimerChip();
@@ -16366,8 +16379,7 @@ function setScene(key){
   if(settings.scene === key) return;
   settings.scene = key; saveSettings(); applyScene();
   document.querySelectorAll(".scn-thumb").forEach(b=>b.classList.toggle("sel", b.dataset.scene===key));
-  // pas de playTap ici : le gestionnaire de clic global le joue déjà (sinon
-  // double « bip » à chaque changement de décor).
+  // pas de son ici : le gestionnaire de clic global le joue déjà (voir UN TOUCHER, UN SEUL SON).
 }
 
 /* ===================== SOUND — cloches douces, chaudes et très légères ===================== */
@@ -16510,92 +16522,197 @@ function getCtx(){
 function ctxEndormi(c){ return !c || c.state !== "running"; }
 function reveiller(c){ if(ctxEndormi(c)){ try{ const p = c.resume(); if(p && p.catch) p.catch(()=>{}); }catch(e){} } }
 const SFX_GAIN = 2.6; // les effets passent nettement au-dessus de la musique
-/* Carillon : exactement la même voix que les cloches de la musique de fond
-   (sinus + halo d'octave, filtré chaud) et la même tonalité (do majeur).
-   Chaque effet est donc une petite phrase musicale cohérente avec la nappe. */
-/* Carillon organique : deux voix légèrement désaccordées (chaleur de chœur),
-   attaque arrondie, halo d'octave discret, et une pointe d'aléatoire pour que
-   deux sons identiques ne soient jamais exactement les mêmes. */
-/* NOTE DE PIANO FEUTRÉ — la MÊME voix que la musique de fond (deux triangles
-   à peine désaccordés = corde double, attaque veloutée, longue résonance
-   chaude, souffle d'octave discret). Tous les retours du jeu (bonne réponse,
-   erreur, victoire, révélation, verset, série) sont désormais de simples
-   gestes de piano dans le monde de La mineur -> une seule famille sonore avec
-   la musique. Seul le « toc » du toucher (tock) reste à part, intact. */
-function chime(freq, start, dur, vol){
-  const ctx = getCtx();
-  reveiller(ctx);
-  const t0 = tEffet(ctx, start) + Math.random()*0.008;
-  const v = vol * SFX_GAIN * (0.92 + Math.random()*0.16);
-  // VOIX PURE FACON iOS : une sinusoide ronde et lisse. Aucune onde triangle,
-  // aucune harmonique aigue, aucun desaccord -> plus de "ferraille" metallique.
-  // Attaque veloutee (ne surprend pas) et extinction douce. Un halo grave tres
-  // discret donne juste ce qu'il faut de corps, comme les sons systeme Apple.
-  const o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = "sine"; o.frequency.value = freq;
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(v * 0.5, t0 + 0.022);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(masterFilter);
-  o.start(t0); o.stop(t0 + dur + 0.05);
-  // corps grave (octave en dessous), seulement quand il reste audible sur un
-  // haut-parleur de telephone -> chaleur sans jamais boueux ni sub inutile.
-  if(freq * 0.5 >= 90){
-    const b = ctx.createOscillator(), bg = ctx.createGain();
-    b.type = "sine"; b.frequency.value = freq * 0.5;
-    bg.gain.setValueAtTime(0.0001, t0);
-    bg.gain.linearRampToValueAtTime(v * 0.12, t0 + 0.03);
-    bg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.5);
-    b.connect(bg); bg.connect(masterFilter);
-    b.start(t0); b.stop(t0 + dur * 0.5 + 0.05);
+/* ===== (v436) LE SON DE LA DA =====
+   « Les sons de toucher, avoir un effet vraiment cohérent avec ce qui se passe visuellement. »
+   Taylor les a écoutés un à un avant qu'ils entrent ici. Un son par GESTE, et chaque son dit ce que
+   l'œil voit : un bouton épais qui descend fait un « toup » rond qui descend, puis un « tic » en
+   remontant ; une case qui devient rouge, un « pop » qui monte ; l'interrupteur monte ou descend ; une
+   ligne, à peine un bout de doigt ; et un souffle pousse la pastille de la barre du bas.
+   DES MATIÈRES, PAS DES « BIPS » : le bois (marimba), la lame (kalimba), le velours (piano électrique),
+   dans une petite pièce en bois. La musique de fond est faite des mêmes, et dans les mêmes tons.
+   Un seul moteur pour les effets et pour la musique : il écrit dans le contexte qu'on lui donne (celui
+   du jeu, ou un rendu d'avance). */
+const SONS_NIVEAU = 0.2;      // les effets, à la sortie du jeu
+const matieresSon = new Map();   // la pièce et le grain, calculés une fois par fréquence d'échantillonnage
+function matiereSon(ctx){
+  const sr = ctx.sampleRate; let m = matieresSon.get(sr); if(m) return m;
+  let g = 5; const alea = ()=>{ g = (g * 16807) % 2147483647; return g / 2147483647; };
+  const L = Math.round(sr * 1.3), piece = ctx.createBuffer(2, L, sr), grain = ctx.createBuffer(1, sr, sr), d = grain.getChannelData(0);
+  for(let c = 0; c < 2; c++){ const e = piece.getChannelData(c); let y = 0;
+    for(let i = 0; i < L; i++){ const t = i / sr, k = 0.55 - 0.3 * Math.min(1, t / 0.5); y += k * ((alea() * 2 - 1) - y); e[i] = t < 0.011 ? 0 : y * Math.exp(-t / 0.23) * (t < 0.05 ? 1.8 : 1); } }
+  for(let i = 0; i < sr; i++) d[i] = alea() * 2 - 1;
+  m = { piece, grain }; matieresSon.set(sr, m); return m;
+}
+function moteurSon(ctx, vers, graine){
+  const sr = ctx.sampleRate, { piece, grain } = matiereSon(ctx), voies = new Map();
+  let s = graine || 7; const alea = ()=>{ s = (s * 16807) % 2147483647; return s / 2147483647; }; for(let i = 0; i < 8; i++) alea();
+  const sortie = ctx.createGain(), doux = ctx.createBiquadFilter(); doux.type = "highshelf"; doux.frequency.value = 5200; doux.gain.value = -5;
+  sortie.connect(doux); doux.connect(vers);
+  const conv = ctx.createConvolver(), coupe = ctx.createBiquadFilter(), retour = ctx.createGain(); conv.buffer = piece; coupe.type = "highpass"; coupe.frequency.value = 230; retour.gain.value = 0.9;
+  conv.connect(coupe); coupe.connect(retour); retour.connect(sortie);
+  function voie(pan, rev){
+    const p = Math.round((pan || 0) * 10) / 10, q = Math.round((rev || 0) * 20) / 20, cle = p + "|" + q; let v = voies.get(cle); if(v) return v;
+    v = ctx.createGain(); let fin = v; if(p && ctx.createStereoPanner){ fin = ctx.createStereoPanner(); fin.pan.value = p; v.connect(fin); }
+    fin.connect(sortie); if(q){ const g = ctx.createGain(); g.gain.value = q; fin.connect(g); g.connect(conv); } voies.set(cle, v); return v;
   }
+  /* une partielle qui s'éteint toute seule */
+  function part(f, t, v, tau, out, o){ o = o || {}; v *= M.k; if(f > sr * 0.45 || v < 1e-5) return; const a = o.a || 0.002, os = ctx.createOscillator(), g = ctx.createGain(); os.frequency.setValueAtTime(o.de || f, t); if(o.de) os.frequency.exponentialRampToValueAtTime(f, t + (o.gl || 0.03));
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + a, tau); os.connect(g); g.connect(out); os.start(t); os.stop(t + a + tau * 7); }
+  function souffle(t, v, tau, type, f, q, out, a, f2){ v *= M.k; const b = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); b.buffer = grain; b.loop = true; fl.type = type; fl.frequency.setValueAtTime(f, t); if(f2) fl.frequency.exponentialRampToValueAtTime(f2, t + (a || 0.002) + tau * 2); fl.Q.value = q; a = a || 0.0015;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + a, tau); b.connect(fl); fl.connect(g); g.connect(out); b.start(t, alea() * 0.5); b.stop(t + a + tau * 7); }
+  const M = { k:1, alea, voie, part, souffle,
+    /* le bois : une lame de marimba, mailloche douce */
+    bois(f, t, v, o){ o = o || {}; const out = voie(o.pan, o.rev === undefined ? 0.25 : o.rev), tau = Math.max(0.05, Math.min(0.5, 0.34 * Math.pow(262 / f, 0.5))) * (o.long || 1), br = o.clair === undefined ? 1 : o.clair;
+      part(f, t, v, tau, out); part(f * 3.93, t, v * 0.2 * br, tau * 0.22, out); part(f * 9.3, t, v * 0.05 * br, 0.014, out); souffle(t, v * 0.16 * br, 0.006, "bandpass", Math.min(2600, f * 4), 0.8, out); },
+    /* la lame : un kalimba, le pouce, un léger halo */
+    lame(f, t, v, o){ o = o || {}; const out = voie(o.pan, o.rev === undefined ? 0.4 : o.rev), tau = Math.max(0.16, Math.min(0.75, 0.5 * Math.pow(440 / f, 0.45))) * (o.long || 1);
+      part(f, t, v * 0.8, tau, out, { a:0.0025 }); part(f * 1.0025, t, v * 0.28, tau * 1.2, out, { a:0.004 }); part(f * 2, t, v * 0.07, tau * 0.5, out); part(f * 5.4, t, v * 0.1, 0.035, out); part(190, t, v * 0.16, 0.016, out); },
+    /* le velours : un piano électrique */
+    velours(f, t, v, o){ o = o || {}; const k = M.k, out = voie(o.pan, o.rev === undefined ? 0.3 : o.rev), tau = (o.tau || 0.9) * Math.pow(262 / f, 0.25), d = o.dur || 1.4;
+      const c = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain(); c.frequency.value = f; m.frequency.value = f; mg.gain.setValueAtTime(f * (0.5 + v * 2.2), t); mg.gain.setTargetAtTime(f * 0.18, t, 0.35); m.connect(mg); mg.connect(c.frequency);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * k, t + 0.006); g.gain.setTargetAtTime(v * 0.2 * k, t + 0.006, tau); g.gain.setTargetAtTime(0, t + d, 0.12); c.connect(g); g.connect(out); c.start(t); m.start(t); c.stop(t + d + 0.9); m.stop(t + d + 0.9);
+      part(f * 7.02, t, v * 0.05, 0.05, out); },
+    /* la basse, ronde */
+    basse(f, t, v, d){ const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(1500, t); lp.frequency.setTargetAtTime(560, t, 0.07); v *= 0.5 * M.k;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.007); g.gain.setTargetAtTime(v * 0.42, t + 0.007, 0.15); g.gain.setTargetAtTime(0, t + d, 0.045); lp.connect(g); g.connect(voie(0, 0));
+      [[1, 0.85, "sine"], [2, 0.75, "sine"], [3, 0.28, "sine"], [1, 0.3, "triangle"]].forEach(([k, a, forme]) => { const os = ctx.createOscillator(), ag = ctx.createGain(); os.type = forme; os.frequency.value = f * k; ag.gain.value = a; os.connect(ag); ag.connect(lp); os.start(t); os.stop(t + d + 0.35); }); },
+    /* une nappe très basse, sous le dernier tour */
+    nappe(fs, t, v, d){ v *= M.k; const lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type = "lowpass"; lp.frequency.value = 760; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * 0.35); g.gain.setValueAtTime(v, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d * 1.12); lp.connect(g); g.connect(voie(0, 0.5));
+      fs.forEach((f, i) => [-4, 4].forEach(c => { const os = ctx.createOscillator(); os.type = "triangle"; os.frequency.value = f; os.detune.value = c + i; os.connect(lp); os.start(t); os.stop(t + d * 1.15); })); },
+    /* le rythme : la graine, le pas, le bord */
+    graine(t, v, tau){ souffle(t, v, tau || 0.02, "highpass", 6200, 0.5, voie(0.3, 0.05), 0.008); },
+    pas(t, v){ const out = voie(0, 0.05); part(62, t, v * 0.5, 0.06, out, { de:150, gl:0.04 }); part(210, t, v * 0.3, 0.014, out); },
+    bord(t, v, pan){ const out = voie(pan === undefined ? 0.2 : pan, 0.25); part(880, t, v * 0.6, 0.014, out); part(1960, t, v * 0.25, 0.007, out); souffle(t, v * 0.4, 0.005, "bandpass", 2600, 1, out); }
+  };
+  return M;
 }
-/* Toc feutré et boisé : un corps grave très bref + un souffle d'air discret,
-   comme une touche qui se pose — plus rien d'électronique. */
-function tock(freq, start, vol){
-  const ctx = getCtx();
-  reveiller(ctx);
-  const t0 = tEffet(ctx, start);
-  const v = vol * SFX_GAIN * (0.85 + Math.random()*0.3);
-  const b = ctx.createOscillator(), bg = ctx.createGain();
-  b.type = "sine";
-  b.frequency.setValueAtTime(freq * 0.34 * (1 + (Math.random()-0.5)*0.06), t0);
-  b.frequency.exponentialRampToValueAtTime(freq * 0.22, t0 + 0.06);
-  bg.gain.setValueAtTime(0.0001, t0);
-  bg.gain.linearRampToValueAtTime(v * 1.6, t0 + 0.006);
-  bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.075);
-  b.connect(bg); bg.connect(masterFilter);
-  b.start(t0); b.stop(t0 + 0.1);
-  const a = ctx.createOscillator(), ag = ctx.createGain();
-  a.type = "sine"; a.frequency.value = freq * 1.7;
-  ag.gain.setValueAtTime(0.0001, t0);
-  ag.gain.linearRampToValueAtTime(v * 0.18, t0 + 0.005);
-  ag.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.03);
-  a.connect(ag); ag.connect(masterFilter);
-  a.start(t0); a.stop(t0 + 0.05);
+const noteHz = (n) => 440 * Math.pow(2, (n - 69) / 12);      // note MIDI -> Hz
+/* Chaque geste : sa durée utile (s), son niveau, son dessin. Un toucher se sent plus qu'il ne s'entend ;
+   une victoire se fête. */
+const GESTES_SON = {
+  enfonce:[0.45, 0.62, (M, t)=>{ const o = M.voie(0, 0.1); M.part(205, t, 0.55, 0.024, o, { de:350, gl:0.036, a:0.003 }); M.part(610, t, 0.22, 0.011, o, { de:900, gl:0.022 }); M.souffle(t, 0.2, 0.0045, "bandpass", 1700, 0.7, o); }],
+  remonte:[0.35, 0.8, (M, t)=>{ const o = M.voie(0, 0.1); M.part(620, t, 0.16, 0.015, o, { de:440, gl:0.02 }); M.souffle(t, 0.05, 0.003, "bandpass", 2900, 0.9, o); }],
+  ligne:[0.35, 1.1, (M, t)=>{ const o = M.voie(0, 0.08); M.part(560, t, 0.13, 0.011, o, { de:700, gl:0.014 }); M.souffle(t, 0.05, 0.003, "bandpass", 2400, 0.8, o); }],
+  choix:[0.5, 0.95, (M, t)=>{ const o = M.voie(0, 0.14); M.part(523, t, 0.3, 0.032, o, { de:330, gl:0.034, a:0.003 }); M.part(1046, t + 0.012, 0.07, 0.016, o); M.souffle(t, 0.06, 0.004, "bandpass", 1900, 0.8, o); }],
+  allume:[0.9, 0.75, (M, t)=>{ M.souffle(t, 0.04, 0.03, "bandpass", 700, 0.7, M.voie(0, 0), 0.03, 1900); M.bois(noteHz(74), t, 0.17, { rev:0.1, long:0.5 }); M.bois(noteHz(79), t + 0.085, 0.3, { rev:0.2, long:0.7 }); }],
+  eteint:[0.9, 0.75, (M, t)=>{ M.souffle(t, 0.04, 0.03, "bandpass", 1700, 0.7, M.voie(0, 0), 0.02, 600); M.bois(noteHz(74), t, 0.17, { rev:0.1, long:0.5 }); M.bois(noteHz(67), t + 0.085, 0.3, { rev:0.15, long:0.6, clair:0.7 }); }],
+  bonne:[1.6, 0.5, (M, t)=>{ [[72, 0, 0.34], [76, 0.07, 0.38], [79, 0.14, 0.46]].forEach(([n, d, v]) => M.bois(noteHz(n), t + d, v, { rev:0.3 })); M.lame(noteHz(91), t + 0.14, 0.15, { rev:0.5, pan:0.2 }); M.lame(noteHz(96), t + 0.22, 0.08, { rev:0.5, pan:-0.2 }); }],
+  mauvaise:[1.3, 0.42, (M, t)=>{ M.bois(noteHz(64), t, 0.4, { clair:0.5, rev:0.18, long:0.7 }); M.bois(noteHz(60), t + 0.12, 0.44, { clair:0.4, rev:0.2, long:0.9 }); }],
+  devoile:[1.6, 0.8, (M, t)=>{ M.souffle(t, 0.045, 0.08, "bandpass", 600, 0.6, M.voie(0, 0.3), 0.07, 2600); [[72, 0.03], [76, 0.07], [79, 0.11]].forEach(([n, d], i) => M.lame(noteHz(n), t + d, 0.15, { pan:-0.2 + i * 0.2 })); }],
+  gemme:[1.1, 0.8, (M, t)=>{ [[91, 0, 0.16], [96, 0.06, 0.2], [103, 0.11, 0.09]].forEach(([n, d, v], i) => { const o = M.voie(-0.2 + i * 0.2, 0.45), f = noteHz(n); M.part(f, t + d, v, 0.11, o); M.part(f * 2.76, t + d, v * 0.24, 0.035, o); }); M.bois(noteHz(79), t, 0.14, { long:0.4 }); }],
+  coffre:[2.4, 0.72, (M, t)=>{ M.bord(t, 0.5, 0); M.bois(noteHz(60), t + 0.05, 0.4, { clair:0.9, long:0.5 }); M.souffle(t + 0.1, 0.07, 0.13, "bandpass", 420, 0.9, M.voie(0, 0.3), 0.12, 1500); [72, 76, 79, 84, 88].forEach((n, i) => M.lame(noteHz(n), t + 0.32 + i * 0.062, 0.15 + i * 0.014, { pan:-0.3 + i * 0.15, rev:0.55 })); }],
+  flamme:[2.6, 0.95, (M, t)=>{ M.souffle(t, 0.15, 0.16, "bandpass", 260, 0.7, M.voie(0, 0.35), 0.15, 1500); [[60, 0.22, 0.3], [67, 0.27, 0.28], [72, 0.32, 0.3], [76, 0.37, 0.28]].forEach(([n, d, v]) => M.velours(noteHz(n), t + d, v * 0.55, { dur:0.9, rev:0.45 })); M.lame(noteHz(84), t + 0.45, 0.16, { rev:0.5 }); }],
+  victoire:[3, 0.5, (M, t)=>{ [[64, 0, 0.36], [69, 0.13, 0.42], [72, 0.26, 0.36], [76, 0.34, 0.38], [81, 0.42, 0.46]].forEach(([n, d, v]) => M.bois(noteHz(n), t + d, v, { rev:0.35 })); [57, 64, 69, 73].forEach((n, i) => M.velours(noteHz(n), t + 0.44 + i * 0.012, 0.15, { dur:1.5, rev:0.4 })); [85, 88, 93].forEach((n, i) => M.lame(noteHz(n), t + 0.56 + i * 0.085, 0.13, { pan:-0.3 + i * 0.3, rev:0.6 })); for(let i = 0; i < 5; i++) M.graine(t + 0.42 + i * 0.05, 0.03 + i * 0.008); }],
+  verset:[3, 0.8, (M, t)=>{ M.souffle(t, 0.05, 0.05, "highpass", 2500, 0.4, M.voie(0.2, 0.2), 0.04); [[60, 0.05], [67, 0.16], [72, 0.3], [76, 0.46]].forEach(([n, d]) => M.velours(noteHz(n), t + d, 0.13, { dur:1.5, rev:0.5 })); }],
+  seconde:[0.4, 0.5, (M, t)=>{ M.bois(noteHz(76), t, 0.14, { rev:0.1, long:0.35, clair:0.6 }); }]
+};
+/* PRÊTS D'AVANCE. Une victoire, c'est cinquante petites voix : les calculer au moment même où l'écran
+   change demanderait au téléphone son plus gros effort au plus mauvais moment (voir LA MUSIQUE RENDUE
+   D'AVANCE). Chaque geste est donc rendu une fois, au calme, après l'arrivée du jeu ; ensuite, on ne fait
+   que le rejouer. Pas encore prêt : il se calcule en direct, c'est le même son. */
+const SONS_SR = 32000, gestesPrets = new Map();
+let sonVif = null, gestesDemandes = false;
+function preparerGestes(){
+  if(gestesDemandes || !rendreDispo()) return; gestesDemandes = true;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, noms = Object.keys(GESTES_SON);
+  (async ()=>{
+    for(const nom of noms){
+      await horsPassage();
+      const [duree, niveau, dessin] = GESTES_SON[nom], off = new OAC(2, Math.ceil((duree + 0.02) * SONS_SR), SONS_SR), M = moteurSon(off, off.destination, 11);
+      M.k = niveau; dessin(M, 0.002);
+      const buf = await new Promise((ok, ko)=>{ off.oncomplete = (e)=> ok(e.renderedBuffer); try{ const p = off.startRendering(); if(p && p.then) p.then(ok, ko); }catch(e){ ko(e); } });
+      for(let c = 0; c < buf.numberOfChannels; c++){ const d = buf.getChannelData(c), n = d.length, q = Math.round(SONS_SR * 0.05); for(let i = 0; i < q; i++) d[n - 1 - i] *= i / q; }   // la fin s'éteint, elle ne se coupe pas
+      gestesPrets.set(nom, buf);
+    }
+    await horsPassage();
+    for(let k = 0; k < 3; k++) bufferVent(SONS_SR, k);
+  })().catch(()=>{});
 }
-/* Palette de PIANO, cohérente avec la musique (monde de La mineur) : des
-   gestes courts, jamais plus de trois notes, à la résonance chaude. */
-// bonne réponse : petit arpège montant La–Do–Mi (l'accord de la pièce), lumineux
-function playCorrect(){ if(!settings.sfx) return; chime(440,0,0.7,0.016); chime(523.25,0.09,0.85,0.019); chime(659.25,0.19,1.15,0.015); }
-// erreur : deux notes graves feutrées Mi→La, douces, sans jamais gronder
-function playIncorrect(){ if(!settings.sfx) return; chime(261.63,0,0.7,0.017); chime(220,0.07,0.9,0.014); }
-// tap : toc feutré quasi tactile, franc et bien présent sous le doigt (INCHANGÉ)
-function playTap(){ if(!settings.sfx) return; tock(640,0,0.03); }
-// victoire : trois notes retenues La–Mi–La, montée douce à longue traîne
-function playWin(){ if(!settings.sfx) return; chime(440,0,0.75,0.02); chime(659.25,0.11,0.85,0.019); chime(880,0.22,1.4,0.017); }
-// révélation : une quinte de piano La+Mi tenue, très bas, comme un souffle
-function playReveal(){ if(!settings.sfx) return; chime(440,0,1.5,0.01); chime(659.25,0.03,1.6,0.011); }
-// verset : deux notes tendres Do→Mi, très bas volume, qui s'évanouissent
-function playVerse(){
-  if(!settings.sfx) return;
-  // Dévoilement d'un verset : douce montée lumineuse en Do majeur (relatif du
-  // la mineur de la musique) — comme un voile qui se lève, paisible et sacré.
-  chime(261.63, 0.00, 2.1, 0.007);  // Do4 — fondation feutrée
-  chime(523.25, 0.09, 1.8, 0.010);  // Do5
-  chime(659.25, 0.26, 1.9, 0.009);  // Mi5
-  chime(1046.50, 0.46, 2.4, 0.006); // Do6 — scintillement paisible
+function sonGeste(nom){
+  if(!settings.sfx || !GESTES_SON[nom]) return;
+  try{
+    const ctx = getCtx(); reveiller(ctx);
+    const t = tEffet(ctx, 0), buf = gestesPrets.get(nom), court = GESTES_SON[nom][0] < 0.6;
+    if(!buf){
+      if(!sonVif || sonVif.ctx !== ctx) sonVif = { ctx, M:moteurSon(ctx, masterGain, 5) };
+      sonVif.M.k = GESTES_SON[nom][1] * SONS_NIVEAU; GESTES_SON[nom][2](sonVif.M, t); return;
+    }
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = SONS_NIVEAU;
+    /* Deux touchers de suite ne sont jamais tout à fait les mêmes, comme un vrai bouton. */
+    if(court){ src.playbackRate.value = 0.985 + Math.random() * 0.03; g.gain.value *= 0.92 + Math.random() * 0.14; }
+    src.connect(g); g.connect(masterGain); src.start(t);
+    src.onended = ()=>{ try{ g.disconnect(); }catch(e){} };
+  }catch(e){}
 }
+/* ===== (v436) LE SOUFFLE QUI POUSSE LE ROUGE =====
+   « Un petit effet de vent léger, comme si le rouge se déplaçait avec. […] Ultra cohérent avec le son. »
+   Le souffle est écrit sur la VITESSE même de la pastille, c'est-à-dire sur la courbe de sa glissade
+   (--tr-ouvre) : il naît quand elle part, il est le plus clair et le plus fort quand elle va le plus vite,
+   il retombe quand elle se pose. Il va du côté où elle va. Trois traits d'air la suivent et s'allongent
+   avec elle (voir ventBarre). Trois prises, pour ne jamais entendre deux fois la même. */
+function courbePastille(){ const m = /cubic-bezier\(([^)]*)\)/.exec(horlogeGlisse().courbe); return m ? m[1].split(",").map(Number) : [0.2579, 0.2731, 0.1056, 1]; }
+function surCourbe(x, c){
+  const p = (t, a, b) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t, d = (t, a, b) => 3 * (1 - t) * (1 - t) * a + 6 * (1 - t) * t * (b - a) + 3 * t * t * (1 - b);
+  let lo = 0, hi = 1; for(let i = 0; i < 26; i++){ const m = (lo + hi) / 2; if(p(m, c[0], c[2]) < x) lo = m; else hi = m; }
+  return { ou:p(lo, c[1], c[3]), vite:d(lo, c[1], c[3]) / Math.max(1e-4, d(lo, c[0], c[2])) };
+}
+const ventsPrets = [];
+let venteN = 0;
+function bufferVent(sr, k){
+  if(ventsPrets[k]) return ventsPrets[k];
+  const ms = horlogeGlisse().ms / 1000, c = courbePastille(), D = ms * 0.98, n = Math.round(D * sr), s = new Float32Array(n), K = 120, v = [];
+  let g = 53 + k * 1009, mx = 0; const alea = ()=>{ g = (g * 16807) % 2147483647; return g / 2147483647; }; for(let i = 0; i < 9; i++) alea();
+  for(let i = 0; i <= K; i++){ v[i] = surCourbe(i / K, c).vite; mx = Math.max(mx, v[i]); }
+  const corps = { b:0, c:0 }, air = { b:0, c:0 }; let lp = 0, lp2 = 0, onde = 0, rose = 0, suit = 0, pic = 1e-9;
+  const bande = (e, x, f, q)=>{ const G = Math.tan(Math.PI * Math.min(0.45, f / sr)), r = 1 / q, a1 = 1 / (1 + G * (G + r)), v3 = x - e.c, v1 = a1 * e.b + G * a1 * v3, v2 = e.c + G * v1; e.b = 2 * v1 - e.b; e.c = 2 * v2 - e.c; return v1 * r; };
+  const kc = 1 - Math.exp(-2 * Math.PI * 4200 / sr);
+  for(let i = 0; i < n; i++){
+    const t = i / sr, p = Math.min(K - 1e-6, t / ms * K), q = Math.floor(p), vit = (v[q] + (v[q + 1] - v[q]) * (p - q)) / mx;
+    suit += (vit - suit) / (0.022 * sr);                      // l'air a une inertie : il suit, il ne saute pas
+    onde += ((alea() * 2 - 1) - onde) / (0.035 * sr);         // un vent n'est jamais tout à fait régulier
+    const blanc = alea() * 2 - 1; rose += 0.35 * (blanc - rose);
+    const f = 620 + 1280 * Math.pow(suit, 1.15), x = blanc * 0.5 + rose, y = bande(corps, x, f, 0.7) + 0.3 * bande(air, x, f * 2.2, 0.7);
+    lp += kc * (y - lp); lp2 += kc * (lp - lp2);
+    s[i] = lp2 * Math.pow(suit, 1.5) * (1 + 7 * onde) * Math.min(1, t / 0.02) * Math.min(1, (D - t) / 0.06); pic = Math.max(pic, Math.abs(s[i]));
+  }
+  const buf = window.AudioBuffer ? new AudioBuffer({ length:n, numberOfChannels:1, sampleRate:sr }) : getCtx().createBuffer(1, n, sr), d = buf.getChannelData(0); for(let i = 0; i < n; i++) d[i] = s[i] * 0.9 / pic;
+  return (ventsPrets[k] = buf);
+}
+function sonVent(de, vers){
+  if(!settings.sfx || de === vers) return;
+  try{
+    const ctx = getCtx(); reveiller(ctx);
+    const t = tEffet(ctx, 0), loin = Math.abs(vers - de), src = ctx.createBufferSource(), g = ctx.createGain(), c = courbePastille(), ms = horlogeGlisse().ms / 1000;
+    src.buffer = bufferVent(SONS_SR, venteN = (venteN + 1) % 3); src.playbackRate.value = 1 + 0.06 * (loin - 1);
+    g.gain.value = 0.27 * (0.86 + 0.14 * loin) * SONS_NIVEAU; src.connect(g);
+    let fin = g;
+    if(ctx.createStereoPanner){ fin = ctx.createStereoPanner(); const cote = (i)=> (i - 1.5) * 0.4; fin.pan.setValueAtTime(cote(de), t); for(let k = 1; k <= 8; k++){ const x = k / 8 * 0.6; fin.pan.linearRampToValueAtTime(cote(de + (vers - de) * surCourbe(x, c).ou), t + x * ms); } g.connect(fin); }
+    fin.connect(masterGain); src.start(t); src.onended = ()=>{ try{ fin.disconnect(); }catch(e){} };
+  }catch(e){}
+}
+function ventBarre(b, de, vers){
+  const cur = b.querySelector(".bb-curseur"); if(!cur || !cur.animate || de === vers) return;
+  const h = horlogeGlisse(), c = courbePastille(), s = vers > de ? 1 : -1, loin = Math.abs(vers - de), L = cur.offsetWidth; if(!L) return;
+  b.querySelectorAll(".bb-vent").forEach(e => e.remove());
+  const air = document.createElement("span"); air.className = "bb-vent"; air.setAttribute("aria-hidden", "true"); air.style.width = L + "px";
+  let mx = 0; for(let i = 0; i <= 20; i++) mx = Math.max(mx, surCourbe(i / 20, c).vite);
+  [[0.27, 0.62], [0.47, 0.95], [0.67, 0.5]].forEach(([y, l])=>{
+    const e = document.createElement("i");
+    e.style.cssText = "top:" + y * 100 + "%;width:" + Math.round(L * l * (0.75 + 0.25 * loin)) + "px;" + (s > 0 ? "right" : "left") + ":calc(100% - 10px);transform-origin:" + (s > 0 ? "100%" : "0%") + " 50%;background:linear-gradient(" + (s > 0 ? 90 : 270) + "deg,transparent,rgba(60,60,70,0.34));";
+    air.appendChild(e);
+    e.animate([0, 0.07, 0.14, 0.21, 0.3, 0.42, 0.56, 0.72, 1].map(x => { const v = Math.max(0, (surCourbe(x, c).vite / mx - 0.11) / 0.89); return { offset:x, transform:"scaleX(" + Math.max(0.02, Math.min(1, v)).toFixed(3) + ")", opacity:x ? Math.min(1, v * 1.3) : 0 }; }), { duration:h.ms, delay:10 + y * 30, fill:"both", easing:"linear" });
+  });
+  b.insertBefore(air, b.firstChild);
+  air.animate([{ transform:"translateX(" + de * 100 + "%)" }, { transform:"translateX(" + vers * 100 + "%)" }], { duration:h.ms, easing:h.courbe, fill:"both" }).onfinish = ()=> air.remove();
+  /* Le rouge s'allonge quand il va vite, et se ramasse en arrivant (« scale », à part de sa glissade). */
+  try{ cur.style.transformOrigin = s > 0 ? "0% 50%" : "100% 50%"; cur.animate([{ scale:"1 1" }, { scale:(1.07 + 0.03 * loin).toFixed(2) + " 0.93", offset:0.2 }, { scale:"1.02 0.985", offset:0.46 }, { scale:"0.985 1.015", offset:0.68 }, { scale:"1 1" }], { duration:h.ms, easing:"linear" }).onfinish = ()=> cur.style.removeProperty("transform-origin"); }catch(e){}
+}
+function playCorrect(){ sonGeste("bonne"); }
+function playIncorrect(){ sonGeste("mauvaise"); }
+function playTap(){ sonGeste("choix"); }
+function playWin(){ sonGeste("victoire"); }
+function playReveal(){ sonGeste("devoile"); }
+function playVerse(){ sonGeste("verset"); }
 /* ===== (v335) LE SON DES MESSAGES, DANS LE JEU =====
    « Je reviens sur ce que j'ai dit : je veux le son des notifications à
      l'intérieur du jeu. Comme Telegram et d'autres applications très
@@ -16712,7 +16829,7 @@ function reviveAudioHard(){
   const ancien = actx;
   actx = null; masterGain = null; masterFilter = null;
   if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
-  musicBusNode = null; musicDelayIn = null; musicFb = null; qNoiseBuf = null; musicPlaying = false; qVoies = new Map(); oublierRendu();
+  musicBusNode = null; musiqueVive = null; sonVif = null; musicPlaying = false; oublierRendu();
   audioWasHidden = false; audioInterrupted = false; masterCoupe = false; // contexte neuf : plus rien de gelé
   sonHorloge = -1; sonGel = 0;                     // et son horloge repart de zéro
   const rebatir = ()=>{
@@ -16767,10 +16884,9 @@ function reviveAudioHard(){
    attend la reprise) : un seul départ, propre. */
 const SON_FONDU_SORTIE = 0.025, SON_CALME_MS = 500, SON_FONDU_ENTREE = 0.3;
 let sonCoupeGen = 0, sonReprendreT = 0;
-function jeterMusique(bus, echo){
+function jeterMusique(bus){
   try { if(bus) bus.disconnect(); } catch(e){}
-  try { if(echo) echo.disconnect(); } catch(e){}
-  if(bus && musicBusNode === bus){ musicBusNode = null; musicDelayIn = null; musicFb = null; qVoies = new Map(); oublierRendu(); }
+  if(bus && musicBusNode === bus){ musicBusNode = null; musiqueVive = null; oublierRendu(); }
 }
 /* ===== (v375) PARTIE POUR DE BON, LE SON S'ARRÊTE TOUT DE SUITE =====
    « Lorsque je suis sur le jeu et que je change la page pour aller dans une
@@ -16802,7 +16918,6 @@ function audioHidden(urgent){
     masterGain.gain.setValueAtTime(Math.max(masterGain.gain.value, 0.0001), now);
     masterGain.gain.linearRampToValueAtTime(0.0001, now + SON_FONDU_SORTIE);
   }
-  if(musicFb){ try{ musicFb.gain.cancelScheduledValues(now); musicFb.gain.setValueAtTime(0.0001, now); }catch(e){} }
   if(musicBusNode){
     musicBusNode.gain.cancelScheduledValues(now);
     musicBusNode.gain.setValueAtTime(Math.max(musicBusNode.gain.value, 0.0001), now);
@@ -16812,7 +16927,7 @@ function audioHidden(urgent){
   if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
   audioWasHidden = true; masterCoupe = true;
   /* Le silence atteint : la musique s'en va, et le contexte s'arrête sur lui. */
-  const bus = musicBusNode, echo = musicDelayIn;
+  const bus = musicBusNode;
   if(urgent){
     /* Le fondu doit être JOUÉ avant l'arrêt : arrêté en plein fondu, le
        contexte s'arrêterait sur un paquet encore sonore (un clic). On attend
@@ -16826,7 +16941,7 @@ function audioHidden(urgent){
       const fin = now + SON_FONDU_SORTIE + 0.005, t0 = performance.now();
       while(c.currentTime < fin && performance.now() - t0 < 80){ /* l'horloge du son avance */ }
     }
-    jeterMusique(bus, echo);
+    jeterMusique(bus);
     if(c === actx && c.state === "running"){
       try{ const p = c.suspend(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
     }
@@ -16834,7 +16949,7 @@ function audioHidden(urgent){
   }
   setTimeout(()=>{
     if(gen !== sonCoupeGen) return;             // revenu entre-temps : la reprise décide
-    jeterMusique(bus, echo);
+    jeterMusique(bus);
     if(c === actx && !audioActive() && c.state === "running"){
       try{ const p = c.suspend(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
     }
@@ -16859,7 +16974,7 @@ function reprendreApresCoupure(){
     sonReprendreT = 0;
     if(gen !== sonCoupeGen || !actx || !masterCoupe || !audioActive() || actx.state !== "running") return;
     masterCoupe = false; audioWasHidden = false; audioInterrupted = false;
-    jeterMusique(musicBusNode, musicDelayIn);   // si la coupure n'a pas eu le temps de le faire
+    jeterMusique(musicBusNode);   // si la coupure n'a pas eu le temps de le faire
     musicPlaying = false;
     if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
     const now = actx.currentTime;
@@ -16888,7 +17003,7 @@ function restartMusicClean(){
   if(musiqueFichier()){ if(settings.music){ musicPlaying = false; startMusic(); } return; }
   if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
   musicPlaying = false;
-  const vieuxBus = musicBusNode, vieilEcho = musicDelayIn, t = actx.currentTime;
+  const vieuxBus = musicBusNode, t = actx.currentTime;
   if(vieuxBus){
     try{
       vieuxBus.gain.cancelScheduledValues(t);
@@ -16898,9 +17013,8 @@ function restartMusicClean(){
   }
   setTimeout(()=>{
     try { if(vieuxBus) vieuxBus.disconnect(); } catch(e){}
-    try { if(vieilEcho) vieilEcho.disconnect(); } catch(e){}
   }, 200);
-  musicBusNode = null; musicDelayIn = null; musicFb = null; qVoies = new Map(); oublierRendu(220);
+  musicBusNode = null; musiqueVive = null; oublierRendu(220);
   startMusic();
 }
 /* Le master a-t-il été coupé par audioHidden ? Tant qu'il l'est, le retour
@@ -17063,235 +17177,54 @@ function applyVolume(){
   if(musiqueFichier()) planifierVolumeFichier();   // (v387)
 }
 
-/* ===================== MUSIQUE DE FOND — « Le Souffle du Désert » =====================
-   Aucun fichier audio : tout est composé et synthétisé en direct, dans un
-   PIANO SEUL, à la manière de « Time » de Hans Zimmer : un seul instrument,
-   trois plans, et l'hypnose vient de la répétition qui respire.
-   - MAIN GAUCHE : l'octave grave posée à chaque mesure, résonance de 2,6 s,
-     la quinte qui la rejoint à partir du 2e cycle ;
-   - MAIN DROITE : une vague de croches lente (deux dessins qui alternent),
-     phrasée en arche, chaque note décalée et touchée différemment (mains
-     humaines : timing ±13 ms, toucher ±14 %, une note parfois laissée
-     filer) — le motif de « Time », jamais mécanique ;
-   - LE CHANT (cycles 2-3) : la mélodie au piano au-dessus de la vague ; la
-     4e phrase reste SUSPENDUE sur sol# — la résolution n'arrive qu'au
-     retour de la boucle (Am F C G · Am F Dm E, mi majeur en 8e mesure) ;
-   - macro-arc de 4 cycles : main droite seule -> main gauche enrichie ->
-     chant -> RESPIRATION de 2 mesures (l'accord simplement posé) -> final ;
-   - le tout baigné d'un écho en croche pointée, discret, qui lie les notes.
-   À ~84 BPM, attaque feutrée de 35 ms, notes fondues comme pédale enfoncée,
-   filtré à 2,4 kHz : un piano doux, humain, qui apaise en boucle. */
-let musicBusNode = null, musicDelayIn = null, musicFb = null, musicTimer = null, musicStep = 0, musicNextBar = 0, musicPlaying = false;
-const MUSIC_BAR = 2.85;           // une mesure 4/4 à ~84 BPM — lent, apaisé
-const Q_STEP = MUSIC_BAR / 16;    // la double-croche, unité du groove
-/* La boucle harmonique : UNE mesure par accord, 8 mesures.
-   bass = fondamentale ; arp = cellule de 6 notes (couleurs add9/maj7) ;
-   pad = triade fine tenue. La 8e (E majeur) porte la tension sol#. */
-const QUIZ_PROG = [
-  { bass:110.00, arp:[220.00, 329.63, 440.00, 493.88, 523.25, 659.25], pad:[220.00, 329.63, 440.00] },   // Am(add9)
-  { bass: 87.31, arp:[174.61, 261.63, 349.23, 440.00, 523.25, 659.25], pad:[174.61, 261.63, 349.23] },   // Fmaj7
-  { bass:130.81, arp:[196.00, 261.63, 392.00, 493.88, 587.33, 659.25], pad:[196.00, 261.63, 392.00] },   // Cmaj7(add9)
-  { bass: 98.00, arp:[196.00, 293.66, 392.00, 493.88, 587.33, 659.25], pad:[196.00, 293.66, 392.00] },   // G6(add9)
-  { bass:110.00, arp:[220.00, 329.63, 440.00, 493.88, 523.25, 659.25], pad:[220.00, 329.63, 440.00] },   // Am(add9)
-  { bass: 87.31, arp:[174.61, 261.63, 349.23, 440.00, 523.25, 659.25], pad:[174.61, 261.63, 349.23] },   // Fmaj7
-  { bass: 73.42, arp:[146.83, 293.66, 349.23, 440.00, 523.25, 587.33], pad:[293.66, 349.23, 440.00] },   // Dm7
-  { bass: 82.41, arp:[164.81, 329.63, 415.30, 493.88, 659.25, 415.30], pad:[329.63, 415.30, 493.88] }    // E (sol# = sensible)
-];
-/* La mélodie : 4 phrases pentatoniques, une par paire de mesures ([pas sur
-   32, durée en pas, Hz]). La 4e reste SUSPENDUE sur sol# (415,30 Hz) : elle
-   ne se résout qu'au retour du Am — c'est l'hameçon de la boucle. */
-const Q_LEAD = [
-  [ [4,2,329.63],[6,2,392.00],[8,8,440.00],   [20,2,523.25],[22,2,493.88],[24,6,440.00] ],
-  [ [2,2,392.00],[4,2,329.63],[6,2,293.66],[8,8,329.63],   [20,2,587.33],[22,2,493.88],[24,6,392.00] ],
-  [ [4,2,440.00],[6,2,392.00],[8,8,329.63],   [20,2,329.63],[22,2,392.00],[24,8,523.25] ],
-  [ [2,2,349.23],[4,2,440.00],[6,6,587.33],   [18,4,493.88],[24,6,415.30] ]
-];
+/* ===================== (v436) MUSIQUE DE FOND — « Velours » =====================
+   « La musique du jeu, je veux que tu prennes en considération la DA actuelle du jeu, sans pour autant
+     prendre le fait que c'est un fond désertique. » Trois pistes écoutées, « surtout Velours, j'adore
+     Velours ». Le piano du désert (v1 à v435) laisse donc la place.
+   Un piano électrique qui pose deux accords par mesure, une basse ronde, un pas feutré, et des gouttes de
+   kalimba : 80 battements à la minute, un léger balancement, huit accords de fa majeur qui tournent.
+   Trois tours : le chant ; un tour qui respire (une mesure sur deux, des gouttes) ; le chant, avec une
+   nappe très basse dessous. Soixante-douze secondes, et la boucle se referme sans couture.
+   Les mêmes matières que les effets (voir LE SON DE LA DA) : toucher un bouton pendant la musique sonne
+   dans ses tons. Chaque note est décalée et touchée un peu différemment, comme par des mains. */
+let musicBusNode = null, musicTimer = null, musicStep = 0, musicNextBar = 0, musicPlaying = false;
+const MUSIC_BAR = 3;              // une mesure à quatre temps, à 80 battements par minute
+const MUSIQUE_NIVEAU = 0.243;     // mesuré : « Velours » à sa place sous les effets, sur un haut-parleur de téléphone
+/* Une basse et quatre notes par mesure : fa, ré mineur, si bémol, do, la mineur, ré mineur, sol mineur, do. */
+const VELOURS_ACCORDS = [[41, [57, 60, 64, 67]], [38, [57, 60, 64, 65]], [46, [57, 62, 65, 69]], [48, [58, 62, 65, 67]], [45, [55, 60, 64, 67]], [38, [53, 57, 60, 64]], [43, [58, 62, 65, 69]], [48, [58, 62, 64, 69]]];
+/* Le chant, mesure par mesure : [double-croche, note, longueur]. */
+const VELOURS_CHANT = [[[4, 76, 2], [6, 81, 6], [14, 79, 2]], [[2, 77, 2], [4, 76, 2], [6, 72, 6]], [[4, 74, 2], [6, 77, 4], [12, 81, 4]], [[2, 79, 8]], [[4, 76, 2], [6, 79, 4], [12, 84, 4]], [[2, 81, 2], [4, 76, 2], [6, 77, 6]], [[4, 74, 2], [6, 77, 2], [8, 82, 2], [10, 81, 4]], [[2, 79, 3], [6, 76, 8]]];
 function musicBus(){
   const ctx = getCtx();
   if(!musicBusNode){
     musicBusNode = ctx.createGain();
     musicBusNode.gain.value = 0.0001;
-    musicBusNode.connect(masterFilter);
+    musicBusNode.connect(masterGain);   // (v436) « Velours » n'a pas besoin du filtre qui adoucissait l'ancien piano
   }
   return musicBusNode;
 }
-/* Écho « croche pointée » (0,45 s à 100 BPM) : LA signature des musiques
-   hypnotiques. Réinjection filtrée (1,6 kHz) qui s'assombrit à chaque
-   répétition. Branché AVANT le gain du bus -> le volume et l'arrêt de la
-   musique gouvernent aussi les échos.
-   (v355) Le même réseau sert deux fois : DANS chaque mesure rendue d'avance
-   (voir LA MUSIQUE RENDUE D'AVANCE), et, en direct, seulement si la musique
-   doit se calculer en direct (un navigateur sans rendu d'avance) — il n'est
-   alors construit qu'au premier besoin. */
-function reseauEcho(ctx, sortie){
-  const entree = ctx.createGain(); entree.gain.value = 1;
-  const dly = ctx.createDelay(1.0); dly.delayTime.value = 0.54;
-  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1150; lp.Q.value = 0.5;
-  const fb = ctx.createGain(); fb.gain.value = 0.36;
-  const wet = ctx.createGain(); wet.gain.value = 0.85;
-  entree.connect(dly); dly.connect(lp); lp.connect(fb); fb.connect(dly);
-  lp.connect(wet); wet.connect(sortie);
-  return { entree, fb };
-}
-function echoDirect(){
-  if(!musicDelayIn){ const e = reseauEcho(getCtx(), musicBus()); musicDelayIn = e.entree; musicFb = e.fb; }
-  return musicDelayIn;
-}
-/* Sortie d'une voix : panoramique léger (si dispo) vers le bus + envoi
-   éventuel vers l'écho. La stéréo ondule, l'écho lie tout. */
-/* ===== (v338) LA MUSIQUE NE DOIT JAMAIS MANQUER DE SOUFFLE =====
-   « Lorsque je change de page et que j'ai la musique du jeu activée, ça
-   fait un bruit bizarre de fermeture ou d'ouverture — un bruit robotique,
-   un bruit de bug. » Le son se calcule en continu, par petits paquets de
-   quelques millisecondes, sur un fil à part ; s'il rate l'heure d'un
-   paquet, la sortie hoquette — ce grésillement de robot. Or la musique
-   coûtait cher : mesurée hors ligne, une seconde de musique demandait un
-   dixième de seconde de calcul (jusqu'à un sixième), parce que chaque note
-   fabriquait ONZE nœuds — deux cordes avec chacune son volume, son
-   panoramique et son envoi vers l'écho, plus le souffle d'octave et le
-   sien —, une centaine par mesure, dont vingt-sept panoramiques, qui
-   vivaient jusqu'au bout d'une queue inaudible. Un changement de page
-   (l'écran entier qui glisse, le verre qui suit) demande au téléphone son
-   plus gros effort du moment : la musique en était la première victime.
-   Même son, deux fois moins de calcul : les deux cordes d'une note
-   partagent leur volume (ils avaient la même enveloppe), les voix passent
-   par des PANORAMIQUES PARTAGÉS — un par position au dixième près et par
-   envoi vers l'écho, créés une fois pour toute la partie —, et une note
-   s'arrête quand sa queue est passée sous le seuil de l'oreille (plus de
-   70 dB sous le son du jeu, au volume le plus fort), au lieu de tourner
-   dans le vide. Mesuré : 4,5 % au lieu de 8 à 10 %, même niveau à 1 % près.
-   Et le contexte audio demande au téléphone un tampon « équilibré »
-   (latencyHint) au lieu du plus court possible : quelques millisecondes de
-   plus pour un toucher, et une marge pour ne plus hoqueter. (v345 : cette
-   marge ne valait que 20 ms sur Android ; elle est maintenant de 50 ms —
-   voir UNE RÉSERVE DE SON QUI TIENT PENDANT UN CHANGEMENT DE PAGE.) */
-let qVoies = new Map();
-/* (v355) Où l'on compose : la musique en direct (qCible nul), ou une mesure
-   rendue d'avance — son propre contexte, son bus, son écho et ses voix. */
-let qCible = null;
-function qCtx(){ return qCible ? qCible.ctx : getCtx(); }
-function qOut(node, pan, send){ node.connect(qVoie(pan, send)); }
-function qVoie(pan, send){
-  const c = qCible, ctx = c ? c.ctx : getCtx(), bus = c ? c.bus : musicBus();
-  const echo = send > 0 ? (c ? c.echo : echoDirect()) : null;
-  const p = Math.round((pan || 0) * 10) / 10, s = echo ? send : 0;
-  const voies = c ? c.voies : qVoies;
-  const cle = p + "|" + s;
-  const deja = voies.get(cle);
-  if(deja && deja.bus === bus) return deja.entree;
-  let entree;
-  if(p && ctx.createStereoPanner){ entree = ctx.createStereoPanner(); entree.pan.value = p; }
-  else entree = ctx.createGain();
-  entree.connect(bus);
-  if(s > 0){ const sg = ctx.createGain(); sg.gain.value = s; entree.connect(sg); sg.connect(echo); }
-  voies.set(cle, { bus, entree });
-  return entree;
-}
-function qT(t0){ const ctx = qCtx(); return t0 < ctx.currentTime + 0.004 ? ctx.currentTime + 0.004 : t0; } // filet : jamais dans le passé (anti-glitch)
-/* LA note de piano FEUTRÉ — l'unique instrument. Attaque veloutée de 35 ms
-   (aucun « pincement »), deux triangles à peine désaccordés (le battement
-   lent d'une vraie corde double), souffle d'octave discret. La résonance
-   longue fait se FONDRE les notes entre elles, comme pédale enfoncée. */
-function qPluck(freq, t0, vol, pan, send, dur){
-  const ctx = qCtx(); t0 = qT(t0); dur = dur || 2.2;
-  /* (v338) Une enveloppe pour les deux cordes ; chacune s'arrête aux quatre
-     cinquièmes de sa descente, quand il n'en reste plus rien à entendre. */
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(vol*0.55, t0 + 0.035);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  qOut(g, pan, send);
-  [-2.5, 2.5].forEach((det)=>{
-    const o = ctx.createOscillator();
-    o.type = "triangle"; o.frequency.value = freq; o.detune.value = det;
-    o.connect(g);
-    o.start(t0); o.stop(t0 + dur * 0.8);
-  });
-  const dh = Math.min(0.9, dur*0.5);
-  const h = ctx.createOscillator(), hg = ctx.createGain();
-  h.type = "sine"; h.frequency.value = freq*2;
-  hg.gain.setValueAtTime(0.0001, t0);
-  hg.gain.linearRampToValueAtTime(vol*0.07, t0 + 0.05);
-  hg.gain.exponentialRampToValueAtTime(0.0001, t0 + dh);
-  h.connect(hg); qOut(hg, pan, 0);
-  h.start(t0); h.stop(t0 + dh * 0.8);
-}
-let qNoiseBuf = null; // bruit blanc précalculé une fois (tic, taiko, riser)
-/* Scintillement : l'octave de la dernière note d'une phrase, en écho
-   lointain, alterné gauche/droite — la poussière d'étoiles du désert. */
-function qSpark(freq, t0, pan){
-  const ctx = qCtx(); t0 = qT(t0);
-  const o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = "sine"; o.frequency.value = freq;
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.012, t0 + 0.05);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.3);
-  o.connect(g); qOut(g, pan, 0.5);
-  o.start(t0); o.stop(t0 + 1.2);
-}
-function composerMesure(step, t0){
-  const bar = step % 8;                      // position dans la boucle harmonique
-  const cycle = (step >> 3) % 4;             // macro-arc : 4 cycles de 8 mesures
-  const breath = (cycle === 3 && bar < 2);   // la « respiration » : 2 mesures suspendues
-  const ch = QUIZ_PROG[bar];
-  const E = Q_STEP * 2;                      // la croche (~0,36 s à 84 BPM)
-  /* MAINS HUMAINES : chaque note est décalée de quelques millisecondes et
-     jouée avec un toucher légèrement différent — jamais deux fois pareil,
-     c'est ce qui efface toute mécanique. (h = timing, w = toucher) */
-  const h = (ms)=> (Math.random() - 0.5) * ms / 1000;
-  const w = ()=> 0.86 + Math.random() * 0.28;
-  // MAIN GAUCHE : l'octave grave posée au premier temps, longue résonance ;
-  // la quinte la rejoint au 2e cycle. À la 8e mesure, la montée
-  // mi → sol# → si, main gauche seule, qui appelle le retour du début.
-  if(bar === 7){
-    qPluck(82.41, t0 + h(12), 0.044*w(), -0.1, 0.2, 2.6);
-    qPluck(103.83, t0 + 4*E + h(18), 0.040*w(), -0.1, 0.2, 2.0);  // sol# — la sensible
-    qPluck(123.47, t0 + 6*E + h(18), 0.042*w(), -0.1, 0.2, 2.0);  // si -> Am au prochain tour
-  } else {
-    qPluck(ch.bass, t0 + h(12), (breath ? 0.035 : 0.044)*w(), -0.1, 0.2, 3.0);
-    if(cycle >= 1 && !breath) qPluck(ch.bass*1.5, t0 + 4*E + h(20), 0.026*w(), -0.1, 0.2, 2.2);
-  }
-  // MAIN DROITE : la vague de croches, lente. Deux dessins qui alternent
-  // (montée-descente, puis montée reprise), phrasé en arche — le sommet de
-  // la mesure est à peine plus posé. Une note s'efface parfois d'elle-même.
-  if(!breath){
-    const cell = [ch.arp[1], ch.arp[2], ch.arp[3], ch.arp[4]];
-    const PAT = (bar % 2 === 0) ? [0,1,2,3, 2,1,0,1] : [0,1,2,1, 3,2,1,2];
-    const vBase = cycle === 0 ? 0.026 : 0.030;
-    for(let n=0; n<8; n++){
-      if(n === 6 && Math.random() < 0.18) continue;   // la note qu'on laisse filer
-      const arch = 1 + 0.16*Math.sin((n/7)*Math.PI);  // le phrasé en arche
-      qPluck(cell[PAT[n]], t0 + n*E + h(26), vBase*arch*w(), 0.3*Math.sin((step*8+n)*0.5), 0.35);
-    }
-  } else {
-    // Respiration : l'accord simplement posé, égrené comme à main levée,
-    // puis une poussière d'octave — le piano reprend son souffle.
-    [ch.arp[1], ch.arp[2], ch.arp[3]].forEach((f, k)=>{
-      qPluck(f, t0 + k*(0.10 + Math.random()*0.05), 0.024*w(), -0.15 + k*0.15, 0.45, 2.6);
-    });
-    qSpark(ch.arp[4]*2, t0 + 4*E + h(30), 0.4);
-  }
-  // LE CHANT (cycles 2-3) : la mélodie au piano, posée avec du rubato ;
-  // la 4e phrase reste suspendue sur sol# jusqu'au retour du début.
-  if(cycle >= 2 && !breath){
-    const ph = Q_LEAD[bar >> 1], half = (bar % 2) * 16;
-    for(const [st, dn, f] of ph){
-      if(st >= half && st < half + 16){
-        qPluck(f, t0 + (st - half)*Q_STEP + h(34), 0.038*w(), -0.2, 0.5, dn*Q_STEP + 1.2);
-      }
-    }
-    // Scintillement (cycle 3) : écho d'octave en poussière d'étoiles.
-    if(cycle === 3 && bar % 2 === 1){
-      const last = Q_LEAD[bar >> 1][Q_LEAD[bar >> 1].length - 1];
-      qSpark(last[2]*2, t0 + (last[0] - 16 + last[1])*Q_STEP + 0.3, (bar >> 1) % 2 ? 0.65 : -0.65);
-    }
-  }
+/* Une mesure, écrite dans le contexte qu'on lui donne. Le premier passage est toujours la prise que Taylor a
+   choisie ; les suivants changent seulement d'un souffle la main qui joue. */
+function composerMesure(M, step, t0){
+  const d16 = MUSIC_BAR / 16, mes = step % 24, k = mes % 8, tour = Math.floor(mes / 8), [bas, acc] = VELOURS_ACCORDS[k], b = bas - (bas > 45 ? 12 : 0);
+  const main = ()=> (M.alea() - 0.5) * 0.014, w = ()=> 0.86 + M.alea() * 0.28, quand = (p)=> Math.max(t0 - 0.02, t0 + p * d16 + (p % 2 ? d16 * 0.28 : 0) + main());
+  acc.forEach((n, i) => M.velours(noteHz(n), quand(0) + i * 0.014, 0.135 * w(), { dur:d16 * 9, pan:-0.3 + i * 0.2, rev:0.35, tau:1.1 }));
+  acc.slice(1).forEach((n, i) => M.velours(noteHz(n), quand(11) + i * 0.01, 0.1 * w(), { dur:d16 * 4, pan:-0.2 + i * 0.2, rev:0.35 }));
+  M.basse(noteHz(b), quand(0), 0.3 * w(), d16 * 6.5); M.basse(noteHz(b + (k % 2 ? 7 : 12)), quand(k % 2 ? 10 : 11), 0.17 * w(), d16 * 3);
+  /* La toute première mesure laisse le piano entrer seul. */
+  if(step >= 1){ M.pas(quand(0), 0.34 * w()); M.pas(quand(10), 0.24 * w()); [4, 12].forEach(p => M.bord(quand(p), 0.15 * w())); for(let p = 0; p < 16; p += 2) M.graine(quand(p), (p % 4 ? 0.05 : 0.025) * w(), 0.014); }
+  if(tour !== 1 || k % 2 === 0) VELOURS_CHANT[k].forEach(([p, n, d]) => M.lame(noteHz(n), quand(p), 0.2 * w(), { pan:0.15, rev:0.5, long:0.9 + d * 0.05 }));
+  if(tour === 1) [[3, 12], [7, 16], [13, 19]].forEach(([p, i], j) => M.lame(noteHz(acc[0] + i), quand(p), 0.09 * w(), { pan:-0.5 + j * 0.5, rev:0.6 }));
+  if(tour === 2) M.nappe(acc.slice(1).map(noteHz), t0, 0.016, MUSIC_BAR);
 }
 /* La musique calculée en direct, mesure par mesure : le filet, pour un
    navigateur qui ne sait pas rendre d'avance (voir LA MUSIQUE RENDUE
    D'AVANCE). */
+let musiqueVive = null;
 function scheduleMusicBar(){
-  composerMesure(musicStep, musicNextBar);
+  /* En direct (un navigateur sans rendu d'avance) : le même moteur, branché sur le canal de la musique. */
+  if(!musiqueVive || musiqueVive.bus !== musicBus()) musiqueVive = { bus:musicBus(), M:moteurSon(getCtx(), musicBus(), 2301) };
+  musiqueVive.M.k = MUSIQUE_NIVEAU; composerMesure(musiqueVive.M, musicStep, Math.max(musicNextBar, getCtx().currentTime + 0.03));
   musicStep += 1; musicNextBar += MUSIC_BAR;
 }
 /* ===== (v355) LA MUSIQUE RENDUE D'AVANCE =====
@@ -17310,14 +17243,13 @@ function scheduleMusicBar(){
    contexte À PART (OfflineAudioContext), à l'avance, trois mesures devant
    celle qu'on entend ; le fil du son ne fait plus que REJOUER des mesures
    déjà prêtes, qui se chevauchent par leurs queues (chaque mesure garde
-   6,6 s de résonance et d'écho : la somme est exactement la musique d'avant,
+   2,4 s de résonance : la somme est exactement la musique d'avant,
    le son est linéaire). Rejouer coûte au fil du son dix fois moins que
    calculer : la page peut prendre le processeur, la musique tient.
-   Rendue à 22 050 Hz : le son du jeu passe de toute façon sous un filtre à
-   2,4 kHz, rien d'audible ne s'y perd, et une mesure tient en 1,6 Mo. Un
+   Rendue à 32 000 Hz (v436) : rien de « Velours » ne vit plus haut, et une mesure tient en 1,4 Mo. Un
    navigateur sans rendu d'avance, ou qui échoue trois fois, garde la
    musique en direct, comme avant. */
-const MUSIQUE_SR = 22050, MUSIQUE_AVANT = 0.06, MUSIQUE_QUEUE = 6.6;
+const MUSIQUE_SR = 32000, MUSIQUE_AVANT = 0.06, MUSIQUE_QUEUE = 2.4;   // (v436) 32 000 Hz : « Velours » n'est plus filtré à 2,4 kHz ; sa queue est sous -95 dB au bout de 2 s
 let musiqueRendue = null, musiqueRendueGen = 0;
 function rendreDispo(){ return !!(window.OfflineAudioContext || window.webkitOfflineAudioContext); }
 function etatRendu(){
@@ -17337,11 +17269,8 @@ function oublierRendu(attente){
 function rendreMesure(step){
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const off = new OAC(2, Math.ceil((MUSIQUE_AVANT + MUSIC_BAR + MUSIQUE_QUEUE) * MUSIQUE_SR), MUSIQUE_SR);
-  const bus = off.createGain(); bus.connect(off.destination);
-  const echo = reseauEcho(off, bus);
-  const avant = qCible;
-  qCible = { ctx:off, bus, echo:echo.entree, voies:new Map() };
-  try{ composerMesure(step, MUSIQUE_AVANT); } finally { qCible = avant; }
+  const M = moteurSon(off, off.destination, 2301 + step);
+  M.k = MUSIQUE_NIVEAU; composerMesure(M, step, MUSIQUE_AVANT);
   return new Promise((ok, ko) => {
     off.oncomplete = (e) => ok(e.renderedBuffer);
     try{ const p = off.startRendering(); if(p && p.then) p.then(ok, ko); }catch(e){ ko(e); }
@@ -17456,11 +17385,11 @@ function maybeStartMusic(){ if(settings.music && audioUnlocked && !musicPlaying 
    de Web Audio ne le touchent pas (WebKit le note pour un autre d'entre
    eux, le son déformé après un passage en Bluetooth : bugs.webkit.org
    258864).
-   Sur iPhone, la musique est donc rendue UNE fois, en entier — les 32
-   mesures de l'arc (4 cycles de 8), avec les mêmes notes, les mêmes mains
-   humaines, le même écho, le même filtre chaud et le même niveau —, puis
+   Sur iPhone, la musique est donc rendue UNE fois, en entier — les 24
+   mesures (trois tours de huit), avec les mêmes notes, les mêmes mains
+   humaines, la même pièce et le même niveau —, puis
    confiée au lecteur d'iOS, comme un morceau. Ce que fait la page ne la
-   touche plus. Les effets (le toc, les carillons) restent calculés : ils
+   touche plus. Les effets restent joués par la page : ils
    sont courts et doivent partir sous le doigt.
    LE SILENCE DU TÉLÉPHONE ET LA MUSIQUE DES AUTRES. Un <audio> ordinaire
    jouerait malgré le bouton silencieux et couperait la musique d'une autre
@@ -17475,19 +17404,19 @@ function maybeStartMusic(){ if(settings.music && audioUnlocked && !musicPlaying 
    pleine échelle ; baissé, il reçoit un dither d'un pas (TPDF) — sans lui,
    les queues les plus douces, arrondies sur trois ou quatre pas, grésilleraient
    à leur tour.
-   LA BOUCLE. Les 32 mesures bouclent sur elles-mêmes : la résonance des
+   LA BOUCLE. Les 24 mesures bouclent sur elles-mêmes : la résonance des
    dernières se replie sur les premières, exactement comme en direct quand
    l'arc recommence. Mais Safari ne boucle pas un fichier sans un court
    blanc (bugs.webkit.org 134929, sur iPhone, rattaché à 230553, toujours
    ouvert) : le morceau s'éteint donc et repart en
    10 ms à ses bords, entre la dernière mesure et la première, là où la
-   musique respire. Au pire un souffle toutes les 91 secondes, jamais un clic.
+   musique respire. Au pire un souffle toutes les 72 secondes, jamais un clic.
    GARDÉ D'UNE FOIS SUR L'AUTRE. Le rendu (quelques secondes de calcul, hors
    de la page) est gardé sur le téléphone (base « yada-son », à part de
    celle du jeu) : les fois suivantes, la musique part au premier toucher.
    UN FILET. Si iOS refuse le rendu ou le fichier, la musique reste
    calculée, comme avant. */
-const MF_MESURES = 32, MF_CLE = "piano-v1", MF_BORD = 0.01;
+const MF_MESURES = 24, MF_CLE = "velours-v1", MF_BORD = 0.01;
 const MUSIQUE_FICHIER = (()=>{
   try{
     return !!(window.CSS && CSS.supports && CSS.supports("-webkit-touch-callout", "none"))
@@ -17561,7 +17490,8 @@ function lireMusiqueCache(){
 function ecrireMusiqueCache(pcm, norm){
   baseSon().then(db=>{
     if(!db) return;
-    try{ db.transaction("musique", "readwrite").objectStore("musique").put({ sr:MUSIQUE_SR, pcm:pcm.buffer.slice(0), norm }, MF_CLE); }catch(e){}
+    try{ const b = db.transaction("musique", "readwrite").objectStore("musique"); b.clear();   // (v436) le morceau d'avant rend sa place
+      b.put({ sr:MUSIQUE_SR, pcm:pcm.buffer.slice(0), norm }, MF_CLE); }catch(e){}
   });
 }
 /* Rien ne se calcule pendant qu'un écran glisse : on attend qu'il soit posé. */
@@ -17590,28 +17520,12 @@ function rendreFichier(){
       for(let i = 0; i < l.length; i++){ const k = (o + i) % N; L[k] += l[i]; R[k] += r[i]; }
     }
     await horsPassage();
-    /* Le filtre passe avec, devant, la dernière demi-seconde du tour : à la
-       couture, il a déjà la mémoire de la fin, comme en direct. */
-    const P = Math.round(0.5 * MUSIQUE_SR);
-    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const off = new OAC(2, P + N, MUSIQUE_SR);
-    const b = off.createBuffer(2, P + N, MUSIQUE_SR);
-    const b0 = b.getChannelData(0), b1 = b.getChannelData(1);
-    b0.set(L.subarray(N - P), 0); b0.set(L, P); b1.set(R.subarray(N - P), 0); b1.set(R, P);
-    const src = off.createBufferSource(); src.buffer = b;
-    const lp = off.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = 0.4;
-    const g = off.createGain(); g.gain.value = 0.92 * MUSIC_MIX;
-    src.connect(lp); lp.connect(g); g.connect(off.destination);
-    src.start(0);
-    const fin = await new Promise((ok, ko)=>{
-      off.oncomplete = (e)=> ok(e.renderedBuffer);
-      try{ const p = off.startRendering(); if(p && p.then) p.then(ok, ko); }catch(e){ ko(e); }
-    });
+    /* (v436) Plus de filtre à rejouer : « Velours » sort tel quel, au niveau du jeu. */
     await horsPassage();
-    const a = fin.getChannelData(0), c = fin.getChannelData(1);
+    const P = 0, a = L, c = R, plafond = 0.92 * MUSIC_MIX;
     let crete = 0;
     for(let i = P; i < P + N; i++){
-      const x = a[i] < 0 ? -a[i] : a[i], y = c[i] < 0 ? -c[i] : c[i];
+      const x = Math.abs(a[i]) * plafond, y = Math.abs(c[i]) * plafond;
       if(x > crete) crete = x; if(y > crete) crete = y;
     }
     /* Gardé à pleine échelle (norm) : les 16 bits servent tous. Les bords
@@ -17622,8 +17536,8 @@ function rendreFichier(){
     for(let i = 0; i < N; i++){
       const k = i < B ? 0.5 - 0.5 * Math.cos(Math.PI * i / B)
               : (i >= N - B ? 0.5 - 0.5 * Math.cos(Math.PI * (N - 1 - i) / B) : 1);
-      pcm[2 * i] = Math.round(a[P + i] * norm * k * 32767);
-      pcm[2 * i + 1] = Math.round(c[P + i] * norm * k * 32767);
+      pcm[2 * i] = Math.round(a[P + i] * plafond * norm * k * 32767);
+      pcm[2 * i + 1] = Math.round(c[P + i] * plafond * norm * k * 32767);
     }
     mf.pcm = pcm; mf.norm = norm;
     ecrireMusiqueCache(pcm, norm);
@@ -18471,10 +18385,10 @@ function remplirReglages(){
 }
 window.addEventListener("resize", ()=>{ if(document.getElementById("settingsVeil")) requestAnimationFrame(remplirReglages); });
 function setSfx(on){
-  settings.sfx = !!on; saveSettings();
+  settings.sfx = !!on; saveSettings(); if(on) preparerGestes();
   const b = document.getElementById("swSfx");
   if(b){ b.classList.toggle("on", settings.sfx); b.setAttribute("aria-checked", settings.sfx); }
-  if(settings.sfx){ playTap(); }
+  /* (v436) Le son de l'interrupteur accompagne sa bulle : voir gesteInterrupteur. */
 }
 function setMusic(on){
   settings.music = !!on; saveSettings();
@@ -26733,9 +26647,9 @@ function feterFlamme(n, apres){
     </div>`;
   document.body.appendChild(veil);
   glassTrack();
-  /* La flamme s'allume au moment où la case du jour se remplit : deux notes
-     du piano du jeu, montantes (seulement si les sons sont allumés). */
-  setTimeout(()=>{ try{ if(settings.sfx){ chime(523.25, 0, 0.7, 0.016); chime(783.99, 0.12, 1.1, 0.016); } }catch(e){} }, 520);
+  /* (v436) La flamme prend, puis tient : le souffle commence avec l'étincelle, et l'accord s'ouvre à 0,52 s,
+     au moment où la case du jour se remplit. */
+  setTimeout(()=>{ if(veil.isConnected) sonGeste("flamme"); }, 300);
   let fini = false;
   const suite = ()=>{
     if(fini) return; fini = true;
@@ -27298,7 +27212,7 @@ function sceneCoffre(n){
     if(k < 1) requestAnimationFrame(pas);
   };
   requestAnimationFrame(pas);
-  setTimeout(()=>{ try{ if(veil.isConnected) playWin(); }catch(e){} }, 1080);
+  setTimeout(()=>{ if(veil.isConnected) sonGeste("coffre"); }, 900);   // (v436) le loquet, le couvercle qui se lève (0,94 s), puis ce qui brille
 }
 function ouvrirCoffre(u){
   const U = PARCOURS[u];
@@ -27341,6 +27255,7 @@ function acheterGel(){
   if(!depenserDiamants("gel", PRIX_GEL)){ const m = Math.max(1, PRIX_GEL - soldeDiamants()); showMiniToast(m > 1 ? Tf("Il te manque {n} gemmes", { n:m }) : T("Il te manque 1 gemme")); return; }
   saveDaily({ gels:Math.min(GEL_MAX, d.gels + 1) });
   showMiniToast(T("Gel acheté — il couvre UN jour manqué."));
+  sonGeste("gemme");
   majBoutique();
 }
 /* Où en est le joueur : la pierre qui suit la DERNIÈRE pierre faite, dans
@@ -31294,7 +31209,14 @@ function gesteIcone(b, o, de){
 function poserPastille(b, o){
   if(!b) return;
   const de = b.dataset.o;
-  if(de && de !== o){ try{ gesteIcone(b, o, de); }catch(e){} }
+  if(de && de !== o){
+    try{ gesteIcone(b, o, de); }catch(e){}
+    /* (v436) Le vent qui la pousse, seulement quand elle glisse sous les yeux. */
+    if(!b.classList.contains("cachee") && !b.classList.contains("part-cote") && !b.classList.contains("pose-nette") && !document.hidden){
+      const i = ONGLETS_BARRE.indexOf(de), j = ONGLETS_BARRE.indexOf(o);
+      if(i >= 0 && j >= 0){ try{ ventBarre(b, i, j); }catch(e){} if(audioUnlocked) sonVent(i, j); }
+    }
+  }
   b.querySelectorAll(".bb-onglet").forEach(x=>{
     const actif = x.dataset.o === o;
     x.classList.toggle("actif", actif);
@@ -31957,12 +31879,12 @@ function toucherLivre(b){
   if(glisseLivre || performance.now() - clicLivreMuet < 450) return;
   if(livreAtterrit) livreAtterrit.finir();
   if(m.choisi === null || m.choisi === undefined){ m.choisi = b; playTap(); majLivres(m); return; }
-  if(m.choisi === b){ m.choisi = null; playTap(); majLivres(m); return; }
+  if(m.choisi === b){ m.choisi = null; sonGeste("remonte"); majLivres(m); return; }
   const i = m.livres.indexOf(m.choisi), j = m.livres.indexOf(b);
   m.choisi = null;
   if(i < 0 || j < 0){ majLivres(m); return; }
   const ordre = m.livres.slice(); ordre[i] = m.livres[j]; ordre[j] = m.livres[i];
-  playTap();
+  sonGeste("enfonce");
   rangerLesLivres(m, ordre);
 }
 /* Un échange : la liste prend son nouvel ordre, et chaque livre glisse de
@@ -32071,7 +31993,7 @@ function poserLivre(g, annule){
   if(v !== g.from){
     const ordre = m.livres.slice(); ordre.splice(g.from, 1); ordre.splice(v, 0, g.b);
     m.livres = ordre;
-    playTap();
+    sonGeste("enfonce");   // il se pose
   }
   /* Les autres finissent de glisser ; lui descend dans son trou. */
   const d = decalerLesLivres(g, v);
@@ -32122,7 +32044,7 @@ function toucherQui(i){
   const m = mancheCourante(); if(!m || jeu.revele) return;
   if(performance.now() - clicQuiouMuet < 450) return;   // (v356) le clic qui suit un fil tiré
   m.choisi = (m.choisi === i) ? null : i;
-  playTap();
+  sonGeste(m.choisi === null ? "remonte" : "choix");
   majQuiou(m);
 }
 function toucherOu(l){
@@ -32131,12 +32053,12 @@ function toucherOu(l){
   if(m.choisi === null){
     /* Un lieu déjà relié se dénoue d'un geste. */
     const qui = Object.keys(m.liens).find(k => m.liens[k] === l);
-    if(qui !== undefined){ delete m.liens[qui]; playTap(); majQuiou(m); }
+    if(qui !== undefined){ delete m.liens[qui]; sonGeste("remonte"); majQuiou(m); }
     return;
   }
   Object.keys(m.liens).forEach(k => { if(m.liens[k] === l) delete m.liens[k]; });
   m.liens[m.choisi] = l; m.choisi = null;
-  playTap();
+  sonGeste("enfonce");
   majQuiou(m);
 }
 /* LES LIENS SE LISENT À LA COULEUR. Chaque personne porte sa pastille,
@@ -32333,7 +32255,7 @@ function lacherFil(g, annule){
     m.liens[i] = l; m.choisi = null;
     majQuiou(m);
     if(JSON.stringify(m.liens) !== avant){
-      playTap();
+      sonGeste("enfonce");
       const lieu = g.zone.querySelector('.jx-ou[data-l="' + l + '"] .jx-point');
       if(lieu){ lieu.classList.remove("jx-claque"); void lieu.offsetWidth; lieu.classList.add("jx-claque"); setTimeout(()=> lieu.classList.remove("jx-claque"), 380); }
     }
@@ -32392,7 +32314,7 @@ function toucherMorceau(k){
   if(performance.now() - clicMorceauMuet < 450) return;
   const p = m.pose.indexOf(k);
   if(p >= 0) m.pose.splice(p, 1); else m.pose.push(k);
-  playTap();
+  sonGeste(p >= 0 ? "remonte" : "enfonce");
   majMorceaux(m);
 }
 /* « Valider », pour les trois jeux qui se jouent en plusieurs gestes (Range
@@ -32564,7 +32486,7 @@ function poserMorceau(g, annule){
     m.pose = m.pose.filter(x => x !== g.k);
   }
   majMorceaux(m);
-  if(m.pose.join() !== avant) playTap();
+  if(m.pose.join() !== avant) sonGeste("enfonce");
   atterrirMorceau(g);
 }
 /* La copie rejoint sa place — dans la ligne, ou dans la réserve — puis
@@ -44278,14 +44200,23 @@ function syncSpinners(){
   for(let i = 0; i < els.length; i++){ els[i].style.animationDelay = delay; }
 }
 
-/* Son universel : léger tap sur chaque élément interactif.
-   Les boutons de réponse et « Révéler » sont exclus (ils ont leur propre son). */
+/* ===== (v436) UN TOUCHER, UN SEUL SON =====
+   Ce qui s'enfonce a déjà sonné (voir UN BOUTON S'ENFONCE). Une case à choisir fait son « pop ». Ce qui a
+   son propre son le joue lui-même : une réponse, « Révéler », un interrupteur, une pièce de jeu, et la
+   barre du bas, que le vent pousse (retoucher l'onglet où l'on est : rien ne bouge, à peine un doigt).
+   Tout le reste, une ligne, un lien : à peine un bout de doigt. */
+const SON_A_LUI = ".option-btn, .btn-reveal, .bb-onglet, .switch, .jx-pose, .bs-opt";
+const SON_CHOIX = ".chip:not(.puce-livre), .len-chip:not(.puce-bk), .bk, .bible-item, .scn-thumb";
 document.addEventListener("click", (e)=>{
-  const b = e.target && e.target.closest ? e.target.closest("button") : null;
+  const b = e.target && e.target.closest ? e.target.closest("button, .mode-card") : null;
   if(!b || b.disabled) return;
-  if(b.classList.contains("option-btn") || b.classList.contains("btn-reveal")) return;
-  playTap();
+  const sonne = b._sonne; b._sonne = false;
+  if(b.classList.contains("bb-onglet")){ const barre = b.closest(".barre-bas"); if(barre && barre.dataset.o === b.dataset.o) sonGeste("ligne"); return; }
+  if(b.matches(SON_A_LUI)) return;
+  if(b.matches(SON_CHOIX)){ sonGeste("choix"); return; }
+  if(!sonne) sonGeste("ligne");
 }, true);
+
 
 /* ===================== VERRE VIVANT : alignement viewport =====
    Chaque surface montre la portion de photo floutée située derrière elle
@@ -46761,6 +46692,7 @@ setTimeout(()=>{
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && state.screen !== "splash") sonderGroupes(); });
 
 const DUREE_CHARGEMENT = 1750;
+setTimeout(()=>{ if(settings.sfx) preparerGestes(); }, 3200);   // (v436) voir PRÊTS D'AVANCE
 const _savedGame = loadSavedGame();
 if(OUVERT_APRES_MAJ && state.screen === "splash") state.screen = "mode";
 render();
