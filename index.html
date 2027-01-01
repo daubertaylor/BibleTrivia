@@ -13376,7 +13376,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v439";
+const VERSION_JEU = "v440";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -17857,7 +17857,12 @@ function jouerFichier(){
   deverrouillerFichier();
   rendreFichier().then(()=>{
     if(!mf.voulu || !musicPlaying || !musiqueFichier()) return;
-    if(!mf.url || mf.niveau !== niveauVoulu()) poserNiveauFichier();
+    /* (v440) ELLE JOUE DÉJÀ : ON NE RECHARGE RIEN. Chaque toucher relance la musique si elle s'était tue ; or
+       lever le doigt du curseur est un toucher, et le niveau vient de changer : le fichier se rechargeait en
+       pleine lecture, un dixième de seconde de coupure à chaque réglage. Le relais s'en charge, sans couper. */
+    const a = mf.audio, sonne = !!(a && mf.url && a.src === mf.url && !a.paused);
+    if(sonne){ if(mf.niveau !== niveauVoulu() && !mf.glisse) relayerNiveau(); }
+    else if(!mf.url || mf.niveau !== niveauVoulu()) poserNiveauFichier();
     lancerFichier(); planifierMenage();   // (v438) une pente restée dans le fichier s'efface ensuite, sans rien arrêter
   }, basculerCalcul);
 }

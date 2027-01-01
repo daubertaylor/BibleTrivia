@@ -15,6 +15,8 @@
         4. au doigt, aller et retour : pareil, et le niveau final est le bon ;
         5. une fois posé, le fichier est refait au même niveau d'un bout à
            l'autre : au tour suivant du morceau, aucune trace de la pente ;
+        4 bis. le doigt levé (un toucher comme un autre, qui relance la musique si
+           elle s'était tue), rien ne se recharge et rien ne se tait (v440) ;
      6. aucune erreur.
    Usage : node banc-essai/volume-pente.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -56,7 +58,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
       await p.waitForFunction(() => !!mf.url && !!mf.audio && !mf.audio.paused && mf.audio.src === mf.url, null, { timeout: 60000 }); await p.waitForTimeout(900);
       await p.evaluate(() => {
         window.__fichiers = new Map(); const lire = (u) => { if (!window.__fichiers.has(u)) { window.__fichiers.set(u, null); fetch(u).then(r => r.arrayBuffer()).then(b => window.__fichiers.set(u, new Int16Array(b, 44))).catch(() => {}); } };
-        window.__ecoute = () => { const out = []; window.__fin = false; const t0 = performance.now(); return new Promise(ok => { const iv = setInterval(() => { const a = [mf.audio, mf.reserve].filter(Boolean).filter(a => !a.paused && !a.muted && a.volume > 0.01 && a.src && a.src !== mf.silence); [mf.audio, mf.reserve].filter(Boolean).forEach(x => x.src && lire(x.src)); if (a.length) out.push([performance.now() - t0, a[0].src, a[0].currentTime]); if (window.__fin) { clearInterval(iv); ok(out); } }, 10); }); };
+        window.__ecoute = () => { const out = []; window.__fin = false; const t0 = performance.now(); return new Promise(ok => { const iv = setInterval(() => { const a = [mf.audio, mf.reserve].filter(Boolean).filter(a => !a.paused && !a.muted && a.volume > 0.01 && a.src && a.src !== mf.silence); [mf.audio, mf.reserve].filter(Boolean).forEach(x => x.src && lire(x.src)); if (!a.length) window.__muet = (window.__muet || 0) + 1; else if (a[0].currentTime < 0.02) window.__zero = (window.__zero || 0) + 1; if (a.length) out.push([performance.now() - t0, a[0].src, a[0].currentTime]); if (window.__fin) { clearInterval(iv); ok(out); } }, 10); }); };
         /* Le niveau entendu : les échantillons du fichier, à l'endroit où il joue, rapportés au morceau gardé.
            Sous quatre unités de moyenne (sur 32 768), c'est l'arrondi qu'on mesurerait, pas la musique. */
         window.__niveaux = (rel) => rel.map(([t, u, pos]) => { const f = window.__fichiers.get(u); if (!f) return null; const i0 = Math.round(pos * MUSIQUE_SR) * 2, n = Math.round(MUSIQUE_SR * 0.03) * 2; let a = 0, b = 0; for (let i = i0; i < i0 + n && i < f.length; i++) { a += Math.abs(f[i]); b += Math.abs(mf.pcm[i]); } return b > n * 60 && a > n * 4 ? [Math.round(t), a / b * mf.norm] : null; }).filter(Boolean);
@@ -69,6 +71,8 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
       await p.evaluate(() => { window.__e = window.__ecoute(); }); await glisser(p, rampe(0.8, 0.12, 24).concat(Array(32).fill(0.12), rampe(0.12, 0.65, 24))); await p.waitForTimeout(3200);
       const r4 = await p.evaluate(async () => { window.__fin = true; return { ...window.__juger(await window.__e), prevu: +mf.prevu.toFixed(2), relais: mf.relaisJournal.map(x => x.ecart + '/' + x.niveau).join(' ') }; });
       dit('4. iPhone, au doigt, aller et retour : en pente aussi, et le bon niveau à la fin', r4.pire <= 2.5 && Math.abs(r4.fin / r4.voulu - 1) < 0.05 && r4.bas < 0.25, JSON.stringify(r4));
+      const c4 = await p.evaluate(() => ({ muets: window.__muet || 0, rechargements: window.__zero || 0 }));
+      dit('4 bis. iPhone : le doigt levé, la musique ne s\'arrête ni ne se recharge jamais', !c4.muets && !c4.rechargements, JSON.stringify(c4));
       const r5 = await p.waitForFunction(() => !mf.env && !mf.relais, null, { timeout: 15000 }).then(() => p.evaluate(async () => { const f = new Int16Array(await (await fetch(mf.url)).arrayBuffer(), 44); let min = 9, max = 0; const n = MUSIQUE_SR * 2; for (let o = 0; o + n < f.length; o += n) { let a = 0, b = 0; for (let i = o; i < o + n; i += 3) { a += Math.abs(f[i]); b += Math.abs(mf.pcm[i]); } if (b > n * 20) { const r = a / b * mf.norm; min = Math.min(min, r); max = Math.max(max, r); } } return { min, max, voulu: niveauVoulu(), joue: !mf.audio.paused }; })).catch(() => null);
       dit('5. iPhone, posé : le fichier est au même niveau d\'un bout à l\'autre', !!r5 && r5.joue && r5.max / r5.min < 1.03 && Math.abs(r5.max / r5.voulu - 1) < 0.03, JSON.stringify(r5));
     } await B.ctx.close();
