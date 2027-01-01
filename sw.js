@@ -183,6 +183,13 @@ self.addEventListener("fetch", (e) => {
      réseau, elle ne doit donc JAMAIS être servie par le cache — ni y entrer,
      sans quoi chaque mesure y laisserait une copie sous une adresse neuve. */
   if (new URL(req.url).searchParams.has("sonde")) return;
+  /* (v443) LA FICHE D'INSTALLATION EST TOUJOURS LA DERNIÈRE. Android y lit le nom, les icônes et l'image qu'il
+     montre au lancement. Rangée avec le reste, elle pouvait être celle d'avant au moment précis où l'on installe
+     le jeu, et Android garde longtemps ce qu'il y a lu. Le réseau d'abord ; hors ligne, la copie. */
+  if (new URL(req.url).pathname.endsWith("/manifest.json")) {
+    e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => (res && res.ok) ? res : secours(req, res)).catch(() => secours(req, null)));
+    return;
+  }
   if (req.mode === "navigate" && estLaPage(req.url)) {
     e.respondWith(
       caches.open(CACHE)
