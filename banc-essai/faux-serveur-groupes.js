@@ -39,8 +39,15 @@ async function demarrerPG(port, opts){
   const pg = (args) => sh('runuser', ['-u', 'postgres', '--'].concat(args));
   await pg([BIN + '/initdb', '-D', D + '/data', '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C.UTF-8']);
   await pg([BIN + '/pg_ctl', '-D', D + '/data', '-o', '-k ' + D + ' -p ' + port + ' -c listen_addresses=', '-l', D + '/log', '-w', 'start']);
-  const psql = (sql, base) => sh(BIN + '/psql', ['-h', D, '-p', String(port), '-U', 'postgres', '-d', base || 'essai',
-    '-v', 'ON_ERROR_STOP=1', '-qtAX', '-c', sql]);
+  /* (v435) groupes/table.sql a passé les 128 Ko qu'un seul argument peut porter
+     (« spawn E2BIG ») : un texte long passe par un fichier. */
+  const psql = async (sql, base) => {
+    const args = ['-h', D, '-p', String(port), '-U', 'postgres', '-d', base || 'essai', '-v', 'ON_ERROR_STOP=1', '-qtAX'];
+    if (Buffer.byteLength(sql) < 100000) return sh(BIN + '/psql', args.concat('-c', sql));
+    const f = path.join(D, 'long-' + (psql.n = (psql.n || 0) + 1) + '.sql');
+    fs.writeFileSync(f, sql);
+    return sh(BIN + '/psql', args.concat('-f', f));
+  };
   await sh(BIN + '/createdb', ['-h', D, '-p', String(port), '-U', 'postgres', 'essai']);
   /* Le décor que Supabase fournit (voir groupes/essai.sh). */
   await psql(`

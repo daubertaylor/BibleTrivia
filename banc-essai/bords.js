@@ -114,7 +114,10 @@ const CIBLES = [
          faire semblant. */
       const ombre = /drop-shadow/.test(getComputedStyle(e).filter || '');
       /* la BOÎTE DE BORDURE : c'est jusque-là que l'onde doit aller */
-      return { x:b.left, y:b.top, w:b.width, h:b.height, ombre };
+      /* (v435) Ce qui s'enfonce ne prend plus de teinte : il n'y a pas d'onde à
+         mesurer, et rien ne doit changer de couleur (enfoncement.js le juge). */
+      const lip = parseFloat((/0px -([\d.]+)px 0px 0px inset/.exec(getComputedStyle(e).boxShadow) || [0, 0])[1]) || 0;
+      return { x:b.left, y:b.top, w:b.width, h:b.height, ombre, monte: lip >= 2 };
     }, sel);
     if (!r || r.w < 4 || r.h < 4 || r.x < 7 || r.y < 7 || r.y + r.h > 845) {
       lignes.push([sel, null, r ? ('boîte ' + JSON.stringify({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.w),h:Math.round(r.h)})) : 'aucun élément']);
@@ -133,7 +136,7 @@ const CIBLES = [
     await p.waitForTimeout(260);
     fs.writeFileSync(D + 'bord.json', JSON.stringify({ marge:M, S, w:r.w, h:r.h }));
     const out = execSync('python3 ' + __dirname + '/bords.py').toString().trim().split(' ').map(Number);
-    lignes.push([sel, out, r.ombre]);   // [anneau, halo, change]
+    lignes.push([sel, out, r.ombre, r.monte]);   // [anneau, halo, change]
   }
 
   let ok = true;
@@ -142,6 +145,11 @@ const CIBLES = [
     if (!o) { console.log('  ' + sel.padEnd(28) + ' HORS CHAMP — ' + (lignes.find(l=>l[0]===sel)[2]||'')); ok = false; continue; }
     const [anneau, halo, change] = o;
     const ombre = lignes.find(l => l[0] === sel)[2];
+    if (lignes.find(l => l[0] === sel)[3]) {
+      if (change >= 30 && !ombre) { console.log('  ' + sel.padEnd(28) + ' s\'enfonce, et change de couleur : ' + change); ok = false; }
+      else console.log('  ' + sel.padEnd(28) + ' s\'enfonce, sans teinte');
+      continue;
+    }
     if (change < 30) { console.log('  ' + sel.padEnd(28) + ' onde invisible (rien ne change)'); ok = false; continue; }
     const mauvais = anneau > 0.4 || (!ombre && halo > 0.4);
     if (mauvais) ok = false;
