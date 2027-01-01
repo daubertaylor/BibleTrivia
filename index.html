@@ -38,6 +38,7 @@
 <meta name="google" content="notranslate">
 <meta name="theme-color" content="#0FA968">
 <!-- (v436) Rechargé pour une mise à jour : on revient droit à l'accueil, sans repasser par l'écran de chargement. -->
+<script>try{ if(navigator.standalone === true && screen.height > screen.width && innerHeight > innerWidth){ document.documentElement.style.setProperty("--dp-h", screen.height + "px"); document.documentElement.classList.add("ecran-entier"); } }catch(e){}</script>
 <script>try{ var t = +sessionStorage.getItem("bt_maj"); if(t && Date.now() - t < 20000){ document.documentElement.classList.add("sans-depart"); document.documentElement.style.background = "#F2F2F7"; document.querySelector('meta[name="theme-color"]').content = "#F2F2F7"; } }catch(e){}</script>
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2411,6 +2412,11 @@
   .hum-pleure .dp-tete > u:nth-of-type(-n + 4){ display:block; }
   .hum-fache{ --h1:#FF8A4C; --h2:#FFC46B; --h3:#F0613A; --h4:#6E1710; --h5:#F46A3E; --pau:5.11%; --pente:22deg; --reg:-0.94%; --b-plate:0; --b-fachee:1; }
   .hum-oublie{ --h1:#B9C7BE; --h2:#DDE5DD; --h3:#98A79F; --h4:#3E4A45; --h5:#A2B1A8; --pau:23.83%; --pente:-6deg; --reg:10.38%; }
+  /* (v441) Sur un iPhone où le jeu est installé, iOS donne parfois d'abord une hauteur trop courte (sans la barre du
+     haut), puis la bonne : la tête et le nom descendraient d'un cran au lancement. Le chargement se cale donc
+     d'emblée sur l'écran entier, comme l'image de lancement (--dp-h, posée tout en haut de la page). */
+  html.ecran-entier #depart{ bottom:auto; height:var(--dp-h); --dp-l:min(46vw, calc(var(--dp-h) * 0.25)); }
+  html.ecran-entier #depart .dp-mot{ bottom:calc(var(--dp-h) * 0.084 - var(--dp-l) * 0.0879); }
   html.sans-depart #depart{ display:none; }
   #depart{ pointer-events:all; }
   #depart .dp-g > i{ animation:dpGauche 2.4s cubic-bezier(0.45,0,0.2,1) 0.2s infinite; }
@@ -12482,14 +12488,20 @@ function enfoncer(b){
     : [{ translate:place(de), clipPath:decoupe(de) }, { translate:place(vers), clipPath:decoupe(vers) }];
   const e = { b, n, pose:performance.now(), remonte:false };
   e.descente = b.animate(images(0, n), { duration:70, easing:"cubic-bezier(0.3,0,0.4,1)", fill:"forwards" });
+  /* (v441) CE QUI EST POSÉ SUR LE BOUTON DESCEND AVEC LUI. « Lorsque j'appuie sur un joueur, il s'enfonce, et la
+     petite croix reste en place. » Elle est un bouton à part, posé par-dessus (on ne met pas un bouton dans un
+     bouton) : elle suit donc la face, du même nombre de pixels, à la même horloge. */
+  const posee = b.classList.contains("pl-btn") && b.parentElement ? b.parentElement.querySelector(".pl-x") : null;
+  const descentePosee = posee && posee.animate ? posee.animate([{ translate:"0px 0px" }, { translate:"0px " + n + "px" }], { duration:70, easing:"cubic-bezier(0.3,0,0.4,1)", fill:"forwards" }) : null;
   e.lacher = ()=>{
     if(e.remonte) return; e.remonte = true;
     /* Un toucher bref se voit quand même : la face finit de descendre, puis remonte. */
     const reste = Math.max(0, 70 - (performance.now() - e.pose));
     setTimeout(()=>{
-      if(!b.isConnected){ try{ e.descente.cancel(); }catch(x){} return; }
+      if(!b.isConnected){ try{ e.descente.cancel(); if(descentePosee) descentePosee.cancel(); }catch(x){} return; }
       if(e.sonne) sonGeste("remonte");
       const m = b.animate(images(n, 0), { duration:190, easing:"cubic-bezier(0.22,1,0.36,1)" });
+      if(descentePosee){ posee.animate([{ translate:"0px " + n + "px" }, { translate:"0px 0px" }], { duration:190, easing:"cubic-bezier(0.22,1,0.36,1)" }); try{ descentePosee.cancel(); }catch(x){} }
       try{ e.descente.cancel(); }catch(x){}
       e.montee = m;
       /* L'ombre portée revient en fondu, pas d'un coup. */
@@ -13376,7 +13388,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v440";
+const VERSION_JEU = "v441";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -46573,14 +46585,18 @@ document.addEventListener("animationend", (e)=>{
    Déclaré ici, hors du bloc, parce que le minuteur de l'écran de chargement
    (tout en bas du script) le consulte : si une version attend quand le
    chargement s'achève, on recharge à la place d'afficher l'accueil. */
-let majEnAttente = false, majFaite = false, derniereTouche = 0;
+let majEnAttente = false, majFaite = false, derniereTouche = 0, vuDepuis = 0;
 try{ document.addEventListener("pointerdown", ()=>{ derniereTouche = Date.now(); }, { capture:true, passive:true }); }catch(e){}
 function momentPropice(){
+  /* (v441) JAMAIS SOUS LES YEUX AU LANCEMENT. « Une fois sur deux à peu près, j'ai une petite saccade lorsque je
+     lance l'application. » C'était cela : la nouvelle version, arrivée pendant le chargement ou deux secondes
+     après, rechargeait la page devant le joueur. Le bon moment est celui où il ne regarde pas : l'app qui passe
+     derrière (visibilitychange). Sinon, l'accueil laissé tranquille trois quarts de minute. Au lancement
+     suivant, de toute façon, le jeu s'ouvre déjà sur la nouvelle version : elle est rangée. */
   if(majFaite || !majEnAttente) return false;
   try{
     if(typeof state === "undefined" || state.screen !== "mode") return false;
-    if(document.visibilityState !== "visible") return false;
-    if(Date.now() - derniereTouche < 2000) return false;
+    if(document.visibilityState === "visible" && performance.now() - Math.max(vuDepuis, derniereTouche ? derniereTouche - (Date.now() - performance.now()) : 0) < 45000) return false;
     if(document.querySelector(".sheet-veil, .modal-veil")) return false;
     if(document.getElementById("heroZone") && document.getElementById("heroZone").classList.contains("show-verse")) return false;
   }catch(e){ return false; }
@@ -46603,7 +46619,7 @@ function tenterMaj(){
   if(majFaite || !majEnAttente) return;
   if(momentPropice()){ rechargerPourMaj(); return; }
   clearTimeout(tenterMaj.t);
-  if(document.visibilityState === "visible") tenterMaj.t = setTimeout(tenterMaj, 1500);
+  if(document.visibilityState === "visible") tenterMaj.t = setTimeout(tenterMaj, 5000);
 }
 /* Une page rechargée POUR une mise à jour s'ouvre sur l'accueil. Le repère
    ne vaut que quelques secondes : un rechargement manuel plus tard, ou une
@@ -46712,10 +46728,10 @@ if("serviceWorker" in navigator){
   /* Reprise depuis le sélecteur : c'est LE moment où une app iOS revient sans
      recharger. On redemande une mise à jour, et on pose celle qui attend. */
   document.addEventListener("visibilitychange", ()=>{
-    if(document.visibilityState !== "visible") return;
+    if(document.visibilityState !== "visible"){ tenterMaj(); return; }   // (v441) personne ne regarde : c'est le moment
+    vuDepuis = performance.now();
     try{ navigator.serviceWorker.getRegistration().then(reg=>{ if(reg) reg.update(); }).catch(()=>{}); }catch(e){}
     verifierVersion();
-    setTimeout(tenterMaj, 600);
   });
 }
 
@@ -46810,9 +46826,7 @@ if(_savedGame){
      Une ligne, et le piège n'existe plus. */
   setTimeout(()=>{
     if(state.screen !== "splash") return;
-    /* Une nouvelle version est déjà prête : on y va maintenant, plutôt que
-       d'afficher l'accueil de l'ancienne et de recharger sous les yeux. */
-    if(majEnAttente && !majFaite){ rechargerPourMaj(); return; }
+    /* (v441) Une nouvelle version est peut-être déjà prête : elle attendra que l'app passe derrière (voir momentPropice). */
     state.screen="mode"; render();
     setTimeout(accueillirPartie, 650);      // (v436) la partie venue de l'ancienne adresse
   }, DUREE_CHARGEMENT);

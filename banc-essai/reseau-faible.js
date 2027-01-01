@@ -148,14 +148,22 @@ const cdn = net.createServer((s) => { if (etat.mode === 'normal') s.destroy(); e
   etat.pendus.splice(0).forEach(r => { try { r.destroy(); } catch (e) {} });
   muets.splice(0).forEach(s => s.destroy());
 
+  const derriere = (p) => p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }).catch(() => {});
   /* 4. Nouvelle version, réseau revenu : elle doit arriver toute seule. */
   etat.mode = 'normal'; etat.version = 'vESSAI';
   {
     const { p, ms } = await lancer('mise à jour');
     v('réseau revenu : le jeu s\'ouvre', ms !== null, ms !== null ? ms + ' ms' : '');
+    /* (v441) Jamais sous les yeux au lancement (« une fois sur deux, une petite saccade lorsque je lance
+       l'application ») : elle se range, attend, et se pose dès que l'app passe derrière. */
+    await p.evaluate(() => { window.__memePage = true; });
+    const prete = await p.waitForFunction(() => { try { return majEnAttente; } catch (e) { return false; } }, null, { timeout: 40000, polling: 250 }).then(() => true, () => false);
+    await p.waitForTimeout(7000);
+    v('prête, elle ne recharge rien sous les yeux du joueur', prete && await p.evaluate(() => window.__memePage === true && state.screen === 'mode').catch(() => false), prete ? 'prête' : 'jamais prête');
+    await derriere(p);
     const arrivee = await p.waitForFunction(() => { try { return VERSION_JEU === 'vESSAI'; } catch (e) { return false; } },
       null, { timeout: 40000, polling: 500 }).then(() => true, () => false);
-    v('la nouvelle version arrive sans rien toucher', arrivee);
+    v('l\'app passe derrière : la nouvelle version se pose toute seule', arrivee);
     await p.close().catch(() => {});
   }
 
@@ -166,6 +174,8 @@ const cdn = net.createServer((s) => { if (etat.mode === 'normal') s.destroy(); e
   etat.version = 'vESSAI2';
   {
     const { p } = await lancer('mise à jour rapprochée', true);
+    await p.waitForFunction(() => { try { return majEnAttente; } catch (e) { return false; } }, null, { timeout: 40000, polling: 250 }).catch(() => {});
+    await derriere(p);
     const arrivee = await p.waitForFunction(() => { try { return VERSION_JEU === 'vESSAI2'; } catch (e) { return false; } },
       null, { timeout: 40000, polling: 500 }).then(() => true, () => false);
     const cle = await p.evaluate(async () => (await caches.keys()).join(','));
