@@ -97,11 +97,13 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/6
 
     /* 4. la pilule « Rejoindre » */
     /* (v423) « Plus aucun bouton corail » (IMG_4425) : le grand bouton est
-       passé au rouge plein, la pilule avec lui — le même rouge, sans dégradé. */
-    const pilule = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button class="grp-pill">Rejoindre</button><button class="grp-pill calme">Ouvrir</button><i style="background:var(--primary)"></i>';
+       passé au rouge plein, la pilule avec lui. (v432) La nouvelle direction
+       artistique leur donne le même dégradé : on compare la pilule au grand
+       bouton lui-même. */
+    const pilule = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button class="grp-pill">Rejoindre</button><button class="grp-pill calme">Ouvrir</button><button class="btn-primary">Jouer</button>';
       document.body.appendChild(d); const c0 = getComputedStyle(d.children[0]), c1 = getComputedStyle(d.children[1]);
-      const r = { a: c0.backgroundImage, fond: c0.backgroundColor, rouge: getComputedStyle(d.children[2]).backgroundColor, b: c1.backgroundImage, fondB: c1.backgroundColor }; d.remove(); return r; });
-    dit('la pilule « Rejoindre » a le rouge plein des grands boutons (plus de corail)', pilule.a === 'none' && pilule.fond === pilule.rouge && pilule.b === 'none' && pilule.fondB !== pilule.rouge, JSON.stringify(pilule).slice(0, 220));
+      const r = { a: c0.backgroundImage, fond: c0.backgroundColor, rouge: getComputedStyle(d.children[2]).backgroundImage, b: c1.backgroundImage, fondB: c1.backgroundColor }; d.remove(); return r; });
+    dit('la pilule « Rejoindre » a le rouge des grands boutons, la calme reste claire', /gradient\(/.test(pilule.a) && pilule.a === pilule.rouge && pilule.b === 'none', JSON.stringify(pilule).slice(0, 220));
 
     /* 6. la photo du profil : le petit appareil, et le menu des groupes */
     await p.evaluate(() => { state.screen = 'profile'; render(); });
