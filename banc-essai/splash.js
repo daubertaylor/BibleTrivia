@@ -39,7 +39,7 @@ const bon = (m) => m.fond === VERT && m.plein && Math.abs(m.t.x - m.W / 2) < 1 &
     const mauvais = []; for (const [w, h] of [[320, 568], [360, 640], [375, 667], [393, 852], [412, 915], [440, 956], [820, 1180], [1280, 800], [1920, 1080]]) { await q.setViewportSize({ width: w, height: h }); const m = await q.evaluate(mesure); if (!bon(m)) mauvais.push([w, h, m]); }
     dit('2. neuf écrans : la tête et le nom tiennent, centrés', !mauvais.length, JSON.stringify(mauvais)); 
     /* 4 */
-    const yeux = await q.evaluate(() => { const a = document.getElementById('depart').getAnimations({ subtree: true }), lire = (s) => new DOMMatrix(getComputedStyle(document.querySelector(s)).transform); a.forEach(x => x.pause()); const t = (ms) => { a.forEach(x => { x.currentTime = 200 + ms; }); return [lire('.dp-g > i').e, lire('.dp-d > i').e, lire('.dp-oeil > b').f]; }; return { zero: t(0), un: t(580), deux: t(1080), cligne: t(1716) }; });
+    const yeux = await q.evaluate(() => { const a = document.getElementById('depart').getAnimations({ subtree: true }), lire = (s) => new DOMMatrix(getComputedStyle(document.querySelector(s)).transform); a.forEach(x => x.pause()); const t = (ms) => { a.forEach(x => { x.currentTime = 200 + ms; }); return [lire('#depart .dp-g > i').e, lire('#depart .dp-d > i').e, lire('#depart .dp-oeil > b').f]; }; return { zero: t(0), un: t(580), deux: t(1080), cligne: t(1716) }; });
     dit('4. les deux yeux bougent chacun de leur côté, et il cligne', yeux.zero.every(v => v === 0) && yeux.un[0] < -2 && yeux.un[1] > 2 && yeux.deux[0] > 2 && yeux.deux[1] < -2 && yeux.cligne[2] > 10, JSON.stringify(yeux)); await q.context().close();
     /* 3 : l'image de lancement */
     const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), liens = [...html.matchAll(/apple-touch-startup-image" media="\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\)[^"]*" href="([^"]+)"/g)];
@@ -51,7 +51,7 @@ const bon = (m) => m.fond === VERT && m.plein && Math.abs(m.t.x - m.W / 2) < 1 &
     /* 5 */
     const c = await page(); await c.goto(URL); await c.waitForFunction(() => state.screen === 'mode'); await c.waitForTimeout(900);
     const fin = await c.evaluate(() => ({ duree: DUREE_CHARGEMENT, reste: !!document.getElementById('depart'), ciel: document.documentElement.style.background, barre: document.querySelector('meta[name="theme-color"]').content, cartes: document.querySelectorAll('#app .mode-card').length }));
-    dit('5. court, puis plus rien de lui ; le ciel et la barre du système reprennent leur couleur', fin.duree <= 1600 && !fin.reste && /BFE0EC|191, 224, 236/i.test(fin.ciel) && fin.barre === '#55B3E7' && fin.cartes >= 3, JSON.stringify(fin));
+    dit('5. court, puis plus rien de lui ; le ciel et la barre du système reprennent leur couleur', fin.duree <= 1600 && !fin.reste && /F2F2F7|242, 242, 247/i.test(fin.ciel) && fin.barre === '#F2F2F7' && fin.cartes >= 3, JSON.stringify(fin));
     /* 7 */
     const voile = await c.evaluate(() => { voileRedemarrage(); const w = document.getElementById('redemVeil'); return { meme: w.innerHTML === DEPART_HTML, fond: getComputedStyle(w).backgroundColor }; }), man = JSON.parse(fs.readFileSync(path.join(R, 'manifest.json'), 'utf8'));
     dit('7. changer de langue pose ce même écran ; Android peint la même couleur', voile.meme && voile.fond === VERT && man.background_color === '#0FA968' && /<html[^>]*background:#0FA968/.test(html), JSON.stringify([voile, man.background_color]));
