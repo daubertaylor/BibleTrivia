@@ -77,7 +77,11 @@ const attendre = (ms) => new Promise(r => setTimeout(r, ms));
       pris.reponse = await prendre('reponse');
       await p.evaluate(() => { state.screen = 'mode'; render(); });
       await attendre(800);
-      await p.evaluate(() => allerOnglet('parcours')); await attendre(700); pris.parcours = await prendre('parcours');
+      await p.evaluate(() => allerOnglet('parcours')); await attendre(900);
+      /* (v432) Un peu plus haut que la leçon du jour : le coffre de l'unité d'avant est dans l'image. */
+      await p.evaluate(() => { const c = [...document.querySelectorAll('.ch-coffre, .ch-tresor, [class*="coffre"]')].filter(e => e.offsetWidth > 40)[0], a = document.getElementById('app');
+        if (c) a.scrollTop += c.getBoundingClientRect().top - 110; }); await attendre(500);
+      pris.parcours = await prendre('parcours');
       await p.evaluate(() => allerOnglet('jeux')); pris.jeux = await prendre('jeux');
       await p.evaluate(() => allerOnglet('accueil')); await attendre(700);
       await p.evaluate(() => selectMode('group')); pris.groupe = await prendre('groupe');
