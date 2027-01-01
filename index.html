@@ -9126,8 +9126,14 @@
   /* Les cartes se tiennent à 11 px les unes des autres ; ce qui reste monte au-dessus du logo. */
   .ec-carte{ min-height:0.55rem; max-height:0.7rem; }
   /* Le verset : 15,5 px, encre douce, la référence en petites capitales d'or. */
-  .home-verse{ font-size:clamp(0.84rem, calc(3.95 * var(--lw)), 0.97rem); height:calc(2em * 1.42); max-width:22.5rem; }
-  .home-verse .hv-ref{ font-size:0.72rem; letter-spacing:0.08em; }
+  /* (v439) LE VERSET ENTIER, DANS TOUTES LES VERSIONS. Depuis la nouvelle DA, la ligne était écrite plus
+     grand : dans sept versions sur dix (toutes sauf le Segond et les deux espagnoles, sur un téléphone
+     courant), sa fin et sa référence passaient sur une troisième ligne, coupée. Elle prend un peu plus de
+     largeur, et une version plus longue s'écrit un rien plus petit (--hv, voir ligneAccueil) ; la place
+     réservée, elle, ne change pas. */
+  .home-verse{ --hv-t:clamp(0.84rem, calc(3.95 * var(--lw)), 0.97rem); font-size:calc(var(--hv-t) * var(--hv, 1)); line-height:calc(var(--hv-t) * 1.42); height:calc(var(--hv-t) * 2.84);
+    max-width:23.9rem; width:calc(100% + 1.3rem); margin-left:-0.65rem; margin-right:-0.65rem; align-self:center; }
+  .home-verse .hv-ref{ font-size:calc(0.72rem * var(--hv, 1)); letter-spacing:0.08em; }
   /* Le chevron : gris clair, net. */
   .chev{ color:#B0B0B6; opacity:1; }
   .chev svg :is(path, polyline, line){ stroke-width:2.6; }
@@ -16219,7 +16225,7 @@ function setBible(cle){
      change). Le verset est le même — Proverbes 23:12 depuis la v346 —, c'est
      sa TRADUCTION qui suit celle qu'on lit. */
   const hv = document.getElementById("homeVerse");
-  if(hv) hv.innerHTML = ligneAccueil();
+  if(hv){ hv.innerHTML = ligneAccueil(); hv.style.setProperty("--hv", tailleAccueil()); }
 }
 function setScene(key){
   if(settings.scene === key) return;
@@ -24002,6 +24008,8 @@ function ligneAccueil(){
   return "\u00ab " + texteAccueil() + "&nbsp;\u00bb <span class=\"hv-ref\">"
     + refLivre(ACCUEIL_REF).replace(" ", "&nbsp;") + "</span>";
 }
+/* (v439) La taille de la ligne, selon sa longueur dans la version choisie : deux lignes, jamais trois. */
+function tailleAccueil(){ return Math.min(1, 92 / (texteAccueil().length + refLivre(ACCUEIL_REF).length + 5)).toFixed(3); }
 const HERO_VERSES = [
   { t:"Ta parole est une lampe à mes pieds, Et une lumière sur mon sentier.", r:"Psaume 119:105" },
   { t:"L'Éternel est mon berger : je ne manquerai de rien.", r:"Psaume 23:1" },
@@ -40935,7 +40943,7 @@ function renderModeSelect(){
         </button>
       </div>
       <h1 class="hero-title">${nomDessine()}</h1>
-      <p class="home-verse" id="homeVerse">${ligneAccueil()}</p>
+      <p class="home-verse" id="homeVerse" style="--hv:${tailleAccueil()}">${ligneAccueil()}</p>
     </div>
     <div class="flex-sp home-sp-top"></div>
     <!-- ===== LES CINQ CARTES, DANS UN SEUL BLOC QUI RESPIRE =====

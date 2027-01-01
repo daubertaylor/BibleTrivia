@@ -59,6 +59,8 @@ const attendre = (ms) => new Promise(r => setTimeout(r, ms));
         ['Psaumes', 'Proverbes', 'Daniel', 'Romains'].forEach(b => { pr.books[b] = Math.max(1, bookTarget(b) - 1); });
         pr.totalCorrect = 237; pr.bestStreak = 14; pr.flawless = 1;
         saveProgress(pr);
+        /* (v439) Yada content, quelle que soit l'heure où l'on refait les captures (le soir, il serait triste). */
+        window.humeurYada = () => 'content';
         state.screen = 'mode'; render();
       });
       await attendre(2600);
