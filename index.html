@@ -8877,7 +8877,7 @@
   .card .text-input, .prof-carte .text-input{ --relief: var(--epais); }
   .card .chip.active, .card .len-chip.sel, .salon-opts .len-chip.sel, .bk-carte .bk-choix.sel, .tp-carte .bk-choix.sel{ --relief: var(--epais-fort); }
   /* Les gros boutons : charnus, leur texte centré sur la face (au-dessus du rebord). */
-  .btn-primary, .btn-next, .btn-replay{ border-radius:20px; padding-bottom:calc(clamp(0.9rem, calc(1.75 * var(--uh)), 1.06rem) + 4px); font-family:'Poppins',sans-serif; font-weight:700; font-size:1rem; }
+  .btn-primary, .btn-next, .btn-replay{ border-radius:20px; padding-bottom:calc(clamp(0.9rem, calc(1.75 * var(--uh)), 1.06rem) + 5px); font-family:'Poppins',sans-serif; font-weight:700; font-size:1rem; }
   /* Les pastilles d'icône : le rebord marqué, plus d'ombre de leur couleur. */
   .mode-icon, .mode-icon.group, .mode-icon.chemin, .mode-icon.solo, .mode-icon.online,
   .daily-card .dc-ico, .parcours-card .pc-ico{ box-shadow:var(--epais-fort); }
@@ -9136,6 +9136,53 @@
   .splash-l{ color:#EE6A2B; background:linear-gradient(180deg, #F8B84A 8%, #EE6A2B 92%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
   .splash-dot{ background:#EE4A28; opacity:0.85; }
   .redem-veil .splash-dove{ box-shadow:0 0 0 6px #FFFFFF, 0 14px 32px rgba(28,30,40,0.2); }
+
+  /* ===== (v432) LE CONTENU SUR LA FACE, PAS SUR LE REBORD =====
+     « La cloche est mal placée, le livre, la cible… tout est mal placé. »
+     Les dessins étaient justes (la cible est centrée au centième) : c'est
+     la pastille. Son rebord épais (4 px, 3 px pour les petites) fait partie
+     de la boîte, et ce qu'elle contient était centré sur la boîte entière,
+     rebord compris : un glyphe paraissait 2 px trop bas sur la face qu'on
+     voit. Tout ce qui porte le rebord remonte donc son contenu de la moitié
+     du rebord : les glyphes et les enfants par un décalage (la taille ne
+     change pas), le texte nu par son rembourrage (haut − ½ rebord, bas
+     + ½ rebord, la hauteur ne change pas). Mesuré écran par écran. */
+  html :is(.set-ico, .mode-icon, .dc-ico, .pc-ico, .oa-ico, .jx-ico, .jx-pastille, .ach-tile, .online-hero-icon,
+    .compo-jeu, .compo-envoi, .sd-bonne, .gi-ico, .gp-ico, .compo-mod, .share-ico, .pl-ico, .rv-grand,
+    .mode-card, .parcours-card, .daily-card, .bible-item, .share-btn, .tst-head, .app-header, .bq-solde,
+    .solo-score-bar, .pl-btn, .option-btn.jx-bout, .option-btn.jx-livre, .chip.puce-livre, .dc-streak,
+    .score-pane, .bk, .question-card, .set-groupe, .compo, .btn-review, .sheet-grab, .aide-btn,
+    .icon-btn:not(.hero-profile):not(.grp-profil), .bb-onglet, .fact-card) > :not(.ch-num):not(.ch-score):not(.tst-tag){ translate:0 -2px; }
+  html :is(.grp-av.a-logo, .avatar.a-mod) > svg{ translate:0 -1.5px; }
+  html .sem-flamme > *{ translate:0 -1.5px; }
+  html .sem-flamme.ch-etiq-feu > *{ translate:0 -0.6px; }
+  html .ch-compteur > *{ translate:0 -1.1px; }
+  /* les réponses gardaient déjà un peu plus de bas : le reste seulement */
+  html .option-btn:not(.jx-bout):not(.jx-livre) > :not(.tst-tag){ translate:0 -0.7px; }
+  html :is(.option-btn.correct, .option-btn.incorrect, .option-btn.dim):not(.jx-bout):not(.jx-livre) > :not(.tst-tag){ translate:0 -1.1px; }
+  html :is(.option-btn.jx-nb, .option-btn.jx-ou, .option-btn.jx-qui) > *{ translate:0 -0.5px; }
+  /* le texte nu */
+  html .option-btn .letter{ padding:0 0 4px; }
+  html .ch-tete-num{ padding-top:0; padding-bottom:4px; }
+  html .avatar:not(:has(img)){ padding-top:0; padding-bottom:3px; }
+  html :is(.q-counter, .tier-chip){ padding-top:calc(0.34rem - 1px); padding-bottom:calc(0.34rem + 3px); }
+  html .streak-chip{ padding-top:calc(0.34rem - 0.5px); padding-bottom:calc(0.34rem + 2.5px); }
+  html .jx-jouer{ padding-top:calc(0.55rem - 2px); padding-bottom:calc(0.55rem + 2px); }
+  html .grp-pill{ padding-top:calc(0.5rem - 2px); padding-bottom:calc(0.5rem + 2px); }
+  html .b-bulle{ padding-top:calc(0.6rem - 2px); padding-bottom:calc(0.6rem + 2px); }
+  html .btn-reveal[class]{ padding-top:calc(0.9rem - 1px); padding-bottom:calc(0.9rem + 3px); }
+  /* le Parcours : des rebords plus épais (0,42 rem les pierres, 0,26 les tuiles, 0,22 les médaillons) */
+  html .ch-pierre > *{ translate:0 -0.21rem; }
+  html .ch-tuile > :not(.ch-tuile-ok){ translate:0 -0.13rem; }
+  html .ch-medaillon > *{ translate:0 -0.11rem; }
+  /* les règles plus précises gagnaient sur les premières : on les suit */
+  html .play-meta :is(.q-counter, .timer-chip, .tier-chip)[class]{ padding-top:calc(0.3rem - 1px); padding-bottom:calc(0.3rem + 3px); }
+  html .play-meta .streak-chip[class]{ padding-top:calc(0.3rem - 0.5px); padding-bottom:calc(0.3rem + 2.5px); }
+  html .chip:not(.puce-livre)[class]{ padding-top:calc(0.62rem - 1px); padding-bottom:calc(0.62rem + 3px); }
+  html .end-actions button[class]{ padding-top:calc(0.88rem - 1px); padding-bottom:calc(0.88rem + 3px); }
+  html .btn-ghost.grp-act{ padding-top:calc(0.85rem - 2px); padding-bottom:calc(0.85rem + 2px); }
+  html .card.jx-verset[class]{ padding-top:calc(1rem - 1px); padding-bottom:calc(1rem + 3px); }
+  html .rv-carte[class]{ padding-top:calc(1.15rem - 0.2px); padding-bottom:calc(1.25rem + 2.2px); }
 
 </style>
 </head>
@@ -12291,7 +12338,7 @@ const ICONES_PLEINES = {
   user: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="7.4" r="4"/><path d="M4.2 20c0-4.2 3.5-7.2 7.8-7.2s7.8 3 7.8 7.2c0 .9-.7 1.5-1.5 1.5H5.7c-.8 0-1.5-.6-1.5-1.5Z"/></svg>`,
   bolt: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13.6 1.8 4.4 13.4c-.5.6 0 1.5.8 1.5h5.3l-1.6 7.3c-.2.9.9 1.4 1.5.7l9.2-11.6c.5-.6 0-1.5-.8-1.5h-5.3l1.6-7.3c.2-.9-.9-1.4-1.5-.7Z"/></svg>`,
   bookOpen: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M11 5.6C9 4.2 6.4 3.6 3.4 3.8c-.6 0-1 .5-1 1.1v12.4c0 .6.5 1.1 1.1 1.1 2.7-.1 5 .5 6.7 1.8.3.2.8 0 .8-.4V6.4c0-.3-.1-.6 0-.8Z"/><path d="M13 5.6c2-1.4 4.6-2 7.6-1.8.6 0 1 .5 1 1.1v12.4c0 .6-.5 1.1-1.1 1.1-2.7-.1-5 .5-6.7 1.8-.3.2-.8 0-.8-.4V6.4c0-.3.1-.6 0-.8Z" opacity="0.82"/></svg>`,
-  trophy: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6.9 3h11.2c.4 0 .8.4.8.8v1.4h2c.6 0 1 .4 1 1v1.4c0 2.5-1.9 4.5-4.3 4.8-.9 1.8-2.6 3.1-4.6 3.4v2.4h3c.6 0 1 .4 1 1v1c0 .4-.4.8-.8.8H7.8c-.4 0-.8-.4-.8-.8v-1c0-.6.4-1 1-1h3v-2.4c-2-.3-3.7-1.6-4.6-3.4C4 12.1 2.1 10.1 2.1 7.6V6.2c0-.6.4-1 1-1h2V3.8c0-.4.4-.8.8-.8Zm-2.3 4.2v.4c0 1.2.7 2.2 1.7 2.7-.1-.5-.1-.9-.1-1.4V7.2Zm14.8 0h-1.6V9c0 .5 0 .9-.1 1.4 1-.5 1.7-1.5 1.7-2.7Z" fill-rule="evenodd"/></svg>`,
+  trophy: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6.9 3h11.2c.4 0 .8.4.8.8v1.4h2c.6 0 1 .4 1 1v1.4c0 2.5-1.9 4.5-4.3 4.8-.9 1.8-2.6 3.1-4.6 3.4v2.4h3c.6 0 1 .4 1 1v1c0 .4-.4.8-.8.8H7.8c-.4 0-.8-.4-.8-.8v-1c0-.6.4-1 1-1h3v-2.4c-2-.3-3.7-1.6-4.6-3.4C4 12.1 2.1 10.1 2.1 7.6V6.2c0-.6.4-1 1-1h2V3.8c0-.4.4-.8.8-.8Z M4.6 7.2V7.6C4.6 8.8 5.3 9.8 6.3 10.3C6.2 9.8 6.2 9.4 6.2 8.9V7.2Z M19.4 7.2V7.6C19.4 8.8 18.7 9.8 17.7 10.3C17.8 9.8 17.8 9.4 17.8 8.9V7.2Z" fill-rule="evenodd"/></svg>`,
   ondes: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3" y="8.8" width="3" height="6.4" rx="1.5"/><rect x="6.75" y="5.8" width="3" height="12.4" rx="1.5"/><rect x="10.5" y="2.8" width="3" height="18.4" rx="1.5"/><rect x="14.25" y="6.8" width="3" height="10.4" rx="1.5"/><rect x="18" y="9.4" width="3" height="5.2" rx="1.5"/></svg>`,
   music: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="8.4" cy="17.3" r="3.7" transform="translate(0.6 0)"/><path d="M10.4 17.3V4.3c0-.8.8-1.4 1.6-1.1 2.9 1 5.7 3.2 5.7 6.6 0 .7-.8 1.1-1.4.7-1-.7-2.3-1.2-3.6-1.4v8.2Z" transform="translate(0.6 0)"/></svg>`,
   bogue: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M9 7.4a3 3 0 0 1 6 0v.5H9Z"/><path d="M6.8 9.4h4.5v10.3a5.2 5.2 0 0 1-4.5-5.1Z"/><path d="M12.7 9.4h4.5v5.2a5.2 5.2 0 0 1-4.5 5.1Z"/><path d="M6.6 12.6H3.8M20.2 12.6h-2.8M7 16.6l-2.4 1.7M17 16.6l2.4 1.7M7.2 9.8 5 8.1M16.8 9.8 19 8.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -25878,7 +25925,7 @@ const ACH_ICONS = {
   footprints: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><ellipse cx="8.2" cy="15.4" rx="3" ry="4.3" transform="translate(-0.2 0.8) rotate(-10 8.2 15.4)"/><circle cx="6.2" cy="9.4" r="1.15" transform="translate(-0.2 0.8)"/><circle cx="8.4" cy="8.8" r="1.15" transform="translate(-0.2 0.8)"/><circle cx="10.4" cy="9.6" r="1.05" transform="translate(-0.2 0.8)"/><ellipse cx="16" cy="10" rx="3" ry="4.3" transform="translate(-0.2 0.8) rotate(10 16 10)"/><circle cx="14" cy="4.1" r="1.15" transform="translate(-0.2 0.8)"/><circle cx="16.2" cy="3.4" r="1.15" transform="translate(-0.2 0.8)"/><circle cx="18.3" cy="4" r="1.05" transform="translate(-0.2 0.8)"/></svg>`,
   shield: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.4c.2 0 .4 0 .5.1l6.6 2.6c.5.2.8.6.8 1.1v5.2c0 4.8-3.1 8.8-7.6 10.4-.2.1-.4.1-.6 0C7.2 20.2 4.1 16.2 4.1 11.4V6.2c0-.5.3-.9.8-1.1l6.6-2.6c.1-.1.3-.1.5-.1Z M12.00 7.20L13.12 10.06L16.18 10.24L13.81 12.19L14.59 15.16L12.00 13.50L9.41 15.16L10.19 12.19L7.82 10.24L10.88 10.06Z"/></svg>`,
   mortarboard: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M11.4 3.9c.4-.2.8-.2 1.2 0l9.2 4.3c.6.3.6 1.1 0 1.4l-9.2 4.3c-.4.2-.8.2-1.2 0L2.2 9.6c-.6-.3-.6-1.1 0-1.4Z"/><path d="M6.2 12.2l5 2.4c.5.2 1.1.2 1.6 0l5-2.4v3.6c0 1.8-2.6 3.6-5.8 3.6s-5.8-1.8-5.8-3.6Z"/><path d="M20.2 9.4v5.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  cup: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6.9 3h11.2c.4 0 .8.4.8.8v1.4h2c.6 0 1 .4 1 1v1.4c0 2.5-1.9 4.5-4.3 4.8-.9 1.8-2.6 3.1-4.6 3.4v2.4h3c.6 0 1 .4 1 1v1c0 .4-.4.8-.8.8H7.8c-.4 0-.8-.4-.8-.8v-1c0-.6.4-1 1-1h3v-2.4c-2-.3-3.7-1.6-4.6-3.4C4 12.1 2.1 10.1 2.1 7.6V6.2c0-.6.4-1 1-1h2V3.8c0-.4.4-.8.8-.8Zm-2.3 4.2v.4c0 1.2.7 2.2 1.7 2.7-.1-.5-.1-.9-.1-1.4V7.2Zm14.8 0h-1.6V9c0 .5 0 .9-.1 1.4 1-.5 1.7-1.5 1.7-2.7Z" fill-rule="evenodd"/></svg>`,
+  cup: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6.9 3h11.2c.4 0 .8.4.8.8v1.4h2c.6 0 1 .4 1 1v1.4c0 2.5-1.9 4.5-4.3 4.8-.9 1.8-2.6 3.1-4.6 3.4v2.4h3c.6 0 1 .4 1 1v1c0 .4-.4.8-.8.8H7.8c-.4 0-.8-.4-.8-.8v-1c0-.6.4-1 1-1h3v-2.4c-2-.3-3.7-1.6-4.6-3.4C4 12.1 2.1 10.1 2.1 7.6V6.2c0-.6.4-1 1-1h2V3.8c0-.4.4-.8.8-.8Z M4.6 7.2V7.6C4.6 8.8 5.3 9.8 6.3 10.3C6.2 9.8 6.2 9.4 6.2 8.9V7.2Z M19.4 7.2V7.6C19.4 8.8 18.7 9.8 17.7 10.3C17.8 9.8 17.8 9.4 17.8 8.9V7.2Z" fill-rule="evenodd"/></svg>`,
   bookStar: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M6.4 2.6h11.4c.9 0 1.6.7 1.6 1.6v15.6c0 .9-.7 1.6-1.6 1.6H6.4a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2Z M11.90 6.20L12.96 8.94L15.89 9.10L13.61 10.96L14.37 13.80L11.90 12.20L9.43 13.80L10.19 10.96L7.91 9.10L10.84 8.94Z"/></svg>`,
   compass: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8Zm3.9 5.5-5.6 2.2-2.2 5.6 5.6-2.2Z"/></svg>`,
   books: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3.2" y="3.6" width="3.8" height="16.8" rx="1.3"/><rect x="8" y="3.6" width="3.8" height="16.8" rx="1.3"/><rect x="12.8" y="6" width="3.5" height="14.4" rx="1.3"/><rect x="16.6" y="6.2" width="3.5" height="14.2" rx="1.3" transform="rotate(-15 18.35 13.3)"/></svg>`,

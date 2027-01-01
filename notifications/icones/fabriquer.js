@@ -66,12 +66,16 @@ const FEU = ['#F7883F', '#E25A12'];
     for (const s of lu) {
       await q.evaluate(([s, part, px]) => {
         document.body.innerHTML = '';
-        const cote = px / 4, t = cote * part, k = t / 43.2;
+        /* (v432) Des mesures entières (en pixels de l'écran × 4) : une pastille
+           de 26,88 px était posée au demi-pixel près, et le glyphe tombait
+           0,5 px à droite et en bas. Et le glyphe est centré sur la FACE, au-
+           dessus du rebord (comme dans le jeu), pas sur la pastille entière. */
+        const cote = px / 4, t = 28, k = t / 43.2, pad = 6, levre = 2.5;   // pastille à 7 px du bord, glyphe de 16 px à 13 px : tout tombe sur des pixels entiers (Chromium cale un <svg> sur le pixel entier)
         const d = document.createElement('div');
         d.id = 'v';
         d.style.cssText = `width:${cote}px;height:${cote}px;display:flex;align-items:center;justify-content:center;`;
-        d.innerHTML = `<span style="width:${t}px;height:${t}px;border-radius:${14 * k}px;padding:${9.6 * k}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg, ${s.a}, ${s.b});box-shadow:inset 0 ${-3 * k}px 0 rgba(0,0,0,0.16);">${s.svg}</span>`;
-        const g = d.querySelector('svg'); g.style.width = '100%'; g.style.height = '100%'; g.style.display = 'block';
+        d.innerHTML = `<span style="width:${t}px;height:${t}px;border-radius:9px;padding:${pad}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg, ${s.a}, ${s.b});box-shadow:inset 0 -${levre}px 0 rgba(0,0,0,0.16);">${s.svg}</span>`;
+        const g = d.querySelector('svg'); g.style.width = '100%'; g.style.height = '100%'; g.style.display = 'block'; g.style.translate = '0 ' + (-levre / 2) + 'px';
         document.body.appendChild(d);
       }, [s, PART, PX]);
       await q.locator('#v').screenshot({ path: path.join(ICI, s.nom + '.png'), omitBackground: true });
