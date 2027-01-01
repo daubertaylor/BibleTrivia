@@ -34,9 +34,8 @@
         aucune annonce n'est affichée et aucun cookie publicitaire n'est
         déposé. » ;
      7. UNE SEULE ADRESSE : une page du site ouverte à github.io ou à
-        workers.dev renvoie à la même page sur yadaquiz.app ; le jeu, lui,
-        reste (la progression d'un ancien joueur est là) ; une page montrée
-        dans le jeu reste aussi ;
+        workers.dev renvoie à la même page sur yadaquiz.app ; (v436) le jeu
+        aussi, avec la partie du joueur (voir demenagement.js) ;
      8. TITRES ET DESCRIPTIONS : 60 et 155 signes au plus, partout ;
         robots.txt ferme les dossiers internes (pas l'ancienne page d'essai :
         Google doit y lire le renvoi pour l'oublier), annonce le plan et
@@ -269,9 +268,9 @@ const deco = (t) => String(t || '').replace(/&#x27;/g, "'").replace(/&#39;/g, "'
     await p7.waitForTimeout(800);
     r7.cadre = await p7.evaluate(() => { const f = document.querySelector('#siteVeil .site-cadre'); try { return f.contentWindow.location.href; } catch (e) { return 'illisible : ' + e.message; } });
     await c7.close();
-    dit('7. une seule adresse : une page du site ouverte à github.io ou à workers.dev renvoie à la même page sur yadaquiz.app ; le jeu reste à l\'ancienne adresse, et la page qu\'il montre aussi',
-      r7.github === 'https://yadaquiz.app/guide/' && r7.workers === 'https://yadaquiz.app/faq/?a=1#b' && r7.jeu === 'https://daubertaylor.github.io/BibleTrivia/'
-      && r7.cadre === 'https://daubertaylor.github.io/BibleTrivia/a-propos/', JSON.stringify(r7));
+    dit('7. une seule adresse : une page du site ouverte à github.io ou à workers.dev renvoie à la même page sur yadaquiz.app ; (v436) le jeu aussi (demenagement.js juge la partie qui voyage)',
+      r7.github === 'https://yadaquiz.app/guide/' && r7.workers === 'https://yadaquiz.app/faq/?a=1#b' && r7.jeu === 'https://yadaquiz.app/'
+      && r7.cadre === 'https://yadaquiz.app/a-propos/', JSON.stringify(r7));
 
     /* ---------- 8. titres, descriptions, robots.txt, plan ---------- */
     const plan = fs.readFileSync(path.join(RACINE, 'sitemap.xml'), 'utf8');

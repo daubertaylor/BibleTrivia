@@ -15,6 +15,9 @@
         page) : « la lueur rose qui sélectionne les groupes… fais mieux » ;
      3. partout ailleurs, le halo se voit (au moins 4 unités de différence
         moyenne dans la boîte) ; sur un bouton corail, il est blanc ;
+     3b. (v435) sauf sur ce qui S'ENFONCE : « retirer le fait qu'il devienne
+        gris foncé, et juste garder l'animation que le bouton s'enfonce ». Un
+        bouton qui a un rebord garde sa couleur (enfoncement.js juge le geste) ;
      4. aucune erreur.
    Avant la v334 : le rose sur l'interrupteur, les onglets, les bulles, les
    badges, l'en-tête, le verset ; « Rejoindre » pressé ne changeait que de
@@ -139,7 +142,7 @@ const LIGNE = /^button\.(grp-ligne|grp-act-l|set-row\.set-lien)\b/;
           return [R / n, G / n, B / n];
         }, png);
       };
-      const combien = {}, sans = [], bulles = [], lignes = [], invisibles = [];
+      const combien = {}, sans = [], bulles = [], lignes = [], invisibles = [], grises = [];
       let total = 0;
       for (const [nom, prep] of ECRANS.concat(PLUS)) {
         try { await p.evaluate((q) => { new Function(q)(); }, prep); } catch (e) { continue; }
@@ -154,7 +157,8 @@ const LIGNE = /^button\.(grp-ligne|grp-act-l|set-row\.set-lien)\b/;
             if (!t || !(t === e || e.contains(t))) return;
             const cls = (e.className || '').toString().split(/\s+/).filter(c => c && !/^(has-gs|onde|onde-part|arrivee|screen-enter|reveal-in|animate|vu|show|posee|sel|actif|choisie|active|on|off|a-lire|a-pastille|eteinte)$/.test(c)).slice(0, 2).join('.');
             e.setAttribute('data-halo', String(k));
-            out.push({ k, cle: e.tagName.toLowerCase() + (cls ? '.' + cls : ''), x, y, r: [Math.ceil(r.left) + 1, Math.ceil(r.top) + 1, Math.floor(r.width) - 2, Math.floor(r.height) - 2] });
+            const monte = rebordDe(cs) >= 2 && !e.matches(SANS_ENFONCER);
+            out.push({ k, monte, cle: e.tagName.toLowerCase() + (cls ? '.' + cls : ''), x, y, r: [Math.ceil(r.left) + 1, Math.ceil(r.top) + 1, Math.floor(r.width) - 2, Math.floor(r.height) - 2] });
           });
           return out;
         });
@@ -182,6 +186,7 @@ const LIGNE = /^button\.(grp-ligne|grp-act-l|set-row\.set-lien)\b/;
           if (SANS.test(c.cle)) { const seuil = VISAGE.test(c.cle) ? 16 : 6; if (sorte !== 'rien' && !(sorte === 'sombre' && fort < seuil)) sans.push(fiche); }
           else if (BULLE.test(c.cle)) { if (sorte !== 'sombre' || fort < 2) bulles.push(fiche); }
           else if (LIGNE.test(c.cle)) { if (sorte !== 'sombre' || fort < 4) lignes.push(fiche); }
+          else if (c.monte) { if (fort >= 2) grises.push(fiche); }
           else if (fort < 4) invisibles.push(fiche);
         }
       }
@@ -189,6 +194,7 @@ const LIGNE = /^button\.(grp-ligne|grp-act-l|set-row\.set-lien)\b/;
       dit('2. un message s\'assombrit à peine, sans rosir', !bulles.length, bulles.join(' · '));
       dit('2b. une ligne de liste (groupe, Réglages, action) s\'assombrit, sans rosir', !lignes.length, lignes.join(' · '));
       dit('3. partout ailleurs, le halo se voit (blanc sur le corail)', !invisibles.length, invisibles.join(' · '));
+      dit('3b. ce qui s\'enfonce garde sa couleur', !grises.length, grises.join(' · '));
       await ctx.close();
     }
     dit('4. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));

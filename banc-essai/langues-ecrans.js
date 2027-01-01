@@ -1140,6 +1140,13 @@ const ouvrirLaLangue = async (p, lg) => {
     ['Avis · réponse du support', () => { __fermerTout(); avisAttente = [{ id:951, genre:'reponse', donnees:{ texte:'Amen', sujet:'bug' } }]; servirAvis(); }],
     /* (v435) AIDE ET SUPPORT : la page, chaque sujet, sans compte, les mots
        d'échec et de merci, les demandes déjà envoyées ; puis chez le support. */
+    /* (v435) Une sauvegarde refusée, puis une progression qui ne monte plus depuis des jours : deux annonces. */
+    ['Compte · sauvegarde refusée', () => { __fermerTout(); localStorage.removeItem('bt_sauve_dit'); sauvegardeRatee({ code:'22001', message:'x' }, 10); }],
+    ['Compte · plus sauvegardé depuis des jours', () => { __fermerTout(); localStorage.removeItem('bt_sauve_dit'); localStorage.setItem('bt_sauve_ok', String(Date.now() - 3 * 86400000)); sauvegardeRatee({ message:'x' }); }],
+    /* (v436) Arrivé de l'ancienne adresse : la partie a suivi (avec, puis sans compte à relier), ou elle attend. */
+    ['Ancienne adresse · la partie a suivi', () => { __fermerTout(); const c = compteConnecte; compteConnecte = () => false; localStorage.setItem('bt_progress', JSON.stringify({ books:{ 'Jonas':14 } })); sessionStorage.setItem('bt_arrivee', JSON.stringify({ fait:true, compte:true })); accueillirPartie(); compteConnecte = c; }],
+    ['Ancienne adresse · sans compte', () => { __fermerTout(); sessionStorage.setItem('bt_arrivee', JSON.stringify({ fait:true })); accueillirPartie(); }],
+    ['Ancienne adresse · une partie attend', () => { __fermerTout(); sessionStorage.setItem('bt_arrivee', JSON.stringify({ brut:{} })); accueillirPartie(); }],
     ['Aide et support', () => { __fermerTout(); mesDemandes = null; ouvrirAide(); }],
     ['Aide et support · mes demandes', () => { __fermerTout(); const a = appelGroupe; appelGroupe = async () => ({ ok:false });
       const d = (sujet, x) => Object.assign({ id:1, sujet, texte:'Amen', le:new Date().toISOString(), traite:false, reponse:'' }, x); demandesDe = compte.session.user.id;

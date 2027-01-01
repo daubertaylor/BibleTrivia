@@ -134,10 +134,10 @@ MENU = [("quiz-biblique/", "Quiz par livre"), ("questions/", "Questions biblique
 # (v380) UNE SEULE ADRESSE. Les mêmes fichiers sont servis aussi à
 # daubertaylor.github.io/BibleTrivia (l'ancienne adresse) et à
 # yada.yadaquiz-app.workers.dev : des copies du site. Une page du
-# site ouverte là renvoie à la même page sur yadaquiz.app. (Le jeu, lui, ne
-# renvoie pas : la progression d'un ancien joueur est gardée à l'ancienne adresse.
-# Et une page montrée DANS le jeu, à l'ancienne adresse, reste où elle est : le
-# jeu la pilote, il doit pouvoir la lire.)
+# site ouverte là renvoie à la même page sur yadaquiz.app. (v436 : le jeu aussi, avec
+# la partie du joueur ; voir L'ANCIENNE ADRESSE CONDUIT ICI, dans index.html. Une page
+# montrée DANS un jeu resté installé à l'ancienne adresse reste où elle est : le jeu la
+# pilote, il doit pouvoir la lire.)
 HOTE = ('<script>try{if(self===top&&/(^|\\.)github\\.io$|\\.workers\\.dev$/.test(location.hostname))'
         'location.replace("https://yadaquiz.app"+location.pathname.replace(/^\\/BibleTrivia(?=\\/|$)/,"")+location.search+location.hash)}catch(e){}</script>\n')
 TITRE_MAX, DESC_MAX = 60, 155
