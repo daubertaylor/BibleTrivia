@@ -5,7 +5,9 @@
         bonne ; ni la tête ni le nom ne bougent d'un pixel, et ils sont où
         l'image de lancement les montre ;
      2. ailleurs (navigateur, Android), rien ne change : mêmes places ;
-     3. le fondu vers l'accueil : aucune image perdue au-delà de 50 ms ;
+     3. le fondu vers l'accueil : aucune image perdue au-delà de 50 ms ; et même
+        si le téléphone est occupé sept dixièmes de seconde au pire moment, il
+        se voit en entier (« j'ai perdu l'animation », v442) ;
         (la mise à jour qui rechargeait la page : reseau-faible.js, point 4)
    « Lorsque j'appuie sur un joueur, le joueur s'enfonce et la petite croix
      reste en place où elle était. »
@@ -35,6 +37,10 @@ let ko = 0; const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK
     await I.ctx.close(); const { p } = N;
     await p.waitForFunction(() => { try { return state.screen === 'mode' && !document.getElementById('depart'); } catch (e) { return false; } }, null, { timeout: 30000 });
     const m = await p.evaluate(() => window.__m); dit('3. le fondu vers l\'accueil : aucune image perdue', m.length > 10 && Math.max(...m) <= 50, m.length + ' images, la plus longue ' + Math.max(...m) + ' ms');
+    { const O = await ouvrir({ width: 393, height: 852 }, false); await O.p.evaluate(() => { window.__o = []; const voir = () => { const d = document.getElementById('depart'); if (d && d.classList.contains('part')) window.__o.push(+getComputedStyle(d).opacity); if (d) requestAnimationFrame(voir); else window.__parti = true; }; requestAnimationFrame(voir);
+        new MutationObserver((l, mo) => { const d = document.getElementById('depart'); if (d && d.classList.contains('part')) { mo.disconnect(); const f = performance.now() + 700; while (performance.now() < f) {} } }).observe(document.getElementById('depart'), { attributes: true, attributeFilter: ['class'] }); });
+      await O.p.waitForFunction(() => window.__parti, null, { timeout: 30000 }); const o = await O.p.evaluate(() => window.__o), entre = o.filter(x => x > 0.03 && x < 0.97).length;
+      dit('3 bis. téléphone occupé au pire moment : le fondu se voit quand même en entier', entre >= 12 && o[o.length - 1] < 0.1, entre + ' images de fondu, dernière à ' + o[o.length - 1]); await O.ctx.close(); }
     await p.evaluate(() => { state.mode = 'group'; state.teams = [{ name: 'Ana' }, { name: 'Léa' }, { name: 'Sam' }]; state.screen = 'setup'; render(); }); await p.waitForTimeout(900);
     const r = await p.evaluate(async () => { const P = [...document.querySelectorAll('.place')].filter(x => x.querySelector('.pl-x')), b = P[0].querySelector('.pl-btn'), x = P[0].querySelector('.pl-x'), y = P[1].querySelector('.pl-x'), h = (e) => e.getBoundingClientRect().top, d = (ms) => new Promise(r => setTimeout(r, ms)), b0 = h(b), x0 = h(x), y0 = h(y), q = b.getBoundingClientRect();
       const env = (t) => b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 3, pointerType: 'touch', isPrimary: true, button: 0, clientX: q.left + q.width / 2, clientY: q.top + q.height - 12 }));
