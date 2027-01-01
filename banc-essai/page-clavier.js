@@ -74,7 +74,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
           const points = [[6, h - kb + 8], [w / 2, h - kb + 30], [w - 6, h - kb + 8], [6, h - 6], [w - 6, h - 6]];
           const dessous = points.map(([x, y]) => { const el = document.elementFromPoint(x, y); return !!(el && veil && veil.contains(el)); });
           return { kb: document.documentElement.classList.contains('kb'), voileBas: Math.round(veil.getBoundingClientRect().bottom),
-            corpsBas: Math.round(corps.getBoundingClientRect().bottom), champHaut: Math.round(e.top), champBas: Math.round(e.bottom),
+            corpsBas: Math.round(corps.getBoundingClientRect().bottom - 3 * parseFloat(getComputedStyle(document.documentElement).fontSize)), /* (v444) il passe 3 rem sous le clavier, avec autant de marge au bout */ champHaut: Math.round(e.top), champBas: Math.round(e.bottom),
             dessous: dessous.filter(Boolean).length + '/' + dessous.length, toutDessous: dessous.every(Boolean) };
         }, [champ, voile, KB, H, W]);
         dit(champNom + ' : 1. clavier ouvert, la page couvre encore tout l\'écran', r.kb && r.toutDessous && r.voileBas >= H - 1,

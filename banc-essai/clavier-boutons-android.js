@@ -145,7 +145,9 @@ const FAUX = (mode) => {
         await boutons(BOUTONS);
         await p.waitForTimeout(150);
         const b1 = await barre();
-        dire(b0 !== null && b1 === b0, '   … ailleurs, un champ en main : la barre du bas ne saute pas quand les boutons arrivent (' + b0 + '→' + b1 + ')');
+        /* (v444) Le clavier est devancé dès le toucher : la barre du bas s'efface alors avec lui (html.kb), elle ne remonte jamais. */
+        const devance = await p.evaluate(() => document.documentElement.classList.contains('kb'));
+        dire(b0 !== null && (b1 === b0 || (devance && b1 > b0)), '   … ailleurs, un champ en main : la barre du bas ne saute pas quand les boutons arrivent (' + b0 + '→' + b1 + (devance ? ', effacée avec le clavier' : '') + ')');
         await p.evaluate(() => { const i = document.getElementById('__champ'); if (i) { i.blur(); i.remove(); } });
         await boutons(0);
       }

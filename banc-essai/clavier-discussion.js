@@ -166,7 +166,7 @@ async function telephone(nav){
     const suivi = await p.evaluate((bord) => new Promise(res => {
       const out = []; const t0 = performance.now();
       const pas = () => { const c = document.getElementById('compoTexte').getBoundingClientRect();
-        out.push({ t: Math.round(performance.now() - t0), bas: Math.round(c.bottom), haut: Math.round(document.getElementById('app').getBoundingClientRect().height),
+        out.push({ t: Math.round(performance.now() - t0), bas: Math.round(c.bottom), haut: (() => { const a = document.getElementById('app'); return Math.round(a.getBoundingClientRect().height - Math.max(0, parseFloat(getComputedStyle(a).paddingBottom) - 0.45 * parseFloat(getComputedStyle(document.documentElement).fontSize))); })(),   /* (v444) sans les 3 rem qui passent sous le clavier */
           epingle: document.getElementById('app').style.height || '' });
         if (performance.now() - t0 < 2000) requestAnimationFrame(pas); else res(out); };
       requestAnimationFrame(pas);

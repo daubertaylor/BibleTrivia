@@ -61,7 +61,7 @@ async function appareil(nav, nom, ua) {
       const pas = () => {
         const tous = [...document.querySelectorAll(g)], b = tous.find(e => e.dataset.k === vers);
         if (b && !b.closest('.closing')) { const cs = getComputedStyle(b), r = b.getBoundingClientRect();
-          const coupe = parseFloat((/inset\(0px 0px ([\d.]+)px/.exec(cs.clipPath) || [0, 0])[1]) || 0;
+          const coupe = (() => { const m = /path\(evenodd, "([^"]+)"/.exec(cs.clipPath); if (!m) return 0; const face = m[1].split('M').pop(); return b.offsetHeight - Math.max(...[...face.matchAll(/A([^A-Z]+)/g)].map(x => x[1].trim().split(/[\s,]+/).map(Number).pop())); })();   // (v444) la face, tracé 3 de la découpe
           const teinte = (e) => { const s = getComputedStyle(e); return s.backgroundImage + s.backgroundColor + s.color; };
           im.push({ choisies: tous.filter(e => e.classList.contains(c)).map(e => e.dataset.k).join(), haut: r.top, bas: r.bottom - coupe, l: r.width, teintes: tous.map(teinte), intrus: document.querySelectorAll('.glisse-choix, .gc-copie').length, doigt: window.__doigt || 0 }); }
         if (performance.now() < fin) requestAnimationFrame(pas);

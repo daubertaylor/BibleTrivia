@@ -925,7 +925,10 @@
      passait devant cette règle, et la barre d'écriture redescendait sous le
      clavier. Clavier ouvert dans une discussion, c'est la hauteur visible qui
      décide, quoi qu'on ait épinglé avant. */
-  html.kb.kb-fil #app, html.tel-fige.kb.kb-fil #app, html.tel-fige.kb.kb-fil:not(.is-standalone) #app{ height:var(--vvh, 100%) !important; padding-bottom:0.45rem; top:var(--vvt, 0px); }
+  html.kb.kb-fil #app, html.tel-fige.kb.kb-fil #app, html.tel-fige.kb.kb-fil:not(.is-standalone) #app{ height:calc(var(--vvh, 100%) + 3rem) !important; padding-bottom:3.45rem; top:var(--vvt, 0px); }
+  /* (v444) « Lorsqu'on ouvre le clavier, ça fait une espèce de trait, une vieille bordure un peu transparente. » La
+     page s'arrêtait à 0,45 rem sous la barre d'écriture et coupait son ombre en ligne droite. Elle descend
+     maintenant 3 rem plus bas, sous le clavier : la barre ne bouge pas d'un pixel, son ombre finit toute seule. */
   html.kb.kb-fil #app::after{ content:none; }
   /* ÉLÉVATION PAR DÉFAUT DE TOUTE SURFACE DE VERRE. --rim-cast est une propriété
      personnalisée, donc HÉRITÉE : sans cette déclaration, une puce posée dans une
@@ -5199,7 +5202,6 @@
      l'exemple : le rond du Profil, seul .icon-btn en overflow:visible (son
      verre est masqué), est le seul que ce pseudo a suffi à corriger. */
   .sheet-grab::before,
-  .pl-x::after,
   .icon-btn::after{
     content:""; position:absolute; left:50%; top:50%;
     width:max(100%, 44px); height:max(100%, 44px);
@@ -7816,7 +7818,7 @@
   .ch-jeu.fermee .ch-tuile{ background:var(--surface); color:var(--ink-soft); box-shadow:inset 0 -0.26rem 0 rgba(60,60,67,0.08), inset 0 1px 0 rgba(255,255,255,0.7), 0 2px 8px rgba(0,0,0,0.072); }
   .ch-jeu.s-allume .ch-tuile{ animation:chFinit 0.62s cubic-bezier(.3,.7,.3,1) 0.44s both; }
   .ch-jeu.s-allume .ch-tuile-ok{ animation:chCoche 0.42s cubic-bezier(.2,.9,.3,1.3) 0.62s both; }
-  .ch-tuile-ok{ position:absolute; right:-0.34rem; bottom:-0.34rem; width:1.5rem; height:1.5rem; padding:0.3rem; border-radius:50%; display:flex; background:#fff; color:var(--pal-vert-b); box-shadow:var(--relief); }
+  .ch-tuile-ok{ position:absolute; left:calc(50% + 0.815rem); top:2.79rem; z-index:1; pointer-events:none; width:1.5rem; height:1.5rem; padding:0.3rem; border-radius:50%; display:flex; background:#fff; color:var(--pal-vert-b); box-shadow:var(--relief); }
   .ch-tuile-ok svg{ width:100%; height:100%; }
   .ch-jeu .ch-jeu-nom{ margin-top:0.5rem; max-width:none; }
   .ch-jeu-nom small{ font-family:'Poppins',sans-serif; font-size:0.72rem; font-weight:600; color:var(--ink); line-height:1.2; white-space:nowrap; }
@@ -8485,7 +8487,9 @@
      pas que lui. Le champ se dégage comme avant : bringFieldIntoView mesure
      le corps, pas le voile. */
   html.kb .sheet-veil.page{ height:100%; }
-  html.kb .sheet-veil.page .settings-sheet.settings-sheet{ bottom:calc(100% - var(--vvh, 100%)); }
+  /* (v444) Trois rem plus bas que le bord du clavier, et autant de marge au bout : ce qui défile n'est plus
+     tranché en ligne droite au-dessus de la barre « ˄ ˅ ✓ », il passe dessous. On défile jusqu'au même point. */
+  html.kb .sheet-veil.page .settings-sheet.settings-sheet{ bottom:calc(100% - var(--vvh, 100%) - 3rem); padding-bottom:calc(var(--sab) + 4.75rem); }
   html.kb.kb-suivi .sheet-veil.page .settings-sheet.settings-sheet{ transition:transform var(--tr-ouvre); }
   .sheet-veil.page .rev-list, .sheet-veil.page .flam-list{ max-height:none; height:auto; overflow:visible; }
   /* (v423) « Regarde dans les coins : une ombre mal faite, un espèce de petit
@@ -9374,10 +9378,13 @@
      retirer, ou revoir la croix pour qu'elle soit incrustée dans le bouton ? » Un trait nu qui flottait, et un
      rond gris qui apparaissait sous le doigt : rien ne disait qu'elle se touchait. Elle a maintenant sa pastille
      blanche et son rebord, comme le « i » au-dessus ; elle s'enfonce, et plus rien ne se grise. */
-  .pl-x{ top:0.36rem; right:0.36rem; width:1.42rem; height:1.42rem; padding:0.4rem; background:#FFFFFF; color:#77777D; --press-tint:transparent;
+  /* (v444) « Des fois lorsque je clique dessus, il se ferme pas, faut que je m'y prenne à 2 reprises. » Le
+     bouton fait 44 points et ne bouge pas ; la pastille blanche, au milieu, s'enfonce seule (voir enfoncer). */
+  .pl-x{ top:calc(1.07rem - 22px); right:calc(1.07rem - 22px); width:44px; height:44px; padding:0; background:none; box-shadow:none; color:#77777D; --press-tint:transparent; }
+  .pl-x > .face{ display:flex; align-items:center; justify-content:center; width:1.42rem; height:1.42rem; padding:0.4rem; border-radius:50%; background:#FFFFFF;
     box-shadow:inset 0 -2.5px 0 rgba(0,0,0,0.085), 0 1px 3px rgba(0,0,0,0.07); }
-  @media (max-width:340px){ .pl-x{ top:0.2rem; right:0.16rem; } }
-  html .pl-x > .ico{ translate:0 -1.2px; }
+  @media (max-width:340px){ .pl-x{ top:calc(0.91rem - 22px); right:calc(0.87rem - 22px); } }
+  html .pl-x .ico{ translate:0 -1.2px; }
   .pl-x svg :is(path, line){ stroke-width:3; }
   .aide-btn::after{ transform:translate(-50%, calc(-50% - 4.5px)); }
   /* ===== (v432) LES ÉCRANS DE FIN =====
@@ -9424,6 +9431,7 @@
      floue) prennent le rebord de la DA, leur contenu centré sur la face : fin d'« À revoir »,
      Partager, groupe à lettre, numéro d'étape, étiquette sous une pierre du Parcours. */
   html :is(.rv-grand, .share-ico)[class]{ box-shadow:var(--epais-fort); }
+  html .barre-partie .bp-go[class]{ box-shadow:var(--epais-fort); padding-bottom:3px; }   /* (v444) le seul bouton plein du jeu qui n'avait pas de rebord : il s'enfonce comme les autres */
   html .bq-acheter[class]:not(:disabled){ box-shadow:var(--epais-fort), var(--pose); }
   html .bq-acheter[class] > *{ translate:0 -2px; }
   html .grp-av[class]:not(.a-photo):not(.a-logo){ box-shadow:inset 0 -3px 0 rgba(0,0,0,0.16); padding-bottom:3px; }
@@ -9436,7 +9444,7 @@
     letter-spacing:0; text-transform:none; color:#6E6E73; opacity:1; line-height:1.2; white-space:nowrap; }
   /* le Parcours : des rebords plus épais (0,42 rem les pierres, 0,26 les tuiles, 0,22 les médaillons) */
   html .ch-pierre > *{ translate:0 -0.21rem; }
-  html .ch-tuile > :not(.ch-tuile-ok){ translate:0 -0.13rem; }
+  html .ch-tuile > *{ translate:0 -0.13rem; }
   html .ch-medaillon > *{ translate:0 -0.11rem; }
   /* les règles plus précises gagnaient sur les premières : on les suit */
   html .play-meta :is(.q-counter, .timer-chip, .tier-chip)[class]{ padding-top:calc(0.3rem - 1px); padding-bottom:calc(0.3rem + 3px); }
@@ -9503,12 +9511,14 @@ document.addEventListener("pointerdown", (e)=>{
   if(e.pointerType === "touch" || e.pointerType === "pen"){ try{ pointe = document.elementFromPoint(e.clientX, e.clientY); }catch(err){} }
   appuiPose = pointe ? { t:performance.now(), cible:pointe, x:e.clientX, y:e.clientY } : null;
 }, { capture:true, passive:true });
+let toucherSauve = null, clicVrai = 0;   // (v444) voir UN TOUCHER POSÉ SUR UN BOUTON LUI APPARTIENT
 document.addEventListener("click", (e)=>{
   const a = appuiPose;
   if(!a || !e.isTrusted || performance.now() - a.t > 1500) return;
   const b = e.target && e.target.closest ? e.target.closest("button, .mode-card") : null;
+  if(toucherSauve && performance.now() - toucherSauve.t < 500 && a.t < toucherSauve.t){ e.preventDefault(); e.stopImmediatePropagation(); return; }   // ce toucher a déjà été donné
   if(!b || !a.cible || !a.cible.isConnected) return;
-  if(b === a.cible || b.contains(a.cible)) return;                 // posé sur lui (ou sa zone agrandie)
+  if(b === a.cible || b.contains(a.cible)){ clicVrai = performance.now(); return; }                 // posé sur lui (ou sa zone agrandie)
   if(a.cible.closest && a.cible.closest("label")) return;
   e.preventDefault(); e.stopImmediatePropagation();
 }, true);
@@ -12498,51 +12508,76 @@ document.addEventListener("pointercancel", ondeLache, { passive:true, capture:tr
    « translate » seul, à part de « transform » : les deux ne se gênent pas. */
 const SANS_ENFONCER = ".switch, .bb-onglet, .b-bulle, .jx-livre, .jx-qui, .jx-ou, .jx-bout, .jx-pose, .hero-icon-btn, .hero-verse-card, .avatar-tap, .hero-profile, .grp-profil";
 let enfoncement = null;
+const COURBE_APPUI = faireCourbe(0.3, 0, 0.4, 1), COURBE_LACHER = faireCourbe(0.22, 1, 0.36, 1);
 function rebordDe(cs){
   const m = /0px -([\d.]+)px 0px 0px inset/.exec(cs.boxShadow || "");
   return m ? parseFloat(m[1]) : 0;
 }
 function enfoncer(b){
+  /* (v444) Un petit bouton (la croix d'un joueur) a une zone de toucher plus grande que lui : c'est sa FACE
+     qui s'enfonce, la zone ne bouge pas d'un pixel sous le doigt. */
+  b = b.querySelector(":scope > .face") || b;
   const cs = getComputedStyle(b), rebord = rebordDe(cs);
   if(!(rebord >= 2) || !b.animate) return null;
   const n = Math.round((rebord - 1) * 10) / 10, h = b.offsetHeight, l = b.offsetWidth;
   let ray = parseFloat(cs.borderBottomLeftRadius) || 0;
   if(/%/.test(cs.borderBottomLeftRadius)) ray = ray / 100 * Math.min(h, l);
-  ray = Math.min(ray, h / 2, l / 2);
-  /* Ce qui dépasse du bouton (une pastille de compte sur un coin) ne se coupe pas. */
-  const rb = b.getBoundingClientRect();
-  const deborde = Array.prototype.some.call(b.children, c => { if(c.tagName === "svg" || getComputedStyle(c).visibility === "hidden") return false; const q = c.getBoundingClientRect(); return q.width > 0 && (q.top < rb.top - 1 || q.right > rb.right + 1 || q.left < rb.left - 1); });
-  const decoupe = (k) => "inset(0px 0px " + k + "px 0px round " + ray + "px)";
+  ray = Math.round(Math.max(0.1, Math.min(ray, (h - n) / 2, l / 2)) * 10) / 10;
+  /* Ce qui dépasse du bouton (une pastille de compte sur un coin) ne se coupe pas. (v444) « La pièce de puzzle,
+     elle s'enfonce pas » : le cadenas qui vient de sauter, invisible et plus large de 1,6 pixel que sa tuile,
+     comptait pour une pastille : la tuile glissait de trois points, rebord compris. Il faut maintenant qu'on la
+     voie, et qu'elle dépasse vraiment. */
+  const rb = b.getBoundingClientRect(), depasse = 2.5 * Math.max(1, rb.width / Math.max(1, l));
+  const deborde = Array.prototype.some.call(b.children, c => { if(c.tagName === "svg") return false; const g = getComputedStyle(c); if(g.visibility === "hidden" || +g.opacity < 0.02) return false; const q = c.getBoundingClientRect(); return q.width > 0 && (q.top < rb.top - depasse || q.right > rb.right + depasse || q.left < rb.left - depasse || q.bottom > rb.bottom + depasse); });
+  /* Un bouton qui bat (« à toi ») s'arrête sous le doigt : son battement, plus ample que la descente, la cachait. */
+  const bat = b.getAnimations ? b.getAnimations().filter(a => { try{ return a.playState === "running" && a.effect.getComputedTiming().iterations === Infinity; }catch(x){ return false; } }) : [];
+  bat.forEach(a => { try{ a.pause(); }catch(x){} });
+  /* (v444) L'OMBRE REMONTE AVEC LE BOUTON. « Une fois que le bouton se désenfonce, il y a une ombre qui
+     réapparaît. Est-ce qu'il faut la retirer, ou la laisser pour rendre le jeu plus beau ? » Elle reste : c'est
+     elle qui donne le relief. Mais la découpe la coupait d'un coup à l'appui, et elle revenait en fondu une
+     fois le bouton déjà remonté : un deuxième geste, après coup. Elle s'éteint maintenant pendant qu'il descend
+     et se rallume pendant qu'il remonte, dans le même mouvement. La découpe : le tracé 1 est le dehors
+     (« large » : 0, rien autour ; 90, l'ombre se voit), le tracé 2 ôte le bouton entier, le tracé 3 rend la
+     face. Il ne manque que le croissant du rebord descendu. */
+  const LARGE = 90, OUVRE = 0.25;
+  const rond = (o, bas) => { const r = ray + o, g = -o, d = l + o, h0 = -o; return "M" + (g + r) + " " + h0 + "H" + (d - r) + "A" + r + " " + r + " 0 0 1 " + d + " " + (h0 + r) + "V" + (bas - r) + "A" + r + " " + r + " 0 0 1 " + (d - r) + " " + bas + "H" + (g + r) + "A" + r + " " + r + " 0 0 1 " + g + " " + (bas - r) + "V" + (h0 + r) + "A" + r + " " + r + " 0 0 1 " + (g + r) + " " + h0 + "Z"; };
+  const decoupe = (k, o) => { o = Math.round(o * 10) / 10; const e = Math.round(k / n * 9) / 10; return 'path(evenodd, "' + rond(o + e, h + o + e) + rond(e, h + e) + rond(0, Math.round((h - k) * 10) / 10) + '")'; };   // e : le bord lissé du bouton, un cheveu de trait sinon
   /* Le bouton garde le décalage qu'il a déjà (la roue et la flèche de l'en-tête sont relevées de 2 px). */
   const d0 = /^(-?[\d.]+)px(?: (-?[\d.]+)px)?/.exec(cs.translate || ""), bx = d0 ? +d0[1] : 0, by = d0 ? +(d0[2] || 0) : 0;
   const place = (k) => bx + "px " + Math.round((by + k) * 10) / 10 + "px";
-  const images = (de, vers) => deborde ? [{ translate:place(de) }, { translate:place(vers) }]
-    : [{ translate:place(de), clipPath:decoupe(de) }, { translate:place(vers), clipPath:decoupe(vers) }];
+  /* Neuf poses par geste. Au lâcher, l'ombre ne se rallume qu'une fois la face presque en haut (OUVRE) :
+     jamais de jour entre le bouton et son ombre. */
+  const film = (sens) => { const f = [], poser = (t, o) => { const k = sens > 0 ? n * COURBE_APPUI(t) : n * (1 - COURBE_LACHER(t)), x = { offset:t, translate:place(k) }; if(!deborde) x.clipPath = decoupe(k, o); f.push(x); };
+    for(let i = 0; i <= 8; i++){ const t = i / 8; if(t === OUVRE && sens < 0) poser(t, 0); poser(t, sens > 0 || t >= OUVRE ? LARGE : 0); } return f; };
+  const ombres = (sens) => { const vive = getComputedStyle(b).boxShadow; if(deborde || !vive || vive === "none") return null;
+    const sans = vive.split(/,(?![^(]*\))/).map(x => /inset/.test(x) ? x : x.replace(/^\s*.*?(?=\s-?[\d.]+px)/, "rgba(0, 0, 0, 0)")).join(", "); return sens > 0 ? [{ boxShadow:vive }, { boxShadow:sans }] : [{ boxShadow:sans }, { boxShadow:vive }]; };
+  const suivre = (sens) => film(sens).map(x => ({ offset:x.offset, translate:"0px " + Math.round((parseFloat(x.translate.split(" ")[1]) - by) * 10) / 10 + "px" }));
   const e = { b, n, pose:performance.now(), remonte:false };
-  e.descente = b.animate(images(0, n), { duration:70, easing:"cubic-bezier(0.3,0,0.4,1)", fill:"forwards" });
+  e.descente = b.animate(film(1), { duration:70, fill:"forwards" });
+  const o1 = ombres(1), eteinte = o1 ? b.animate(o1, { duration:22, easing:"linear", fill:"forwards" }) : null;
   /* (v441) CE QUI EST POSÉ SUR LE BOUTON DESCEND AVEC LUI. « Lorsque j'appuie sur un joueur, il s'enfonce, et la
      petite croix reste en place. » Elle est un bouton à part, posé par-dessus (on ne met pas un bouton dans un
      bouton) : elle suit donc la face, du même nombre de pixels, à la même horloge. */
-  const posee = b.classList.contains("pl-btn") && b.parentElement ? b.parentElement.querySelector(".pl-x") : null;
-  const descentePosee = posee && posee.animate ? posee.animate([{ translate:"0px 0px" }, { translate:"0px " + n + "px" }], { duration:70, easing:"cubic-bezier(0.3,0,0.4,1)", fill:"forwards" }) : null;
+  const posee = b.parentElement && (b.classList.contains("pl-btn") ? b.parentElement.querySelector(".pl-x") : b.classList.contains("ch-tuile") ? b.parentElement.querySelector(":scope > .ch-tuile-ok") : null);
+  const descentePosee = posee && posee.animate ? posee.animate(suivre(1), { duration:70, fill:"forwards" }) : null;
   e.lacher = ()=>{
     if(e.remonte) return; e.remonte = true;
     /* Un toucher bref se voit quand même : la face finit de descendre, puis remonte. */
     const reste = Math.max(0, 70 - (performance.now() - e.pose));
     setTimeout(()=>{
-      if(!b.isConnected){ try{ e.descente.cancel(); if(descentePosee) descentePosee.cancel(); }catch(x){} return; }
+      if(!b.isConnected){ try{ e.descente.cancel(); if(eteinte) eteinte.cancel(); if(descentePosee) descentePosee.cancel(); }catch(x){} return; }
       if(e.sonne) sonGeste("remonte");
-      const m = b.animate(images(n, 0), { duration:190, easing:"cubic-bezier(0.22,1,0.36,1)" });
-      if(descentePosee){ posee.animate([{ translate:"0px " + n + "px" }, { translate:"0px 0px" }], { duration:190, easing:"cubic-bezier(0.22,1,0.36,1)" }); try{ descentePosee.cancel(); }catch(x){} }
+      const m = b.animate(film(-1), { duration:190 });
+      if(eteinte){
+        try{ eteinte.cancel(); }catch(x){}
+        const o2 = ombres(-1), r = o2 && b.animate(o2, { delay:190 * OUVRE, duration:190 * (1 - OUVRE) + 40, easing:"ease-out" });
+        /* L'ombre de MAINTENANT : la case touchée vient peut-être de devenir corail. */
+        if(r) setTimeout(()=>{ try{ const o3 = ombres(-1); if(o3 && r.effect && r.effect.setKeyframes) r.effect.setKeyframes(o3); }catch(x){} }, 30);
+      }
+      if(descentePosee){ posee.animate(suivre(-1), { duration:190 }); try{ descentePosee.cancel(); }catch(x){} }
       try{ e.descente.cancel(); }catch(x){}
       e.montee = m;
-      /* L'ombre portée revient en fondu, pas d'un coup. */
-      m.onfinish = ()=>{ try{
-        /* L'ombre de MAINTENANT : une case vient peut-être de devenir corail. */
-        const ombre = getComputedStyle(b).boxShadow;
-        const sans = ombre.replace(/rgba?\(([^)]*)\)( [^,]*)/g, (t, c, suite) => /inset/.test(suite) ? t : "rgba(0, 0, 0, 0)" + suite);
-        if(sans !== ombre) b.animate([{ boxShadow:sans }, { boxShadow:ombre }], { duration:130, easing:"ease-out" });
-      }catch(x){} };
+      bat.forEach(a => { try{ a.play(); }catch(x){} });
     }, reste);
   };
   return e;
@@ -12550,6 +12585,19 @@ function enfoncer(b){
 (function(){
   let attente = 0, x0 = 0, y0 = 0, cible = null;
   const fini = ()=>{ if(attente){ clearTimeout(attente); attente = 0; } if(enfoncement){ enfoncement.lacher(); enfoncement = null; } cible = null; };
+  /* (v444) UN TOUCHER POSÉ SUR UN BOUTON LUI APPARTIENT. En s'enfonçant, le bouton descend de quelques points :
+     un doigt posé tout au bord du haut se lève au-dessus de lui, et le téléphone ne clique sur rien (l'iPhone),
+     ou sur le voisin (Android). Le doigt n'a pas bougé, il s'est posé sur le bouton : si le clic n'arrive pas,
+     le jeu le donne. Jamais deux fois : un vrai clic en retard est alors ignoré (voir UN TOUCHER ENTRE DEUX CARTES). */
+  let t0 = 0;
+  const rattraper = (e)=>{
+    const b = cible, a = appuiPose;
+    if(!b || !a || !a.cible || e.pointerType === "mouse" || !b.contains(a.cible) || performance.now() - t0 > 700 || Math.hypot(e.clientX - x0, e.clientY - y0) > 10) return;
+    const sous = document.elementFromPoint(e.clientX, e.clientY);
+    if(sous && b.contains(sous)) return;
+    const pose = t0;
+    setTimeout(()=>{ if(clicVrai > pose || t0 !== pose || !b.isConnected || b.disabled) return; toucherSauve = { b, t:performance.now() }; b.click(); }, 70);
+  };
   /* Dans une liste qui défile, on attend un souffle : un doigt qui fait défiler n'appuie sur rien. */
   const defile = (b)=>{ for(let p = b.parentElement; p && p !== document.documentElement; p = p.parentElement){ if(p.scrollHeight > p.clientHeight + 8){ const o = getComputedStyle(p).overflowY; if(o === "auto" || o === "scroll") return true; } } return false; };
   /* (v436) Le « toup » part avec la face qui descend, le « tic » avec elle quand elle remonte. Ce qui a son
@@ -12566,12 +12614,13 @@ function enfoncer(b){
     const b = e.target && e.target.closest ? e.target.closest("button, .mode-card") : null;
     if(!b || b.disabled || b.matches(SANS_ENFONCER) || b.classList.contains("is-waiting")) return;
     if(appuiPose && appuiPose.cible && b !== appuiPose.cible && !b.contains(appuiPose.cible) && !(appuiPose.cible.closest && appuiPose.cible.closest("label"))) return;
-    x0 = e.clientX; y0 = e.clientY; cible = b; b._sonne = false;
+    x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); cible = b; b._sonne = false;
     if(defile(b)) attente = setTimeout(()=>{ attente = 0; if(cible === b && b.isConnected) enfoncement = presser(b); }, 55);
     else enfoncement = presser(b);
   }, { passive:true, capture:true });
   document.addEventListener("pointermove", (e)=>{ if(cible && Math.hypot(e.clientX - x0, e.clientY - y0) > 9 && attente) fini(); }, { passive:true, capture:true });
-  document.addEventListener("pointerup", ()=>{
+  document.addEventListener("pointerup", (e)=>{
+    rattraper(e);
     /* Un toucher plus court que l'attente : il s'enfonce et remonte d'un même geste. */
     if(attente && cible && cible.isConnected){ clearTimeout(attente); attente = 0; enfoncement = presser(cible); }
     fini();
@@ -13420,7 +13469,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v443";
+const VERSION_JEU = "v444";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -15436,7 +15485,7 @@ function showModal(opts){
   if(actions && (actions.scrollWidth > actions.clientWidth + 1 || Array.prototype.some.call(actions.children, b => b.scrollWidth > b.clientWidth + 1))) actions.classList.add("colonne");
   glassTrack();
   const input = veil.querySelector("#modalInput");
-  if(input){ setTimeout(()=>{ try{ input.focus(); }catch(e){} }, 80); }
+  if(input){ setTimeout(()=>{ try{ input.focus({ preventScroll:true }); }catch(e){} }, 80); }
   const cancelBtn = veil.querySelector("#modalCancel");
   if(cancelBtn){ cancelBtn.onclick = ()=>{ closeModal(); if(opts.onCancel) opts.onCancel(); }; }
   veil.querySelector("#modalOk").onclick = ()=>{
@@ -18860,7 +18909,14 @@ function ouvreUnClavier(el){
      d'aujourd'hui en plein écran. Elle se reconnaît aussi à sa géométrie : il
      pose le clavier au bas de la fenêtre (haut + hauteur = la fenêtre), quand
      l'ancien donnait le coin de la zone visible (0 en plein écran). */
-  const clavierBrut = (r)=> !!r && chromeQuiDitJuste && enPleinEcran() && r.y > 0 && Math.abs(r.y + r.height - innerHeight) <= 3;
+  /* (v444) « Il monte un petit peu trop haut » (vidéo, image par image) : la barre se posait 48 points
+     trop haut, la hauteur exacte des boutons ■ ● ▼. On exigeait que le clavier annoncé touche le bas de
+     la fenêtre. Or Chrome l'annonce par deux chemins (CompositorViewHolder : la vue entière, puis la page,
+     qui a perdu les boutons) : quand l'un parle avant que l'autre ait fini, le clavier semblait posé 48
+     points plus bas que la fenêtre, le jeu le prenait pour une hauteur SANS les boutons et les retirait
+     une deuxième fois. En plein écran, ce Chrome-là donne toujours la hauteur brute ; l'ancienne
+     annonce se reconnaît seule : elle est posée tout en haut (y = 0). */
+  const clavierBrut = (r)=> !!r && chromeQuiDitJuste && enPleinEcran() && r.y > 0;
   /* (v362) Ce que la mesure a déjà retiré pour les boutons d'Android (voir
      LES BOUTONS D'ANDROID, SOUS UN CLAVIER QUE SEULE LA ZONE VISIBLE DIT). */
   let compense = 0;
@@ -19003,6 +19059,7 @@ function ouvreUnClavier(el){
     const v = hauteurMesuree();
     corrige = 0;
     if(!ANDROID || !appris.length || !isField() || !(restH - v > 90)) return v;
+    if(clavierBrut(rectClavier())) return v;   // (v444) une hauteur brute est juste : rien à y corriger
     const s = signatureClavier();
     let a = appris.find(x => x.s === s), part = 1;
     /* ===== (v362) LA CORRECTION SUIT LA MONTÉE DU CLAVIER =====
@@ -19054,12 +19111,12 @@ function ouvreUnClavier(el){
      reprend toute la main — un clavier vraiment plus haut (les émojis, un
      autre clavier) a sa place, un instant plus tard. Sur iPhone (qui dit son
      clavier d'un coup) rien ne change. */
-  const CLE_FIN = "bt_clavier_fin";
+  const CLE_FIN = "bt_clavier_fin", REGLE_FIN = 444;   // (v444) une place retenue avant cette règle pouvait être 48 points trop haut : on ne la reprend pas
   let finsConnues = {}, ouvertureT = -1e9, poseOuverture = false;
   const apprisVus = new Set();
   try{
     const f = JSON.parse(localStorage.getItem(CLE_FIN) || "null");
-    if(f && typeof f === "object") for(const k in f){ const x = f[k]; if(x && typeof x.v === "number" && Date.now() - (+x.t || 0) < 60 * 864e5) finsConnues[k] = x; }
+    if(f && typeof f === "object") for(const k in f){ const x = f[k]; if(x && typeof x.v === "number" && x.r === REGLE_FIN && Date.now() - (+x.t || 0) < 60 * 864e5) finsConnues[k] = x; }
   }catch(e){}
   /* La place dépend de la fenêtre (sa largeur, sa hauteur au repos) et du
      CLAVIER : celui des chiffres (le code de connexion) est plus bas que
@@ -19075,9 +19132,33 @@ function ouvreUnClavier(el){
   }, true);
   let borne = 0;       // ce que la borne a retenu à la dernière mesure (pour le relevé)
   let finBorneT = 0;
+  /* ===== (v444) LA BARRE PART AVEC LE CLAVIER =====
+     Android n'annonce son clavier qu'une fois presque monté (0,17 s après le toucher sur la vidéo de
+     Taylor) : la barre d'écriture restait cachée derrière lui, puis ressortait par le haut. Le jeu sait
+     où elle s'est posée la dernière fois : il l'y emmène dès que le champ prend le curseur. Elle monte
+     en même temps que le clavier, et s'arrête juste au-dessus. L'annonce arrive ensuite et reprend la
+     main à la fin de l'ouverture ; si aucun clavier ne vient (un clavier à touches branché au
+     téléphone), la barre redescend, et on ne la devancera plus. */
+  let prevu = 0, prevuT = 0;
+  const PREVU_MS = 700;
+  const prevoir = ()=>{
+    clearTimeout(prevuT); prevu = 0;
+    const fc = ANDROID && isField() && performance.now() - toucherPage < 1200 ? finsConnues[cleFin()] : null;
+    if(!fc || !(restH - fc.v > 90) || de.classList.contains("kb")) return;
+    prevu = fc.v; const cle = cleFin();
+    prevuT = setTimeout(()=>{
+      if(!prevu) return;
+      const venu = restH - hauteurVisibleSansBorne() > 90;
+      prevu = 0;
+      if(!venu && isField()){ delete finsConnues[cle]; try{ localStorage.setItem(CLE_FIN, JSON.stringify(finsConnues)); }catch(e){} }
+      apply();
+    }, PREVU_MS);
+    apply();
+  };
   const hauteurVisible = ()=>{
     const v = hauteurVisibleSansBorne();
     borne = 0;
+    if(prevu && isField() && v > prevu) return prevu;
     const fc = ANDROID ? finsConnues[cleFin()] : null;
     if(!fc || !isField() || !(restH - v > 90)) return v;
     const ecoule = performance.now() - ouvertureT;
@@ -19112,7 +19193,7 @@ function ouvreUnClavier(el){
       if(!ANDROID || !isField()) return;
       const v = Math.round(hauteurVisibleSansBorne());
       if(!(restH - v > 90)) return;
-      finsConnues[cleFin()] = { v, t:Date.now() };
+      finsConnues[cleFin()] = { v, t:Date.now(), r:REGLE_FIN };
       /* Six au plus (deux claviers, un écran tourné…), les plus récentes. */
       const k = Object.keys(finsConnues).sort((a, b) => finsConnues[b].t - finsConnues[a].t);
       k.slice(6).forEach(x => { delete finsConnues[x]; });
@@ -19134,7 +19215,7 @@ function ouvreUnClavier(el){
   document.addEventListener("focusin", ()=>{ posee = null; avantGeste = null; clearTimeout(apprendreT); }, true);
   const apprendre = ()=>{
     try{
-      if(!ANDROID || !isField() || document.hidden){ posee = null; avantGeste = null; return; }
+      if(!ANDROID || !isField() || document.hidden || clavierBrut(rectClavier())){ posee = null; avantGeste = null; return; }
       const v = Math.round(hauteurMesuree());
       if(!(restH - v > 90)){ posee = null; avantGeste = null; return; }
       const s = signatureClavier(), t = performance.now();
@@ -19804,14 +19885,14 @@ function ouvreUnClavier(el){
      l'autre : elle part vite (comme le clavier d'iPhone), ne revient jamais
      en arrière, et se pose en douceur (95 % du chemin en 0,4 s). L'iPhone,
      qui annonce son clavier d'un coup, garde sa transition. */
-  const TAU_CLAVIER = 0.13;
+  const TAU_CLAVIER = 0.13, TAU_PREVU = 0.095;   // (v444) partie avec le clavier d'Android, la barre va à son pas
   let vvhVise = 0, vvhVu = 0, vvhRaf = 0, vvhAvant = 0;
   const ecrireVvh = (v)=> de.style.setProperty("--vvh", (Math.round(v * 10) / 10) + "px");
   const pasVvh = (t)=>{
     vvhRaf = 0;
     if(!de.classList.contains("kb")){ de.classList.remove("kb-suivi"); vvhVu = 0; return; }
     const dt = Math.min(0.05, Math.max(0.001, (t - vvhAvant) / 1000)); vvhAvant = t;
-    vvhVu += (vvhVise - vvhVu) * (1 - Math.exp(-dt / TAU_CLAVIER));
+    vvhVu += (vvhVise - vvhVu) * (1 - Math.exp(-dt / (prevu ? TAU_PREVU : TAU_CLAVIER)));
     if(Math.abs(vvhVise - vvhVu) < 0.4) vvhVu = vvhVise;
     ecrireVvh(vvhVu);
     if(vvhVu !== vvhVise) vvhRaf = requestAnimationFrame(pasVvh);
@@ -20043,6 +20124,20 @@ function ouvreUnClavier(el){
      recale le champ une fois la carte posée. Rien si le clavier est rangé. */
   window.recalerChampClavier = ()=>{ if(de.classList.contains("kb") && isField()){ clearTimeout(kbScrollTimer); kbScrollTimer = setTimeout(bringFieldIntoView, 40); } };
   document.addEventListener("focusin", ()=>setTimeout(apply, 60));
+  /* ===== (v444) CHROME NE FAIT PLUS GLISSER LA PAGE =====
+     Sur la vidéo de Taylor, l'en-tête « Famille » part vers le haut, tout l'écran monte de 220 points, puis
+     retombe : quand le clavier arrive, Chrome fait glisser la page pour montrer le champ, pendant que
+     la discussion se rétrécit déjà pour la même raison. Les deux s'additionnaient. Chrome y renonce
+     quand la page a donné elle-même le curseur avec preventScroll (WebFrameWidgetImpl::
+     ScrollFocusedEditableElementIntoView) : c'est déjà ce que fait le jeu sur iPhone (v335). Au
+     « mousedown » d'un vrai toucher (jamais d'un défilement), le champ prend donc le curseur ainsi ;
+     le reste du toucher garde son cours : la place du curseur, le clavier. */
+  if(ANDROID) document.addEventListener("mousedown", (e)=>{
+    const el = e.target && e.target.closest ? e.target.closest("input, textarea") : null;
+    if(!ouvreUnClavier(el) || el === document.activeElement) return;
+    try{ el.focus({ preventScroll:true }); }catch(err){}
+  }, true);
+  document.addEventListener("focusin", ()=>{ prevoir(); });
   document.addEventListener("focusout", ()=>{ clearTimeout(kbScrollTimer); clearTimeout(kbScrollTimer2); setTimeout(()=>{ if(!isField()){ poserDecalage(0); if(retourAPrevoir()) de.classList.add("kb-cale"); de.classList.remove("kb"); if(de.classList.contains("kb-fil")){ de.classList.remove("kb-fil"); try{ glassSuivre(500); }catch(e){} } fitScroll(); rendDefilementClavier(); rendreMarge(); } }, 60); });
   /* ===== (v335) SUR iPHONE, LE CLAVIER S'OUVRE SANS FAIRE SAUTER L'ÉCRAN =====
      « Lorsque j'ouvre le clavier, je ne veux pas que le haut de l'écran
@@ -25220,7 +25315,7 @@ function majPlace(el, i){
     if(!x){
       x = document.createElement("button");
       x.className = "pl-x";
-      x.innerHTML = `<span class="ico">${ICONS.close}</span>`;
+      x.innerHTML = `<span class="face"><span class="ico">${ICONS.close}</span></span>`;
       el.appendChild(x);
     }
     x.setAttribute("onclick", "retirerJoueur(" + i + ")");
@@ -27614,7 +27709,7 @@ function pierreDeJeuHtml(i, s, x, p, pos, vient){
   const allume = finie ? " s-allume" : (ouvre ? " s-ouvre" : "");
   const nom = (ouverte ? T(def.nom) : T("Jeu")) + " · " + (fait ? T("fait") : (ouverte ? T("à faire") : T("verrouillé")));   // (v379) voir CE QUI EST VERROUILLÉ NE DIT PAS SON NOM
   return `<div class="ch-jeu ${cls}${allume}" style="--x:${x.toFixed(2)}">
-      <button class="ch-tuile ch-t-${def.teinte}" ${ouverte ? `onclick="commencerJeuDuChemin(${i}, ${s.g})"` : "disabled"} aria-label="${escapeHtml(nom)}"><span class="ico">${ouverte ? plein(def.ico) : plein("cadenas")}</span>${ouvre ? pierreVerrou() : ""}${fait ? `<span class="ch-tuile-ok">${ICONS.coche}</span>` : ""}</button>
+      <button class="ch-tuile ch-t-${def.teinte}" ${ouverte ? `onclick="commencerJeuDuChemin(${i}, ${s.g})"` : "disabled"} aria-label="${escapeHtml(nom)}"><span class="ico">${ouverte ? plein(def.ico) : plein("cadenas")}</span>${ouvre ? pierreVerrou() : ""}</button>${fait ? `<span class="ch-tuile-ok" aria-hidden="true">${ICONS.coche}</span>` : ""}
       ${courante ? `<button class="ch-bulle" onclick="commencerJeuDuChemin(${i}, ${s.g})">${T("Jouer")}</button>`
         : (ouverte ? `<span class="ch-etiq ch-jeu-nom"><small>${escapeHtml(T(def.nom))}</small></span>` : "")}
     </div>`;
@@ -33027,19 +33122,19 @@ const LOGOS_GROUPE = [
   /*  0 */ null,
   /*  1 */ { nom:()=>T("Croix"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="10.4" y="2.4" width="3.2" height="19.2" rx="1.3"/><rect x="5" y="7.2" width="14" height="3.2" rx="1.3"/></svg>` },
   /*  2 */ { nom:()=>T("Bible"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M6.4 2.6h11.4c.9 0 1.6.7 1.6 1.6v15.6c0 .9-.7 1.6-1.6 1.6H6.4a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2Z M10.9 6.6h2.2v2.6h2.6v2.2h-2.6v5.4h-2.2v-5.4H8.3V9.2h2.6Z"/></svg>` },
-  /*  3 */ { nom:()=>T("Colombe"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><ellipse cx="10.8" cy="14.6" rx="6.6" ry="3.7" transform="translate(0.2 0.5) rotate(-14 10.8 14.6)"/><circle cx="17" cy="10.9" r="2.6" transform="translate(0.2 0.5)"/><path d="M19.2 10.2l2.6.7-2.5 1.1Z" transform="translate(0.2 0.5)"/><path d="M7.4 13.4C7.3 8.6 10.6 4.6 15.8 3.4c-1 3-1.6 6-1.9 9.6Z" transform="translate(0.2 0.5)"/><path d="M5.6 15.6 1.6 13.2l.9 4.6Z" transform="translate(0.2 0.5)"/></svg>` },
+  /*  3 */ { nom:()=>T("Colombe"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><ellipse cx="10.8" cy="14.6" rx="6.6" ry="3.7" transform="translate(0.2 0.5) rotate(-14 10.8 14.6)"/><circle cx="17" cy="10.9" r="2.6" transform="translate(0.2 0.5)"/><path d="M19.2 10.2l2.6.7-2.5 1.1Z" transform="translate(0.2 0.5)"/><path d="M7.4 13.4C7.3 8.6 10.6 4.6 15.8 3.4c-.62 1.95-.95 3.9-.9 6.2l-1 3.4Z" transform="translate(0.2 0.5)"/><path d="M5.6 15.6 1.6 13.2l.9 4.6Z" transform="translate(0.2 0.5)"/></svg>` },
   /*  4 */ { nom:()=>T("Poisson"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M2.2 12c2.4-3.7 6-5.7 9.9-5.7 3.6 0 6.4 1.7 8 4l1.5-2.3c.3-.5 1.1-.3 1.1.3v7.4c0 .6-.8.8-1.1.3l-1.5-2.3c-1.6 2.3-4.4 4-8 4-3.9 0-7.5-2-9.9-5.7Zm5.6-1.9a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" transform="translate(-0.6 0)"/></svg>` },
   /*  5 */ { nom:()=>T("Flamme"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M13.1 1.6c.3 2.75 1.75 4.35 3.3 5.95 1.65 1.7 3.05 3.5 3.05 6.3A7.45 7.45 0 0 1 12 21.3a7.45 7.45 0 0 1-7.45-7.25c0-2.6 1.2-4.4 2.75-5.95.5 1 1.25 1.7 2.25 2.05-.6-2.9.35-5.8 3.55-8.55Z" transform="translate(-0.35 0)"/></svg>` },
   /*  6 */ { nom:()=>T("Cœur"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 20.8c-.3 0-.6-.1-.8-.3C6.3 16.4 2.8 13.2 2.8 9.2c0-2.7 2.1-4.8 4.8-4.8 1.8 0 3.4 1 4.4 2.4 1-1.4 2.6-2.4 4.4-2.4 2.7 0 4.8 2.1 4.8 4.8 0 4-3.5 7.2-8.4 11.3-.2.2-.5.3-.8.3Z"/></svg>` },
   /*  7 */ { nom:()=>T("Couronne"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M3.4 7.8c0-.5.6-.8 1-.4l3.4 3.2 3.4-5.6c.4-.6 1.2-.6 1.6 0l3.4 5.6 3.4-3.2c.4-.4 1-.1 1 .4l-1.4 9.4H4.8Z" transform="translate(0 -0.8)"/><rect x="4.8" y="18.2" width="14.4" height="2.6" rx="1.3" transform="translate(0 -0.8)"/></svg>` },
   /*  8 */ { nom:()=>T("Étoile"), svg:ICONES_PLEINES.etoile },
   /*  9 */ { nom:()=>T("Église"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 2.2c.5 0 .9.4.9.9v1.6h1.6a.9.9 0 0 1 0 1.8h-1.6v1.9l5.3 3.9c.3.2.5.6.5 1v7.4c0 .7-.5 1.2-1.2 1.2h-3.4v-4.2a2.1 2.1 0 0 0-4.2 0v4.2H6.5c-.7 0-1.2-.5-1.2-1.2v-7.4c0-.4.2-.8.5-1l5.3-3.9V6.5H9.5a.9.9 0 0 1 0-1.8h1.6V3.1c0-.5.4-.9.9-.9Z"/></svg>` },
-  /* 10 */ { nom:()=>T("Musique"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="7.2" cy="17.4" r="3.1" transform="translate(-0.6 0)"/><circle cx="16.8" cy="15.6" r="3.1" transform="translate(-0.6 0)"/><path d="M8.3 17.4V6.4c0-.6.4-1.1 1-1.2l9.2-2c.8-.2 1.6.4 1.6 1.2v11.2h-2.2V8l-7.4 1.6v7.8Z" transform="translate(-0.6 0)"/></svg>` },
+  /* 10 */ { nom:()=>T("Musique"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M9.9 17.4a3.1 3.1 0 1 1-2.2-2.97V6.55c0-.68.47-1.27 1.13-1.42l9.15-2.1a1.3 1.3 0 0 1 1.59 1.27V15.6a3.1 3.1 0 1 1-2.2-2.97V8.1L9.9 9.82Z"/></svg>` },   // (v444) un seul tracé : chaque tige finit sur le flanc de sa tête, plus de coin qui dépasse
   /* 11 */ { nom:()=>T("Bougie"), svg:ICONES_PLEINES.priere },
   /* 12 */ { nom:()=>T("Soleil"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(0 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(45 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(90 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(135 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(180 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(225 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(270 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(315 12 12)"/></svg>` },
-  /* 13 */ { nom:()=>T("Montagne"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M2.4 19.4 8.9 7.8c.5-.8 1.6-.8 2 0l2.3 4.1 1.8-2.7c.5-.7 1.5-.7 1.9.1l4.6 9.1c.3.7-.1 1.4-.9 1.4H3.3c-.8 0-1.2-.7-.9-1.4Z" transform="translate(0 -1.5)"/></svg>` },
+  /* 13 */ { nom:()=>T("Montagne"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M2.4 19.4 8.9 7.8c.5-.8 1.6-.8 2 0l2.3 4.1 1.8-2.7c.5-.7 1.5-.7 1.9.1l4.6 9.1c.3.7-.1 1.4-.9 1.4H3.2Q1.62 20.8 2.4 19.4Z" transform="translate(0 -1.5)"/></svg>` },
   /* 14 */ { nom:()=>T("Rameau d'olivier"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M4.2 20.4 L17.6 6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.2 -0.3)"/><ellipse cx="9.32" cy="19.39" rx="2.15" ry="4.1" transform="translate(-0.2 -0.3) rotate(-178.3 9.32 19.39)"/><ellipse cx="7.12" cy="13.01" rx="2.15" ry="4.1" transform="translate(-0.2 -0.3) rotate(-94.3 7.12 13.01)"/><ellipse cx="13.87" cy="14.63" rx="2.15" ry="4.1" transform="translate(-0.2 -0.3) rotate(-178.3 13.87 14.63)"/><ellipse cx="11.68" cy="8.25" rx="2.15" ry="4.1" transform="translate(-0.2 -0.3) rotate(-94.3 11.68 8.25)"/><ellipse cx="19.26" cy="4.67" rx="2.1" ry="4" transform="translate(-0.2 -0.3) rotate(-136.3 19.26 4.67)"/></svg>` },
-  /* 15 */ { nom:()=>T("Ancre"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M9.1 5.2a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0Z M10.7 5.2a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0Z"/><rect x="10.9" y="7.6" width="2.2" height="13" rx="1.1"/><rect x="7.4" y="9.6" width="9.2" height="2.2" rx="1.1"/><path d="M4.6 13.4c.7 4.1 3.7 7.2 7.4 7.2s6.7-3.1 7.4-7.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 14.6 4.6 11l2.1 3.4Z M21.2 14.6 19.4 11l-2.1 3.4Z"/></svg>` },
+  /* 15 */ { nom:()=>T("Ancre"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.2a2.95 2.95 0 0 1 1.1 5.69V20.4h-2.2V7.89A2.95 2.95 0 0 1 12 2.2Zm0 1.65a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z"/><rect x="7.5" y="9.7" width="9" height="2.2" rx="1.1"/><path d="M4.9 13.4a7.1 7.1 0 0 0 14.2 0" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4.9 10.9 7 14H2.8ZM19.1 10.9 21.2 14H17Z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>` },   // (v444) l'anneau et la tige d'un seul tenant, des pointes droites et arrondies, posées dans l'axe des bras
 ];
 function logoGroupe(k){ const l = LOGOS_GROUPE[+k || 0]; return l ? l.svg : ""; }
 /* La pastille d'un groupe : sa photo s'il en a une (posée sur la pastille

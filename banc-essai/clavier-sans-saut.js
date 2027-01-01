@@ -135,7 +135,8 @@ const centre = (p, sel) => p.evaluate((s) => { const r = document.querySelector(
         await raz();
         await doigt([c]);
         const r7 = await lire();
-        dit('7. Android : le toucher garde son chemin habituel (foyer donné par le navigateur, rien de retenu)', r7.foyer === 'compoTexte' && !r7.foyers.some(f => f.sansGlisser) && !r7.retenus, JSON.stringify(r7));
+        /* (v444) Chrome fait glisser la page s'il donne lui-même le foyer : le jeu le donne avec preventScroll, une fois, sans rien retenir du toucher. */
+        dit('7. Android : le champ prend le foyer sans glissement, une seule fois, et le toucher garde son chemin (rien de retenu)', r7.foyer === 'compoTexte' && r7.foyers.length === 1 && r7.foyers[0].sansGlisser && !r7.retenus && r7.clics === 1, JSON.stringify(r7));
       }
       await ctx.close();
     }

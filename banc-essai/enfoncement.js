@@ -32,6 +32,9 @@ const PANNEAU = [
   ['une réponse', "state.mode='solo'; startGame();", '.option-btn'],
   ['les règles de la communauté', GROUPES, '.grp-lien'],
   ['la flèche du Parcours', "allerOnglet('parcours'); await new Promise(r => setTimeout(r, 1500)); document.getElementById('app').scrollTop = 2400;", '#retourLecon.vu'],
+  /* (v444) « Quand j'appuie, elle s'enfonce pas » (la pièce de puzzle, IMG_5495) : le jeu qui vient de s'ouvrir après une leçon, puis le même une fois fait, sa coche posée au coin. */
+  ['le jeu du Parcours qui vient de s\'ouvrir', "const pr = loadParcours(); let q = positionParcours(pr, 0), d = null, n = 0; while (!q.jeu && n++ < 12) { d = { u: q.u, l: q.l }; pr.faites[cleLecon(q.u, q.l)] = dayKey(0); q = positionParcours(pr, 0); } saveParcours(pr); state.screen = 'mode'; render(); await new Promise(r => setTimeout(r, 700)); cheminVient = d; etapeVue = null; state.screen = 'chemin'; render(); await new Promise(r => setTimeout(r, 2600));", '.ch-jeu.courante .ch-tuile'],
+  ['un jeu du Parcours déjà fait', "const pr = loadParcours(), q = positionParcours(pr, 0); pr.faites[cleJeuDuChemin(q.u, q.g)] = dayKey(0); saveParcours(pr); cheminVient = null; state.screen = 'mode'; render(); await new Promise(r => setTimeout(r, 700)); state.screen = 'chemin'; render(); await new Promise(r => setTimeout(r, 900));", '.ch-jeu.faite .ch-tuile'],
   ['un onglet de la barre (sans rebord)', "state.screen='mode'; render();", '.bb-onglet:not(.actif):not(.on)'],
 ];
 (async () => {
@@ -50,12 +53,13 @@ const PANNEAU = [
   const ecran = '#app > .screen:not(.screen-exit) ';
   const lire = (sel) => p.evaluate((sel) => { const e = window.__b || [...document.querySelectorAll(sel)].find(x => x.getClientRects().length); if (!e) return null; window.__b = e; const cs = getComputedStyle(e), r = e.getBoundingClientRect();
     let op = 1; for (let x = e; x && x.nodeType === 1; x = x.parentElement) op *= +getComputedStyle(x).opacity;
-    const lip = parseFloat((/0px -([\d.]+)px 0px 0px inset/.exec(cs.boxShadow) || [0, 0])[1]) || 0, coupe = parseFloat((/inset\(0px 0px ([\d.]+)px/.exec(cs.clipPath) || [0, 0])[1]) || 0;
+    const lip = parseFloat((/0px -([\d.]+)px 0px 0px inset/.exec(cs.boxShadow) || [0, 0])[1]) || 0, coupe = (() => { const m = /path\(evenodd, "([^"]+)"/.exec(cs.clipPath); if (!m) return 0; const face = m[1].split('M').pop(), bas = [...face.matchAll(/A([^A-Z]+)/g)].map(x => x[1].trim().split(/[\s,]+/).map(Number).pop()); return e.offsetHeight - Math.max(...bas); })();   // (v444) le tracé 3 de la découpe : la face
     const v = getComputedStyle(e, '::before');
     return { x: r.x, y: r.y, w: r.width, h: r.height, bas: r.bottom - coupe, op: +op.toFixed(2), lip, voile: e.classList.contains('onde') ? v.backgroundColor : '', fond: cs.backgroundColor + cs.backgroundImage + cs.filter }; }, sel);
   for (const [nom, prepare, sel] of PANNEAU) {
     if (prepare) { await p.evaluate('(async () => { ' + prepare + ' })()'); await p.waitForTimeout(900); }
     await p.evaluate(() => { window.__b = null; });
+    await p.evaluate(() => document.getAnimations().forEach(x => { if (/^chPouls/.test(x.animationName || '')) { x.pause(); x.currentTime = 0; } }));
     const a = await lire(/^[.#](bb|retour)/.test(sel) ? sel : ecran + sel);
     if (!a) { dit(nom + ' : introuvable', false, sel); continue; }
     await doigt('touchStart', a.x + a.w / 2, a.y + a.h / 2); await p.waitForTimeout(200);

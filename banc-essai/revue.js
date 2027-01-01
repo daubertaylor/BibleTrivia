@@ -60,6 +60,7 @@ const RELEVE = (toleranceDefilement) => {
     if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
+    if (r.width <= 1.5 && r.height <= 1.5) continue;   // (v439) un mot réservé aux lecteurs d'écran (le nom dessiné se lit « Yada »)
     const nom = el.tagName.toLowerCase() + (el.className && typeof el.className === 'string'
       ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
     /* 2. sortie d'écran — on ignore ce qui est volontairement hors champ
