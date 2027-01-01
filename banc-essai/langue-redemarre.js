@@ -59,13 +59,13 @@ const URL = process.argv[2] || process.env.URL_ESSAI || 'http://127.0.0.1:8099/i
     const cs = getComputedStyle(v);
     const r = v.getBoundingClientRect();
     return { opacite: parseFloat(cs.opacity), fond: cs.backgroundColor, z: parseInt(cs.zIndex, 10),
-      couvre: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, colombe: !!v.querySelector('img') };
+      couvre: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, tete: !!v.querySelector('.dp-tete') };
   });
   if (!voile) soucis.push('aucun voile pendant le redémarrage : le joueur voit un blanc');
   else {
     if (!voile.couvre) soucis.push('le voile ne couvre pas tout l\'écran');
     if (voile.z < 1000) soucis.push('le voile passe sous quelque chose (z-index ' + voile.z + ')');
-    if (!voile.colombe) soucis.push('le voile n\'a pas la colombe de l\'écran de chargement');
+    if (!voile.tete) soucis.push('le voile n\'a pas le caméléon de l\'écran de chargement');
     if (!(voile.opacite > 0)) soucis.push('le voile est invisible (opacité ' + voile.opacite + ')');
   }
 
