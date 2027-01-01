@@ -4,18 +4,20 @@
    diamant de dessin animé (le 💎 de tous les jeux). La v383 dessine une
    pierre taillée — un octogone, sa table, huit facettes — partout où une
    gemme se montre, et un tas de trois gemmes dans la Boutique.
-     1. l'icône est la pierre taillée : son rondiste à huit côtés, sa table,
-        ses facettes en voiles de blanc et d'ombre sur currentColor (aucun
-        dégradé nommé, aucun identifiant) ;
+     1. l'icône est la pierre taillée, et depuis la v432 un saphir : huit
+        facettes autour de la table, chacune à son ton, sans dégradé nommé ni
+        identifiant (« si tu penses qu'il faut revoir les gemmes, fais-le ») ;
+        sa version d'une seule couleur (diamantUni) sert aux boutons pleins ;
      2. partout où une gemme se montre — le compteur du Parcours, la réserve,
         les gains et le prix de la Boutique, la fin d'une leçon, la prime
         d'une quête, l'étiquette d'un coffre ouvert, la scène du coffre et ce
         qui en jaillit —, c'est elle : plus aucun ancien diamant, ni dans la
         page, ni dans le code ;
-     3. la Boutique montre un tas de trois gemmes (verte, rouge, bleue), sur
-        une tuile claire, sans ombre colorée ;
-     4. ce qui jaillit du coffre : la même pierre, dans les cinq couleurs du
-        trésor ;
+     3. la Boutique montre un tas de trois gemmes, sur une tuile claire, sans
+        ombre colorée ;
+     4. ce qui jaillit du coffre : la même pierre, dans les trois bleus du
+        trésor (v432 : plus les cinq couleurs de bonbon), et les dessins du
+        coffre portent exactement ces bleus ;
      5. la gemme prend la couleur de sa place : bleue au compteur, blanche
         sur le bouton d'achat, grise quand il est grisé ;
      6. AUCUNE GEMME NE SE PERD : la réserve d'un joueur (bt_tresor, écrite
@@ -31,7 +33,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
 const PIERRE = '8,2.5 16,2.5 21,7.5 21,16.5 16,21.5 8,21.5 3,16.5 3,7.5';
 /* La pierre se reconnaît à son rondiste (l'icône, d'une couleur) ou à sa
    table (la pierre en couleurs, facette par facette). */
-const EST_PIERRE = "(h) => h.includes('8,2.5 16,2.5 21,7.5') || h.includes('9.7,7 14.3,7 17,9.7 17,14.3 14.3,17 9.7,17 7,14.3 7,9.7')";
+const EST_PIERRE = "(h) => h.includes('8,2.5 16,2.5 21,7.5') || h.includes('9.6,6.8 14.4,6.8 17.2,9.6 17.2,14.4 14.4,17.2 9.6,17.2 6.8,14.4 6.8,9.6')";
 /* Une réserve écrite par la v382 : quatre gains (10 + 5 + 30 + 20) et un gel acheté (50) : 15 gemmes. */
 const TRESOR = { v: 1, gains: { 'lecon:u1-l1': { n: 10, t: '2026-11-20' }, 'parfait:u1-l1': { n: 5, t: '2026-11-20' }, 'coffre:u1': { n: 30, t: '2026-11-21' }, 'quete:q1': { n: 20, t: '2026-11-22' } },
   depenses: { 'gel:mzx1abc': { n: 50, t: '2026-11-23' } } };
@@ -54,10 +56,12 @@ const TRESOR = { v: 1, gains: { 'lecon:u1-l1': { n: 10, t: '2026-11-20' }, 'parf
     /* 6 : la réserve d'avant, relue au même compte */
     const solde0 = await p.evaluate(() => soldeDiamants());
     /* 1 */
-    const ico = await p.evaluate(() => ICONS.diamant);
-    dit('1. l\'icône est la pierre taillée : rondiste à huit côtés, table, facettes en voiles sur currentColor, sans dégradé ni identifiant',
-      ico.includes('points="' + '8,2.5 16,2.5 21,7.5 21,16.5 16,21.5 8,21.5 3,16.5 3,7.5' + '"') && /fill="currentColor"/.test(ico) && (ico.match(/fill-opacity/g) || []).length >= 5
-        && !/Gradient|id=/.test(ico) && !/M7 4h10/.test(ico), ico.slice(0, 160));
+    const ico = await p.evaluate(() => ({ h: ICONS.diamant, uni: ICONS.diamantUni, tons: SAPHIRS[0] }));
+    const facettes = [...ico.h.matchAll(/points="([^"]+)" fill="(#[0-9A-F]{6})"/g)];
+    dit('1. l\'icône est un saphir taillé : huit facettes, chacune à son ton, une table en deux tons, sans dégradé ni identifiant ; sa version unie sur currentColor',
+      facettes.length === 11 && new Set(facettes.slice(1, 9).map(f => f[2])).size === 8 && ico.tons.slice(0, 8).every((t, i) => facettes[i + 1][2] === t)
+        && !/Gradient|id=/.test(ico.h) && ico.uni.includes('points="8,2.5 16,2.5 21,7.5 21,16.5 16,21.5 8,21.5 3,16.5 3,7.5"') && /fill="currentColor"/.test(ico.uni),
+      facettes.length + ' formes, ' + new Set(facettes.map(f => f[2])).size + ' tons');
     /* 2 : partout */
     await p.evaluate(() => allerOnglet('parcours'));
     await p.waitForTimeout(1500);
@@ -96,11 +100,12 @@ const TRESOR = { v: 1, gains: { 'lecon:u1-l1': { n: 10, t: '2026-11-20' }, 'parf
     dit('2. partout où une gemme se montre, c\'est la pierre taillée — plus aucun ancien diamant',
       tous.every(([, v]) => v.n > 0 && v.pierres === v.n && v.vieux === 0) && !source,
       tous.map(([k, v]) => k + ' ' + v.pierres + '/' + v.n).join(' · ') + (source ? ' · ANCIEN DESSIN ENCORE DANS LE CODE' : ''));
-    dit('3. la Boutique montre un tas de trois gemmes (verte, rouge, bleue), sur une tuile claire, sans ombre colorée',
-      !!tas && tas.pierres === 3 && !tas.vieux && tas.ombre === 'none' && /rgba\(39, 125, 196, 0\.1\)/.test(tas.fond), JSON.stringify(tas));
+    dit('3. la Boutique montre un tas de trois gemmes (trois bleus voisins), sur une tuile claire, sans ombre colorée',
+      !!tas && tas.pierres === 3 && new Set(tas.svgs).size === 3 && !tas.vieux && tas.ombre === 'none' && /rgba\(39, 125, 196, 0\.1\)/.test(tas.fond), JSON.stringify(tas));
     const couleurs = new Set(jaillit.map(j => j.couleur));
-    dit('4. ce qui jaillit du coffre : la pierre taillée, dans les cinq couleurs du trésor', jaillit.length >= 5 && jaillit.every(j => j.pierre) && couleurs.size >= 5,
-      jaillit.length + ' gemmes, ' + couleurs.size + ' couleurs');
+    const dessin = await p.evaluate(async () => { const t = (await (await fetch(COFFRE_IMG.ouvert)).text()).toUpperCase(); return SAPHIRS.every(s => s.slice(0, 8).every(c => t.includes(c))); });
+    dit('4. ce qui jaillit du coffre : la pierre taillée, dans les trois bleus du trésor — ceux du coffre dessiné', jaillit.length >= 5 && jaillit.every(j => j.pierre) && couleurs.size === 3 && dessin,
+      jaillit.length + ' gemmes, ' + couleurs.size + ' bleus, coffre accordé ' + dessin);
     dit('5. la gemme prend la couleur de sa place : bleue au compteur, blanche sur le bouton d\'achat, grise quand il est grisé',
       lieux.compteur.couleur === 'rgb(47, 143, 216)' && achatActif && !achatActif.grise && achatActif.couleur === 'rgb(255, 255, 255)' && achat && achat.grise && achat.couleur !== achatActif.couleur,
       JSON.stringify({ compteur: lieux.compteur.couleur, actif: achatActif, grise: achat }));
