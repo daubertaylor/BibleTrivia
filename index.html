@@ -40,6 +40,82 @@
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
+<!-- ===== (v436) L'ANCIENNE ADRESSE CONDUIT ICI, AVEC LA PARTIE =====
+     « Je vois daubertaylor.github.io quand des gens veulent l'installer. Je
+       préfère qu'il soit écrit yadaquiz.app, pas mon nom avec GitHub. »
+     Le jeu est servi à deux adresses. L'ancienne gardait ses joueurs : un
+     téléphone range la partie par ADRESSE, et les renvoyer simplement les
+     aurait remis à zéro. Leur partie voyage donc avec eux :
+       — un visiteur sans partie arrive à yadaquiz.app tout de suite ;
+       — un joueur y arrive avec la sienne, comprimée dans l'adresse, après le
+         « # » : cette part-là ne part jamais vers un serveur, et elle est
+         effacée dès l'arrivée. Le mot de passe de sa session ne voyage pas :
+         s'il a un compte, il se reconnecte ;
+       — à l'arrivée, un téléphone neuf reprend tout tel quel ; un téléphone
+         qui a déjà une partie ici RÉUNIT les deux (fusionner : rien ne
+         s'efface) ;
+       — la partie reste aussi à l'ancienne adresse : rien n'y est effacé ;
+       — le jeu INSTALLÉ depuis l'ancienne adresse ne bouge pas : il s'ouvrirait
+         avec une barre d'adresse ;
+       — sans réseau, ou si yadaquiz.app ne répond pas, on reste où l'on est.
+     Une partie qui n'arrive pas de l'ancienne adresse (un lien reçu) demande
+     d'abord l'accord du joueur (voir accueillirPartie). -->
+<script>
+(function(){
+  try{
+    if(self !== top) return;
+    var NEUF = "https://yadaquiz.app", VIEUX = /(^|\.)github\.io$|\.workers\.dev$/, L = localStorage, S = sessionStorage;
+    var GARDE = ["bt_profile","bt_daily","bt_progress","bt_stats","bt_parcours","bt_tresor","bt_acquises","bt_modeuse","bt_jeux","bt_jeux_connus","bt_etape",
+                 "bt_settings","bt_langue","bt_teams","bt_vu","bt_lastmiss","bt_progress_bak","bt_photo","bt_errbook","bt_seen"];
+    var lire = function(k){ try{ return JSON.parse(L.getItem(k) || "null") || {}; }catch(e){ return {}; } };
+    var aUnePartie = function(){ return !!(lire("bt_profile").name || lire("bt_daily").last || L.getItem("bt_progress")); };
+    if(VIEUX.test(location.hostname)){
+      var mm = function(d){ return !!(window.matchMedia && matchMedia("(display-mode: " + d + ")").matches); };
+      if(navigator.standalone === true || mm("standalone") || mm("fullscreen") || mm("minimal-ui")) return;
+      if(/[#&](access_token|refresh_token)=|[?&]code=/.test(location.hash + location.search) || navigator.onLine === false) return;
+      if(!aUnePartie()){ location.replace(NEUF + "/" + location.search + location.hash); return; }
+      var brut = {}, compte = 0;
+      GARDE.forEach(function(k){ var v = L.getItem(k); if(v) brut[k] = v; });
+      for(var i = 0; i < L.length; i++) if(/^sb-.+-auth-token$/.test(L.key(i) || "")) compte = 1;
+      var b64 = function(u){ var t = ""; for(var j = 0; j < u.length; j += 32768) t += String.fromCharCode.apply(null, u.subarray(j, j + 32768)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+      var octets = function(o){ return new TextEncoder().encode(JSON.stringify(o)); };
+      var plier = function(o){
+        if(!window.CompressionStream){ delete o.brut.bt_errbook; delete o.brut.bt_seen; return Promise.resolve("0" + b64(octets(o))); }
+        return new Response(new Blob([octets(o)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer().then(function(a){ return "1" + b64(new Uint8Array(a)); });
+      };
+      var tard = new Promise(function(ok, ko){ setTimeout(ko, 5000); });
+      Promise.race([fetch(NEUF + "/manifest.json", { mode:"no-cors", cache:"no-store" }), tard])
+        .then(function(){ return plier({ v:1, brut:brut, compte:compte }); })
+        .then(function(p){ if(p.length < 1500000) location.replace(NEUF + "/" + location.search + "#partie=" + p); })
+        .catch(function(){});
+      return;
+    }
+    /* L'arrivée : on range la partie le temps d'un rechargement, pour la poser
+       AVANT que le jeu ne lise quoi que ce soit. */
+    var m = /^#partie=([01])([\w-]+)$/.exec(location.hash);
+    if(m){
+      history.replaceState(null, "", location.pathname + location.search);
+      var sur = /^https:\/\/(daubertaylor\.github\.io|yada\.yadaquiz-app\.workers\.dev)\//.test(document.referrer || "");
+      var bin = atob(m[2].replace(/-/g, "+").replace(/_/g, "/")), u = new Uint8Array(bin.length);
+      for(var n = 0; n < bin.length; n++) u[n] = bin.charCodeAt(n);
+      (m[1] === "1" ? new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text() : Promise.resolve(new TextDecoder().decode(u))).then(function(t){
+        var a = JSON.parse(t), b = {};
+        if(!a || a.v !== 1 || !a.brut || typeof a.brut !== "object") return;
+        GARDE.forEach(function(k){ if(typeof a.brut[k] === "string") b[k] = a.brut[k]; });
+        S.setItem("bt_arrivee", JSON.stringify({ brut:b, compte:a.compte ? 1 : 0, sur:sur }));
+        location.reload();
+      }).catch(function(){});
+      return;
+    }
+    var r = JSON.parse(S.getItem("bt_arrivee") || "null");
+    if(r && r.brut && r.sur && !aUnePartie()){
+      if(r.brut.bt_photo && r.brut.bt_photo.indexOf("data:image/") !== 0) delete r.brut.bt_photo;
+      GARDE.forEach(function(k){ if(r.brut[k]) try{ L.setItem(k, r.brut[k]); }catch(e){} });
+      S.setItem("bt_arrivee", JSON.stringify({ fait:1, compte:r.compte }));
+    }
+  }catch(e){}
+})();
+</script>
 <title>Yada — Quiz biblique gratuit : 1 796 questions sur la Bible</title>
 <!-- ===== (v363) CE QUE GOOGLE DIT DE YADA =====
      « Sur cette page, ça affiche un extrait du code JavaScript au lieu d'une
@@ -10703,6 +10779,13 @@ const TEXTES = {
     "Jours d'affilée à rendre":"Days in a row to give back",
     "Rendre la série":"Give the streak back",
     "C'est rendu\u00a0: {n} jours d'affilée.":"Done: {n} days in a row.",
+    "Ta partie t'a suivi":"Your game came with you",
+    "Yada a une nouvelle adresse\u00a0: yadaquiz.app. C'est là que tu joues maintenant.":"Yada has a new address: yadaquiz.app. This is where you play now.",
+    "Tout est là\u00a0: {liste}.":"Everything is here: {liste}.",
+    "Reconnecte-toi avec ton adresse e-mail pour que ta progression continue d'être sauvegardée.":"Sign in again with your email address so that your progress keeps being saved.",
+    "Une partie t'attend":"A game is waiting for you",
+    "Elle vient de l'ancienne adresse de Yada. On peut la réunir avec celle de ce téléphone\u00a0: rien n'est effacé.":"It comes from Yada's old address. It can be merged with the one on this phone: nothing is erased.",
+    "La reprendre":"Take it back",
     "Contacter la modération":"Contact the moderators",
     "Une photo retirée, un message masqué, un souci dans un groupe ? Explique ce qui se passe : la modération te répond ici, dans le jeu.":"A photo removed, a message hidden, a problem in a group? Explain what's happening: the moderators will reply here, in the game.",
     "Ton message":"Your message",
@@ -11944,6 +12027,13 @@ const TEXTES = {
     "Jours d'affilée à rendre":"Días seguidos por devolver",
     "Rendre la série":"Devolver la racha",
     "C'est rendu\u00a0: {n} jours d'affilée.":"Hecho: {n} días seguidos.",
+    "Ta partie t'a suivi":"Tu partida te ha seguido",
+    "Yada a une nouvelle adresse\u00a0: yadaquiz.app. C'est là que tu joues maintenant.":"Yada tiene una nueva dirección: yadaquiz.app. Ahora juegas ahí.",
+    "Tout est là\u00a0: {liste}.":"Todo está aquí: {liste}.",
+    "Reconnecte-toi avec ton adresse e-mail pour que ta progression continue d'être sauvegardée.":"Vuelve a iniciar sesión con tu correo para que tu progreso se siga guardando.",
+    "Une partie t'attend":"Una partida te espera",
+    "Elle vient de l'ancienne adresse de Yada. On peut la réunir avec celle de ce téléphone\u00a0: rien n'est effacé.":"Viene de la antigua dirección de Yada. Se puede unir con la de este teléfono: no se borra nada.",
+    "La reprendre":"Recuperarla",
     "Contacter la modération":"Contactar con la moderación",
     "Une photo retirée, un message masqué, un souci dans un groupe ? Explique ce qui se passe : la modération te répond ici, dans le jeu.":"¿Una foto quitada, un mensaje oculto, un problema en un grupo? Explica lo que pasa: la moderación te responde aquí, en el juego.",
     "Ton message":"Tu mensaje",
@@ -29980,6 +30070,50 @@ function appliquerSauvegarde(recue){
   return sur;
 }
 
+/* ===== (v436) LA PARTIE ARRIVÉE DE L'ANCIENNE ADRESSE =====
+   Voir L'ANCIENNE ADRESSE CONDUIT ICI, AVEC LA PARTIE (en tête du fichier).
+   Sur un téléphone neuf, elle est déjà posée : on le dit. Sinon elle se
+   RÉUNIT à celle d'ici, par la même fusion que deux téléphones d'un compte.
+   Venue d'ailleurs que de l'ancienne adresse, elle demande d'abord. */
+function sauvegardeDeBrut(b){
+  const J = (k, d)=>{ try{ const v = JSON.parse(b[k] || "null"); return v === null || v === undefined ? d : v; }catch(e){ return d; } };
+  const p = J("bt_profile", {}), g = J("bt_settings", {});
+  return { v:1,
+    profil:{ name:String(p.name || "").slice(0, 40), color:/^#[0-9a-f]{3,8}$/i.test(p.color || "") ? p.color : "", photo:/^data:image\//.test(b.bt_photo || "") ? b.bt_photo : "", photoMaj:nEntier(p.photoMaj) },
+    progres:progNormalize(J("bt_progress", null)), stats:Object.assign(sauvegardeVide().stats, J("bt_stats", {})),
+    flamme:Object.assign(sauvegardeVide().flamme, J("bt_daily", {}), { annonce:"" }),
+    vues:J("bt_seen", []), carnet:J("bt_errbook", []), acquises:J("bt_acquises", {}), modes:J("bt_modeuse", {}),
+    parcours:J("bt_parcours", { faites:{} }), tresor:J("bt_tresor", { gains:{}, depenses:{} }),
+    gout:{ bible:g.bible || "", scene:g.scene || "", maj:nEntier(g.majGout) } };
+}
+function accueillirPartie(){
+  let a = null;
+  try{ a = JSON.parse(sessionStorage.getItem("bt_arrivee") || "null"); if(a) sessionStorage.removeItem("bt_arrivee"); }catch(e){}
+  if(!a || (!a.fait && !a.brut)) return;
+  const dire = ()=>{
+    let livres = 0; try{ livres = achDerived(loadProgress()).mastered; }catch(e){}
+    const n = serieVisible(), chiffres = [], relier = !!a.compte && !compteConnecte();
+    if(livres) chiffres.push(Tf("{n}/66 livres maîtrisés", { n:livres }));
+    if(n) chiffres.push(n === 1 ? T("1 jour d'affilée") : Tf("{n} jours d'affilée", { n }));
+    showModal({ title:T("Ta partie t'a suivi"), okLabel:relier ? T("Se connecter") : T("Continuer"), hideCancel:!relier, cancelLabel:T("Plus tard"),
+      message:T("Yada a une nouvelle adresse\u00a0: yadaquiz.app. C'est là que tu joues maintenant.")
+        + (chiffres.length ? " " + Tf("Tout est là\u00a0: {liste}.", { liste:chiffres.join(", ") }) : "")
+        + (relier ? " " + T("Reconnecte-toi avec ton adresse e-mail pour que ta progression continue d'être sauvegardée.") : ""),
+      onOk:()=>{ if(relier) setTimeout(()=>{ try{ openProfile(); if(!compteConnecte()) compteOuvrir(); }catch(e){} }, 320); return true; } });
+  };
+  if(a.fait){ dire(); return; }
+  const reunir = ()=>{
+    const s = appliquerSauvegarde(sauvegardeDeBrut(a.brut));
+    ["bt_jeux", "bt_jeux_connus", "bt_etape", "bt_teams"].forEach(k => { try{ if(a.brut[k] && !localStorage.getItem(k)) localStorage.setItem(k, a.brut[k]); }catch(e){} });
+    if(s && state.screen === "mode") render();
+    try{ synchroApresPartie(); }catch(e){}
+    dire();
+  };
+  if(a.sur) reunir();
+  else showModal({ title:T("Une partie t'attend"), message:T("Elle vient de l'ancienne adresse de Yada. On peut la réunir avec celle de ce téléphone\u00a0: rien n'est effacé."),
+    okLabel:T("La reprendre"), cancelLabel:T("Non merci"), onOk:()=>{ setTimeout(reunir, 320); return true; } });
+}
+
 /* ===================== LE COMPTE : LA PROGRESSION SURVIT AU TÉLÉPHONE =====================
    LE FAIT QUI JUSTIFIE CE CODE. Entre vingt et cinquante personnes jouent à
    Yada aujourd'hui, et la totalité de ce qu'elles ont fait — livres, série de
@@ -46661,6 +46795,7 @@ if(_savedGame){
        d'afficher l'accueil de l'ancienne et de recharger sous les yeux. */
     if(majEnAttente && !majFaite){ rechargerPourMaj(); return; }
     state.screen="mode"; render();
+    setTimeout(accueillirPartie, 650);      // (v436) la partie venue de l'ancienne adresse
   }, DUREE_CHARGEMENT);
 }
 /* LE PRÉCHAUFFAGE DES RÉGLAGES (voir prechaufferReglages) : une fois
