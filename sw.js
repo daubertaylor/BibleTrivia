@@ -516,6 +516,16 @@ const MOTS_SIGNALEMENT = {
   en: { titre: "Moderation", un: "One report to review.", n: "{n} reports to review." },
   es: { titre: "Moderación", un: "Una denuncia por revisar.", n: "{n} denuncias por revisar." },
 };
+/* (v435) AIDE ET SUPPORT. Au support : combien de demandes attendent. Au
+   joueur : on lui a répondu. Jamais ce qui est écrit. */
+const MOTS_SUPPORT = {
+  fr: { titre: "Aide et support", un: "Un joueur demande de l'aide.", n: "{n} demandes attendent une réponse.",
+        reponse: "Yada t'a répondu", lire: "Ouvre le jeu pour lire la réponse.", flammes: "Ta flamme est revenue", voir: "Ouvre le jeu pour retrouver ta série." },
+  en: { titre: "Help and support", un: "A player is asking for help.", n: "{n} requests are waiting for an answer.",
+        reponse: "Yada has replied", lire: "Open the game to read the answer.", flammes: "Your flame is back", voir: "Open the game to find your streak." },
+  es: { titre: "Ayuda y soporte", un: "Un jugador pide ayuda.", n: "{n} solicitudes esperan una respuesta.",
+        reponse: "Yada te ha respondido", lire: "Abre el juego para leer la respuesta.", flammes: "Tu llama ha vuelto", voir: "Abre el juego para recuperar tu racha." },
+};
 /* Une rafale : un message arrivé moins de 20 s après le précédent du même
    groupe complète la notification sans la refaire sonner. */
 const RAFALE = 20000;
@@ -703,6 +713,22 @@ self.addEventListener("push", (e) => {
       try { (await clients.matchAll({ type:"window", includeUncontrolled:true })).forEach((f) => { try { f.postMessage({ signalements: n }); } catch(x){} }); } catch(x){}
       return;
     }
+    /* ===== (v435) UNE DEMANDE D'AIDE, OU SA RÉPONSE =====
+       « contact » n'arrive qu'aux téléphones du support, « reponse » qu'à
+       celui du joueur qui a écrit. Le jeu ouvert lit tout de suite ce qui
+       l'attend ; toucher la demande ouvre la Modération, toucher la réponse
+       ouvre le jeu, qui la montre. */
+    if(charge.genre === "contact" || charge.genre === "reponse"){
+      if(etat && etat.messages === false) return;
+      const m = MOTS_SUPPORT[langue] || MOTS_SUPPORT.fr, pourSupport = charge.genre === "contact", n = Math.max(1, charge.n | 0);
+      await self.registration.showNotification(pourSupport ? m.titre : (charge.flammes === true ? m.flammes : m.reponse), {
+        body: pourSupport ? (n > 1 ? m.n.replace("{n}", String(n)) : m.un) : (charge.flammes === true ? m.voir : m.lire),
+        icon: ICONES + "moderation.png", badge: BADGE, tag: charge.genre, renotify: true, requireInteraction: false,
+        data: pourSupport ? { url: "./?moderation=1", moderation: true } : { url: "./", avis: true },
+      });
+      try { (await clients.matchAll({ type:"window", includeUncontrolled:true })).forEach((f) => { try { f.postMessage(pourSupport ? { contacts: n } : { avis: true }); } catch(x){} }); } catch(x){}
+      return;
+    }
     /* ===== « ESSAYER CHAQUE RAPPEL » (v327) =====
        Demandé par la Modération pour CE téléphone : chaque sorte de rappel,
        avec ses vrais mots et des valeurs d'exemple (une flamme de 3 jours,
@@ -762,7 +788,7 @@ self.addEventListener("push", (e) => {
     /* (v326) priere, lecture, essai et bienvenue sont servis plus haut ; ils restent nommés
        ici pour que la liste dise tout ce que le serveur peut envoyer. (v329) message aussi,
        (v335) et signalement. */
-    const CONNUS = ["serie", "defi", "revoir", "absence", "verset", "priere", "lecture", "essai", "bienvenue", "message", "signalement"];
+    const CONNUS = ["serie", "defi", "revoir", "absence", "verset", "priere", "lecture", "essai", "bienvenue", "message", "signalement", "contact", "reponse"];
     const genre = CONNUS.indexOf(charge.genre) >= 0 ? charge.genre : "serie";
     let titre = "", corps = "";
     const val = { n: 0, j: 0 };
@@ -847,6 +873,7 @@ self.addEventListener("notificationclick", (e) => {
       if(d.groupe){ try { c.postMessage({ ouvrirGroupe: d.groupe }); } catch(x){} }
       /* (v335) Un signalement : l'app déjà ouverte va à la Modération. */
       if(d.moderation === true){ try { c.postMessage({ ouvrirModeration: true }); } catch(x){} }
+      if(d.avis === true){ try { c.postMessage({ avis: true }); } catch(x){} }      // (v435) la réponse du support
       return c.focus().catch(() => (clients.openWindow ? clients.openWindow(cible) : null));   // l'app est déjà ouverte
     }
     if(clients.openWindow) return clients.openWindow(cible);

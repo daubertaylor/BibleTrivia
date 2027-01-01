@@ -108,12 +108,18 @@ const MOTS_MESSAGE = new Function(morceau('const MOTS_MESSAGE = {', '\n};\n') + 
    (MOTS_SIGNALEMENT) : un titre, et le compte de ce qui attend, au singulier
    et au pluriel — banc-essai/signalement-notif.js les rend. */
 const MOTS_SIGNALEMENT = new Function(morceau('const MOTS_SIGNALEMENT = {', '\n};\n') + '\nreturn MOTS_SIGNALEMENT;')();
+/* (v435) Et une demande d'aide, ou sa réponse (MOTS_SUPPORT). */
+const MOTS_SUPPORT = new Function(morceau('const MOTS_SUPPORT = {', '\n};\n') + '\nreturn MOTS_SUPPORT;')();
 const motsPropres = (t, k) => !!t && k.every(x => typeof t[x] === 'string' && t[x].length > 3);
 for(const g of serveur) for(const lg of LANGUES)
   dire(g === 'message'
          ? motsPropres(MOTS_MESSAGE[lg], ['ligne', 'partie', 'mention', 'titre', 'quelquun'])
          : g === 'signalement'
          ? motsPropres(MOTS_SIGNALEMENT[lg], ['titre', 'un', 'n']) && /\{n\}/.test(MOTS_SIGNALEMENT[lg].n) && !/[{}]/.test(MOTS_SIGNALEMENT[lg].un)
+         : g === 'contact'
+         ? motsPropres(MOTS_SUPPORT[lg], ['titre', 'un', 'n']) && /\{n\}/.test(MOTS_SUPPORT[lg].n) && !/[{}]/.test(MOTS_SUPPORT[lg].un)
+         : g === 'reponse'
+         ? motsPropres(MOTS_SUPPORT[lg], ['reponse', 'lire', 'flammes', 'voir'])
          : !!MOTS_LANGUE[lg][g],
        'motif « ' + g +' » envoyé par le serveur mais sans formulation en ' + lg + ' dans sw.js');
 console.log('  motifs : ' + serveur.join(', ') + ' — serveur et appareil d\'accord');

@@ -1136,16 +1136,33 @@ const ouvrirLaLangue = async (p, lg) => {
       ['Avis · ' + g, async ([g, i]) => { __fermerTout(); if (state.screen !== 'groupes') { state.screen = 'groupes'; render(); }
         for (let t = 0; t < 40 && passage; t++) await new Promise(r => setTimeout(r, 50));
         avisAttente = [{ id:900 + i, genre:g.split(' ')[0], donnees:/sans/.test(g) ? {} : { groupe:'Lee', texte:'Amen' } }]; servirAvis(); }, [g, i]]),
-    ['Contacter la modération · sans compte', () => { __fermerTout(); const c = compteConnecte; compteConnecte = () => false;
-      try { ouvrirContactModeration(); } finally { compteConnecte = c; } }],
-    ['Contacter la modération', () => { __fermerTout(); ouvrirContactModeration(); }],
-    ['Contacter la modération · trop court', () => { const t = document.getElementById('contactModoTexte'); if (t) t.value = 'a'; envoyerContactModeration(); }],
-    ['Contacter la modération · trop', async () => { const a = appelGroupe; appelGroupe = async () => ({ ok:false, erreur:'trop' });
+    ['Avis · flammes rendues', () => { __fermerTout(); avisAttente = [{ id:950, genre:'flammes', donnees:{ n:83 } }]; synchroniser = async () => null; servirAvis(); }],
+    ['Avis · réponse du support', () => { __fermerTout(); avisAttente = [{ id:951, genre:'reponse', donnees:{ texte:'Amen', sujet:'bug' } }]; servirAvis(); }],
+    /* (v435) AIDE ET SUPPORT : la page, chaque sujet, sans compte, les mots
+       d'échec et de merci, les demandes déjà envoyées ; puis chez le support. */
+    ['Aide et support', () => { __fermerTout(); mesDemandes = null; ouvrirAide(); }],
+    ['Aide et support · mes demandes', () => { __fermerTout(); const a = appelGroupe; appelGroupe = async () => ({ ok:false });
+      const d = (sujet, x) => Object.assign({ id:1, sujet, texte:'Amen', le:new Date().toISOString(), traite:false, reponse:'' }, x); demandesDe = compte.session.user.id;
+      mesDemandes = [d('flammes', { traite:true, rendu:83 }), d('bug', {}), d('autre', { traite:true }), d('groupe', { traite:true, reponse:'Amen' }), d('partie', { traite:true, rendu:1 }), d('compte', {})]; ouvrirAide(); appelGroupe = a; }],
+    ...['flammes', 'partie', 'compte', 'bug', 'groupe', 'autre'].map(k => ['Aide · ' + k, ([k]) => { __fermerTout(); ouvrirDemandeAide(k); }, [k]]),
+    ['Aide · sans compte', () => { __fermerTout(); const c = compteConnecte; compteConnecte = () => false;
+      try { ouvrirDemandeAide('flammes'); } finally { compteConnecte = c; } }],
+    ['Aide · trop court', () => { __fermerTout(); ouvrirDemandeAide('groupe'); const t = document.getElementById('contactModoTexte'); if (t) t.value = 'a'; envoyerDemandeAide('groupe'); }],
+    ['Aide · trop', async () => { const a = appelGroupe; appelGroupe = async () => ({ ok:false, erreur:'trop' });
       const t = document.getElementById('contactModoTexte'); if (t) t.value = 'Amen Amen';
-      try { await envoyerContactModeration(); } finally { appelGroupe = a; } }],
-    ['Contacter la modération · envoyé', async () => { const a = appelGroupe; appelGroupe = async () => ({ ok:true });
+      try { await envoyerDemandeAide('groupe'); } finally { appelGroupe = a; } }],
+    ['Aide · envoyé à la modération', async () => { const a = appelGroupe; appelGroupe = async () => ({ ok:true });
       const t = document.getElementById('contactModoTexte'); if (t) t.value = 'Amen Amen';
-      try { await envoyerContactModeration(); } finally { appelGroupe = a; } }],
+      try { await envoyerDemandeAide('groupe'); } finally { appelGroupe = a; } }],
+    ['Aide · envoyé au support', async () => { __fermerTout(); ouvrirDemandeAide('flammes'); const a = appelGroupe, y = synchroniser; appelGroupe = async () => ({ ok:true }); synchroniser = async () => null;
+      const t = document.getElementById('aideAvait'); if (t) t.value = '83';
+      try { await envoyerDemandeAide('flammes'); } finally { appelGroupe = a; synchroniser = y; } }],
+    ['Modération · demandes d\'aide', () => { __fermerTout(); __grpDecor(); moderation = []; grp.contacts = [
+        { id:7, compte:'aaaaaaaa-0000-4000-8000-000000000001', nom:'Sam', texte:'Amen', le:new Date().toISOString(), sujet:'flammes', etat:{ version:'v435', appareil:'iPhone', langue:'fr', serie:3, avait:83 }, sauvegarde:{ maj:new Date().toISOString(), serie:3, dernier:'2026-12-12', record:83 } },
+        { id:8, compte:'aaaaaaaa-0000-4000-8000-000000000002', nom:'', texte:'Amen', le:new Date().toISOString(), sujet:'partie', etat:{}, sauvegarde:null }]; state.screen = 'moderation'; render(); }],
+    ['Modération · rendre des flammes', () => { __fermerTout(); ouvrirRendreFlammes(7); }],
+    ['Modération · flammes rendues', async () => { const a = appelGroupe; appelGroupe = async () => ({ ok:true, serie:83 });
+      try { await envoyerRendreFlammes(7); } finally { appelGroupe = a; } }],
     /* LA MODÉRATION REGARDE (v311) : la liste de tous les groupes, vide puis
        pleine, et un groupe ouvert en lecture seule. */
     ['Modération · aucun groupe', () => { __fermerTout(); __grpDecor(); moderation = []; grp.tous = []; state.screen = 'moderation'; render(); }],

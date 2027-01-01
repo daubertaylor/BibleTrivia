@@ -77,7 +77,7 @@ const ABSENCES = [3, 7, 30];
 const FENETRE = 60;
 /* La version de ce code, dans chaque réponse : la page « Rappels » de la
    Modération dit ainsi si la fonction déployée est bien celle-ci. */
-const VERSION = 424;   // (v424) un sondage prévient comme un message, et dit sa question
+const VERSION = 435;   // (v435) une demande d'aide prévient le support, sa réponse prévient le joueur
 /* Un essai demandé par un téléphone pour lui-même : un par minute au plus. */
 const ESSAI_DELAI = 60000;
 /* ===== LES MESSAGES DES GROUPES (v329) =====
@@ -514,6 +514,58 @@ Deno.serve(async (req: Request) => {
                         retires: retiresS, echecs: echecsS, dernier_echec: dernierEchecS });
     } catch (e: any) {
       return repondre({ sorte: "signalement", erreur: "table", details: [String(e?.message || e).slice(0, 200)] }, 500);
+    }
+  }
+
+  /* ===== (v435) AIDE ET SUPPORT =====
+     « Que les gens me contactent directement, pour qu'on puisse leur régler
+       le problème. » Une demande prévient la modération (combien attendent
+     une réponse) ; la réponse, ou des flammes rendues, prévient le joueur.
+     Ni la demande ni la réponse ne quittent le serveur : la notification dit
+     seulement qu'il y a quelque chose à lire dans le jeu. */
+  if (corpsRecu.contact != null || corpsRecu.avis != null) {
+    const contact = corpsRecu.contact != null, sorte = contact ? "contact" : "avis";
+    const id = Number(contact ? corpsRecu.contact : corpsRecu.avis);
+    if (!(id > 0)) return repondre({ sorte, erreur: sorte, envoyes: 0 }, 400);
+    const lire = async (table: string, colonnes: string, filtre: (q: any) => any) => {
+      const { data, error } = await filtre(db.from(table).select(colonnes));
+      if (error) throw new Error(table + " : " + error.message);
+      return (data ?? []) as any[];
+    };
+    try {
+      let ids: string[] = [], charge: Record<string, unknown> = {};
+      if (contact) {
+        const c = (await lire("contacts_moderation", "id,compte,traite_le", (q) => q.eq("id", id)))[0];
+        if (!c || c.traite_le) return repondre({ sorte, envoyes: 0, rien: "demande absente ou déjà traitée" });
+        const [mods, tous] = await Promise.all([
+          lire("moderateurs", "id", (q) => q),
+          lire("contacts_moderation", "id,traite_le", (q) => q),
+        ]);
+        ids = mods.map((x) => x.id).filter((x) => x && x !== c.compte);
+        charge = { genre: "contact", n: tous.filter((x) => !x.traite_le).length || 1 };
+      } else {
+        const a = (await lire("avis_moderation", "id,compte,genre,lu_le", (q) => q.eq("id", id)))[0];
+        if (!a || a.lu_le || !["reponse", "flammes"].includes(a.genre)) return repondre({ sorte, envoyes: 0, rien: "avis absent, lu ou d'une autre sorte" });
+        ids = [a.compte];
+        charge = { genre: "reponse", flammes: a.genre === "flammes" };
+      }
+      if (!ids.length) return repondre({ sorte, envoyes: 0, rien: "personne à prévenir" });
+      const abos = await lire("push_subs", "*", (q) => q.in("membre", ids));
+      let envoyesC = 0, retiresC = 0, echecsC = 0;
+      let dernierEchecC: Record<string, unknown> | null = null;
+      await Promise.all(abos.map(async (a) => {
+        if (a.messages !== true || !a.abonnement || !a.abonnement.endpoint) return;
+        try {
+          await webpush.sendNotification(a.abonnement, JSON.stringify({ ...charge, decalage: a.decalage | 0 }), OPTIONS_MESSAGE);
+          envoyesC++;
+        } catch (e: any) {
+          if (e?.statusCode === 404 || e?.statusCode === 410) { await db.from("push_subs").delete().eq("endpoint", a.endpoint); retiresC++; }
+          else { echecsC++; if (!dernierEchecC) dernierEchecC = { code: e?.statusCode | 0, raison: raison(e) }; }
+        }
+      }));
+      return repondre({ sorte, envoyes: envoyesC, telephones: abos.length, retires: retiresC, echecs: echecsC, dernier_echec: dernierEchecC });
+    } catch (e: any) {
+      return repondre({ sorte, erreur: "table", details: [String(e?.message || e).slice(0, 200)] }, 500);
     }
   }
 

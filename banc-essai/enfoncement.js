@@ -14,7 +14,11 @@
         couvre ou quitte le rail, l'icône fait son geste, rien n'en reste ;
      5. après une réponse : dès la première image, le bouton « suivante », la
         carte et les réponses ont leur teinte finale et leur pleine opacité ;
-     6. aucune erreur.
+     6. (v435) « Le fait qu'il devienne gris foncé, on devrait le retirer, et
+        juste l'animation que le bouton s'enfonce uniquement » : un bouton qui
+        descend garde sa couleur, aucun voile ne s'y pose ; la flèche du
+        Parcours s'enfonce comme les autres ;
+     7. aucune erreur.
    Usage : node banc-essai/enfoncement.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
@@ -27,6 +31,7 @@ const PANNEAU = [
   ['le gros bouton', "state.mode='solo'; state.revision=false; state.screen='setup'; render();", '.btn-primary'],
   ['une réponse', "state.mode='solo'; startGame();", '.option-btn'],
   ['les règles de la communauté', GROUPES, '.grp-lien'],
+  ['la flèche du Parcours', "allerOnglet('parcours'); await new Promise(r => setTimeout(r, 1500)); document.getElementById('app').scrollTop = 2400;", '#retourLecon.vu'],
   ['un onglet de la barre (sans rebord)', "state.screen='mode'; render();", '.bb-onglet:not(.actif):not(.on)'],
 ];
 (async () => {
@@ -46,17 +51,19 @@ const PANNEAU = [
   const lire = (sel) => p.evaluate((sel) => { const e = window.__b || [...document.querySelectorAll(sel)].find(x => x.getClientRects().length); if (!e) return null; window.__b = e; const cs = getComputedStyle(e), r = e.getBoundingClientRect();
     let op = 1; for (let x = e; x && x.nodeType === 1; x = x.parentElement) op *= +getComputedStyle(x).opacity;
     const lip = parseFloat((/0px -([\d.]+)px 0px 0px inset/.exec(cs.boxShadow) || [0, 0])[1]) || 0, coupe = parseFloat((/inset\(0px 0px ([\d.]+)px/.exec(cs.clipPath) || [0, 0])[1]) || 0;
-    return { x: r.x, y: r.y, w: r.width, h: r.height, bas: r.bottom - coupe, op: +op.toFixed(2), lip }; }, sel);
+    const v = getComputedStyle(e, '::before');
+    return { x: r.x, y: r.y, w: r.width, h: r.height, bas: r.bottom - coupe, op: +op.toFixed(2), lip, voile: e.classList.contains('onde') ? v.backgroundColor : '', fond: cs.backgroundColor + cs.backgroundImage + cs.filter }; }, sel);
   for (const [nom, prepare, sel] of PANNEAU) {
-    if (prepare) { await p.evaluate(prepare); await p.waitForTimeout(900); }
+    if (prepare) { await p.evaluate('(async () => { ' + prepare + ' })()'); await p.waitForTimeout(900); }
     await p.evaluate(() => { window.__b = null; });
-    const a = await lire(sel.startsWith('.bb') ? sel : ecran + sel);
+    const a = await lire(/^[.#](bb|retour)/.test(sel) ? sel : ecran + sel);
     if (!a) { dit(nom + ' : introuvable', false, sel); continue; }
     await doigt('touchStart', a.x + a.w / 2, a.y + a.h / 2); await p.waitForTimeout(200);
     const b = await lire(sel);
     await doigt('touchCancel'); await p.waitForTimeout(480);
     const c = await lire(sel);
     const attendu = a.lip >= 2 ? a.lip - 1 : 0;
+    if (a.lip >= 2) dit('6. ' + nom + ' : sa couleur ne change pas, aucun voile', a.fond === b.fond && /^(|transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(b.voile), JSON.stringify({ voile: b.voile, change: a.fond !== b.fond }));
     dit((a.lip >= 2 ? '1. ' : '2. ') + nom + ' : descend de ' + attendu + ' px, même largeur, bas posé, jamais pâle, revient en place',
       Math.abs(b.y - a.y - attendu) < 0.3 && Math.abs(b.w - a.w) < 0.3 && Math.abs(b.bas - a.bas) < 0.6 && b.op === a.op && a.op > 0.95 && Math.abs(c.y - a.y) < 0.1 && Math.abs(c.bas - a.bas) < 0.1,
       JSON.stringify({ rebord: a.lip, descend: +(b.y - a.y).toFixed(2), bas: +(b.bas - a.bas).toFixed(2), opacite: [a.op, b.op], retour: +(c.y - a.y).toFixed(2) }));
@@ -97,7 +104,7 @@ const PANNEAU = [
     const fautes = vus.filter(s => r.im.some(i => i[s] !== r.im[r.im.length - 1][s]));
     dit('5. ' + (mode === 'solo' ? 'Solo' : 'Groupe') + ' : dès la première image, tout a sa version finale', vus.length >= 2 && !fautes.length, vus.join(', ') + (fautes.length ? ' — changent encore : ' + fautes.map(s => s + ' ' + r.im[0][s] + ' → ' + r.im[r.im.length - 1][s]).join(' ; ') : ''));
   }
-  dit('6. aucune erreur', errs.length === 0, errs.slice(0, 2).join(' | '));
+  dit('7. aucune erreur', errs.length === 0, errs.slice(0, 2).join(' | '));
   await nav.close();
   console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  Tout est bon.');
   process.exit(ko ? 1 : 0);

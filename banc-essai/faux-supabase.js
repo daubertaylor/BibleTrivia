@@ -20,7 +20,10 @@ module.exports = `
     codeAttendu: "123456",
     courriel: "",
     poses: 0,              // combien d'appels à poser_sauvegarde
-    conflitUneFois: false  // simule un autre téléphone qui écrit entre-temps
+    conflitUneFois: false, // simule un autre téléphone qui écrit entre-temps
+    refuseAuDela: 0,       // (v435) le serveur refuse une sauvegarde plus longue (caractères) : 0, jamais
+    coupe: false,          // (v435) pas de réseau : les appels échouent sans code
+    refus: 0               // combien de fois il a refusé
   };
   var session = null, ecouteurs = [];
   function previens(evt){ ecouteurs.forEach(function(cb){ try{ cb(evt, session); }catch(e){} }); }
@@ -62,6 +65,11 @@ module.exports = `
         rpc:function(nom, args){
           if(nom !== "poser_sauvegarde") return promesse({ data:null, error:{ message:"inconnue" } });
           F.poses++;
+          if(F.coupe) return promesse({ data:null, error:{ message:"TypeError: Failed to fetch" } });
+          if(F.refuseAuDela && JSON.stringify(args.p_donnees).length > F.refuseAuDela){
+            F.refus++;
+            return promesse({ data:null, error:{ code:"P0001", message:"sauvegarde trop grande" } });
+          }
           if(!session) return promesse({ data:null, error:{ message:"non connecté" } });
           /* Un autre téléphone est passé juste avant nous : la révision du
              serveur avance sans nous, et notre écriture doit être refusée. */

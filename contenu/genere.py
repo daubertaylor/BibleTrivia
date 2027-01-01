@@ -162,6 +162,9 @@ def habille(doc):
     laquelle l'iPhone n'applique pas « :active » — les boutons ne s'y enfonçaient pas."""
     an = DATE[:4]
     if an > "2026": doc = doc.replace("© 2026 Yada", "© 2026–" + an + " Yada")
+    # (v435) L'image des liens partagés (contenu/partage.py) : ici, pour que les pages
+    # dont rien d'autre ne change gardent leur date.
+    doc = doc.replace("site/partage.jpg", "site/apercu.jpg")
     return doc.replace("<body>", '<body ontouchstart="">', 1)
 def titre_court(candidats):
     """(v380) Le premier titre qui tient dans ce que Google montre (60 signes)."""

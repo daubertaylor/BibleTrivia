@@ -287,6 +287,8 @@ begin
                      from net._http_response
                     where coalesce(content, '') not like '%"sorte":"message"%'
                       and coalesce(content, '') not like '%"sorte":"signalement"%'
+                      and coalesce(content, '') not like '%"sorte":"contact"%'
+                      and coalesce(content, '') not like '%"sorte":"avis"%'
                     order by created desc limit 1) x$q$ into t;
       r := r || jsonb_build_object('reponse', t);
       execute $q$select to_jsonb(x) from (

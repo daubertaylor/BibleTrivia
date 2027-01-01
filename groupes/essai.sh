@@ -449,6 +449,39 @@ dit "  ... C reçoit la réponse" "$(R $C "select genre || ':' || (donnees->>'te
 dit "  ... il reste deux messages à lire" "$(R $A "select jsonb_array_length(contacts_ouverts()->'contacts')")" "2"
 dit "  ... et C peut écrire de nouveau" "$(F_ $C "contacter_moderation('merci pour la réponse')")" "ok"
 
+# ---- (v435) aide et support ----------------------------------------------------
+titre "aide et support"
+Q -c "update contacts_moderation set traite_le = now()" >/dev/null
+dit "C demande de l'aide pour ses flammes" "$(F_ $C "contacter_moderation('J''avais 83 flammes', 'flammes', '{\"version\":\"v435\",\"appareil\":\"iPhone\",\"langue\":\"fr\",\"serie\":3,\"avait\":83,\"dec\":60,\"courriel\":\"x@y.fr\",\"jours\":\"abc\"}'::jsonb)")" "ok"
+dit "  ... le sujet arrive, l'état aussi, sans ce qu'on n'attend pas" "$(R $A "select (c->>'sujet') || ' ' || (c->'etat')::text from jsonb_array_elements(contacts_ouverts()->'contacts') c")" 'flammes {"dec": 60, "avait": 83, "serie": 3, "langue": "fr", "version": "v435", "appareil": "iPhone"}'
+dit "  ... un sujet inconnu devient « autre »" "$(F_ $C "contacter_moderation('hein', 'pirate')"; Q -c "select sujet from contacts_moderation order by id desc limit 1")" "ok
+autre"
+CF=$(Q -c "select id from contacts_moderation where sujet = 'flammes' order by id desc limit 1")
+# Sa sauvegarde : 83 jours jusqu'au 12 du mois d'avant, puis plus rien, puis 3 jours jusqu'à aujourd'hui.
+R $C "select poser_sauvegarde(jsonb_build_object('v', 1, 'progres', '{\"temoin\":7}'::jsonb, 'flamme', jsonb_build_object('last', to_char(current_date, 'YYYY-MM-DD'), 'streak', 3, 'gels', 1, 'palier', 0, 'parties', 41,
+  'jours', (select jsonb_agg(to_char(d, 'YYYY-MM-DD') order by d) from (select current_date - i as d from generate_series(0, 2) i union select current_date - 20 - i from generate_series(0, 82) i) x))), 0)" >/dev/null
+dit "  ... la modération voit la série d'aujourd'hui et la plus longue prouvée" "$(R $A "select (c->'sauvegarde'->>'serie') || ' ' || (c->'sauvegarde'->>'record') from jsonb_array_elements(contacts_ouverts()->'contacts') c where c->>'sujet' = 'flammes'")" "3 83"
+dit "un membre ne rend pas des flammes" "$(F_ $C "rendre_flammes($CF, 500)")" "interdit"
+dit "une série absurde est refusée" "$(F_ $A "rendre_flammes($CF, 0)") $(F_ $A "rendre_flammes($CF, 9999)")" "serie serie"
+dit "la modération rend la série" "$(R $A "select rendre_flammes($CF, 20)->>'serie'")" "103"
+dit "  ... rien ne s'enlève : les autres chiffres sont là, la révision avance" "$(Q -c "select (donnees->'progres'->>'temoin') || ' ' || (donnees->'flamme'->>'parties') || ' ' || (donnees->'flamme'->>'gels') || ' ' || (donnees->'flamme'->>'palier') || ' ' || revision from sauvegardes where id = '$C'")" "7 41 1 100 2"
+dit "  ... les jours d'avant y sont tous, et 17 de plus" "$(Q -c "select jsonb_array_length(donnees->'flamme'->'jours') || ' ' || public._serie_record(donnees->'flamme') from sauvegardes where id = '$C'")" "103 103"
+dit "  ... ce qu'il y avait avant est gardé" "$(Q -c "select serie || ' ' || (avant->>'streak') from flammes_rendues")" "103 3"
+dit "  ... C l'apprend" "$(R $C "select genre || ':' || (donnees->>'n') from avis_moderation where lu_le is null order by id desc limit 1")" "flammes:103"
+dit "  ... la demande est rangée, et C la relit" "$(R $C "select (c->>'traite') || ' ' || (c->>'rendu') from jsonb_array_elements(mes_contacts()->'contacts') c where (c->>'id')::bigint = $CF")" "true 103"
+dit "  ... on ne la rend pas deux fois" "$(F_ $A "rendre_flammes($CF, 200)")" "introuvable"
+# Un joueur qui n'a aucune sauvegarde, et dont la flamme est éteinte.
+Q -c "delete from sauvegardes where id = '$B'" >/dev/null
+F_ $B "contacter_moderation('Tout a disparu', 'flammes', '{\"dec\":0}'::jsonb)" >/dev/null
+CB=$(Q -c "select id from contacts_moderation where compte = '$B' order by id desc limit 1")
+dit "sans sauvegarde : la série rendue finit hier, il peut jouer aujourd'hui" "$(R $A "select rendre_flammes($CB, 12)->>'serie'") $(Q -c "select (donnees->'flamme'->>'last')::date - (now() at time zone 'utc')::date from sauvegardes where id = '$B'")" "12 -1"
+dit "B ne voit que ses demandes à lui" "$(R $B "select jsonb_array_length(mes_contacts()->'contacts')")" "1"
+CX=$(Q -c "select id from contacts_moderation where sujet = 'autre' order by id desc limit 1")
+F_ $A "traiter_contact($CX, 'C''est réglé.')" >/dev/null
+dit "la réponse reste sur la demande" "$(R $C "select c->>'reponse' from jsonb_array_elements(mes_contacts()->'contacts') c where (c->>'id')::bigint = $CX")" "C'est réglé."
+dit "personne ne lit la trace des flammes rendues" "$(refuse "$(R $A "select count(*) from flammes_rendues")")" "refusé"
+dit "personne n'appelle les fonctions internes du support" "$(refuse "$(R $B "select _serie_record('{}'::jsonb)")")" "refusé"
+
 # ---- 11. le direct -------------------------------------------------------------
 titre "le direct"
 dit "les messages sont diffusés" "$(Q -c "select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'messages'")" "1"

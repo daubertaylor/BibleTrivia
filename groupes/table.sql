@@ -1710,11 +1710,15 @@ $$;
 create table if not exists public.avis_moderation (
   id      bigint generated always as identity primary key,
   compte  uuid not null references auth.users(id) on delete cascade,
-  genre   text not null check (genre in ('photo','photo_groupe','message','banni','groupe_ferme','reponse')),
+  genre   text not null check (genre in ('photo','photo_groupe','message','banni','groupe_ferme','reponse','flammes')),
   donnees jsonb not null default '{}'::jsonb,
   le      timestamptz not null default now(),
   lu_le   timestamptz
 );
+-- (v435) « flammes » : une série rendue par le support (voir rendre_flammes).
+alter table public.avis_moderation drop constraint if exists avis_moderation_genre_check;
+alter table public.avis_moderation add constraint avis_moderation_genre_check
+  check (genre in ('photo','photo_groupe','message','banni','groupe_ferme','reponse','flammes'));
 create index if not exists avis_moderation_a_lire on public.avis_moderation (compte) where lu_le is null;
 alter table public.avis_moderation enable row level security;
 drop policy if exists "ses propres avis" on public.avis_moderation;
@@ -1729,6 +1733,20 @@ create table if not exists public.contacts_moderation (
   traite_le  timestamptz,
   traite_par uuid
 );
+-- ===== (v435) AIDE ET SUPPORT =====
+-- « Que les gens, lorsqu'ils ont un problème sur leur compte, me contactent
+--   directement, pour qu'on puisse leur régler le problème : récupérer leurs
+--   flammes, leur partie perdue, un bug. » Une demande porte maintenant son
+--   SUJET, et l'ÉTAT de l'appareil au moment où elle part (la version du jeu,
+--   le téléphone, la série qu'il montre, celle que le joueur dit avoir eue) :
+--   rien d'autre, et chaque champ est choisi un à un par le serveur. La
+--   réponse reste sur la demande : le joueur peut la relire (mes_contacts).
+alter table public.contacts_moderation add column if not exists sujet   text not null default 'groupe';
+alter table public.contacts_moderation add column if not exists etat    jsonb;
+alter table public.contacts_moderation add column if not exists reponse text;
+alter table public.contacts_moderation drop constraint if exists contacts_moderation_sujet_check;
+alter table public.contacts_moderation add constraint contacts_moderation_sujet_check
+  check (sujet in ('flammes','partie','compte','bug','groupe','autre'));
 create index if not exists contacts_moderation_ouverts on public.contacts_moderation (le) where traite_le is null;
 alter table public.contacts_moderation enable row level security;
 -- Aucune lecture directe : la modération passe par contacts_ouverts().
@@ -1749,27 +1767,102 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-create or replace function public.contacter_moderation(p_texte text) returns jsonb
+-- L'ancienne signature part : deux fonctions du même nom, et PostgREST ne
+-- saurait plus laquelle appeler. Un jeu d'avant la v435, qui n'envoie que le
+-- texte, tombe sur celle-ci.
+drop function if exists public.contacter_moderation(text);
+create or replace function public.contacter_moderation(p_texte text, p_sujet text default null, p_etat jsonb default null) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare t text := btrim(coalesce(p_texte, '')); n int;
+declare t text := btrim(coalesce(p_texte, '')); n int; s text := coalesce(p_sujet, 'groupe'); e jsonb := '{}'::jsonb; k text; v text;
 begin
   if auth.uid() is null then return jsonb_build_object('ok', false, 'erreur', 'compte'); end if;
   if char_length(t) < 3 or char_length(t) > 1000 then return jsonb_build_object('ok', false, 'erreur', 'texte'); end if;
+  if s not in ('flammes','partie','compte','bug','groupe','autre') then s := 'autre'; end if;
   select count(*) into n from public.contacts_moderation where compte = auth.uid() and traite_le is null;
   if n >= 3 then return jsonb_build_object('ok', false, 'erreur', 'trop'); end if;
-  insert into public.contacts_moderation (compte, texte) values (auth.uid(), t);
+  -- L'état : des mots courts et des nombres, sous des noms connus. Le reste
+  -- de ce qu'un appareil enverrait est ignoré.
+  if jsonb_typeof(p_etat) = 'object' then
+    foreach k in array array['version','appareil','langue'] loop
+      v := left(btrim(coalesce(p_etat->>k, '')), 40);
+      if v <> '' then e := e || jsonb_build_object(k, v); end if;
+    end loop;
+    foreach k in array array['serie','avait','jours','dec','sauve'] loop
+      v := p_etat->>k;
+      if v ~ '^-?[0-9]{1,14}$' then e := e || jsonb_build_object(k, v::bigint); end if;
+    end loop;
+  end if;
+  insert into public.contacts_moderation (compte, texte, sujet, etat) values (auth.uid(), t, s, e);
   return jsonb_build_object('ok', true);
 end $$;
+
+-- LES JOURS D'UNE FLAMME, lus dans une sauvegarde : des dates, rien que des
+-- dates (une liste abîmée ne fait tomber personne).
+create or replace function public._jours(j jsonb) returns date[]
+language plpgsql immutable set search_path = '' as $$
+declare x text; r date[] := '{}';
+begin
+  if jsonb_typeof(j) is distinct from 'array' then return r; end if;
+  for x in select distinct y from jsonb_array_elements_text(j) y where y ~ '^\d{4}-\d{2}-\d{2}$' order by y loop
+    begin r := r || x::date; exception when others then null; end;
+  end loop;
+  return r;
+end $$;
+-- Une sauvegarde d'avant les gels ne porte pas ses jours, seulement « dernier
+-- jour + série » : on les redéploie, comme le jeu (joursDeLaFlamme).
+create or replace function public._jours_joues(f jsonb) returns date[]
+language plpgsql immutable set search_path = '' as $$
+declare r date[] := public._jours(f->'jours'); d date; n int;
+begin
+  if cardinality(r) > 0 then return r; end if;
+  if coalesce(f->>'last', '') !~ '^\d{4}-\d{2}-\d{2}$' or coalesce(f->>'streak', '') !~ '^\d{1,4}$' then return r; end if;
+  begin d := (f->>'last')::date; exception when others then return r; end;
+  n := least((f->>'streak')::int, 400);
+  select coalesce(array_agg(d - i order by i desc), '{}') into r from generate_series(0, n - 1) i;
+  return r;
+end $$;
+-- LA PLUS LONGUE SÉRIE QUE LA SAUVEGARDE PROUVE : des jours joués, d'un seul
+-- tenant (un jour gelé relie, il ne compte pas — comme dans le jeu). C'est
+-- elle qui dit au support si la demande tient debout.
+create or replace function public._serie_record(f jsonb) returns int
+language sql immutable set search_path = '' as $$
+  select coalesce(max(n), 0)::int from (
+    select count(*) filter (where joue) as n from (
+      select j, joue, j - (row_number() over (order by j))::int as ilot from (
+        select j, bool_or(joue) as joue from (
+          select unnest(public._jours_joues(f)) as j, true as joue
+          union all select unnest(public._jours(f->'geles')), false) a
+        group by j) b) c
+    group by ilot) d
+$$;
 
 create or replace function public.contacts_ouverts() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public._moderateur(auth.uid()) then return jsonb_build_object('ok', false, 'erreur', 'interdit'); end if;
   return jsonb_build_object('ok', true, 'contacts', coalesce((
-    select jsonb_agg(jsonb_build_object('id', c.id, 'compte', c.compte, 'nom', coalesce(p.nom, ''), 'texte', c.texte, 'le', c.le) order by c.le)
+    select jsonb_agg(jsonb_build_object('id', c.id, 'compte', c.compte, 'nom', coalesce(nullif(p.nom, ''), s.donnees->'profil'->>'name', ''),
+                                        'texte', c.texte, 'le', c.le, 'sujet', c.sujet, 'etat', coalesce(c.etat, '{}'::jsonb),
+                                        -- Ce que le serveur garde de sa partie, à l'instant : la série et son
+                                        -- dernier jour, la plus longue que les jours prouvent, l'heure.
+                                        'sauvegarde', case when s.id is null then null else jsonb_build_object(
+                                          'maj', s.maj, 'serie', s.donnees->'flamme'->'streak', 'dernier', s.donnees->'flamme'->>'last',
+                                          'record', public._serie_record(s.donnees->'flamme')) end) order by c.le)
       from public.contacts_moderation c left join public.profils p on p.id = c.compte
+           left join public.sauvegardes s on s.id = c.compte
      where c.traite_le is null), '[]'::jsonb));
 end $$;
+
+-- Ses propres demandes, avec la réponse : les cinq dernières, deux mois.
+create or replace function public.mes_contacts() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('ok', auth.uid() is not null, 'contacts', coalesce((
+    select jsonb_agg(to_jsonb(x) order by x.le desc) from (
+      select id, sujet, texte, le, traite_le is not null as traite, coalesce(reponse, '') as reponse, (etat->>'rendu')::int as rendu
+        from public.contacts_moderation
+       where compte = auth.uid() and le > now() - interval '60 days'
+       order by le desc limit 5) x), '[]'::jsonb))
+$$;
 
 -- Ranger un message reçu, avec (ou sans) une réponse : elle arrive au joueur
 -- comme un avis.
@@ -1781,9 +1874,108 @@ begin
   select * into c from public.contacts_moderation where id = p_id;
   if c.id is null then return jsonb_build_object('ok', false, 'erreur', 'introuvable'); end if;
   if char_length(r) > 1000 then return jsonb_build_object('ok', false, 'erreur', 'texte'); end if;
-  update public.contacts_moderation set traite_le = now(), traite_par = auth.uid() where id = p_id and traite_le is null;
-  if char_length(r) > 0 then perform public._aviser(c.compte, 'reponse', jsonb_build_object('texte', r)); end if;
+  update public.contacts_moderation set traite_le = now(), traite_par = auth.uid(), reponse = nullif(r, '') where id = p_id and traite_le is null;
+  if char_length(r) > 0 then perform public._aviser(c.compte, 'reponse', jsonb_build_object('texte', r, 'sujet', c.sujet)); end if;
   return jsonb_build_object('ok', true);
+end $$;
+
+-- ===== (v435) RENDRE SES FLAMMES À UN JOUEUR =====
+-- La série ne se stocke pas, elle se RECALCULE des jours joués (voir
+-- serieDepuisLesJours dans le jeu) : rendre une série, c'est donc rendre des
+-- jours. On remonte depuis son dernier jour de jeu (ou hier, si la flamme
+-- s'est éteinte) et l'on comble les trous, jusqu'à atteindre la série
+-- demandée. RIEN NE S'ENLÈVE : des jours s'ajoutent, aucun autre chiffre de
+-- la partie ne bouge, et le jeu du joueur les reçoit par sa fusion ordinaire.
+-- Seulement par la modération, seulement en réponse à une demande, et ce
+-- qu'il y avait avant est gardé (flammes_rendues).
+create table if not exists public.flammes_rendues (
+  id     bigint generated always as identity primary key,
+  compte uuid not null references auth.users(id) on delete cascade,
+  par    uuid,
+  le     timestamptz not null default now(),
+  serie  int not null,
+  avant  jsonb
+);
+alter table public.flammes_rendues enable row level security;
+revoke all on public.flammes_rendues from anon, authenticated;
+
+create or replace function public.rendre_flammes(p_contact bigint, p_serie int) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare c public.contacts_moderation; sv public.sauvegardes; f jsonb; joues date[]; geles date[];
+        auj date; k date; depart date; n int := 0; i int; serie int; dec int;
+begin
+  if not public._moderateur(auth.uid()) then return jsonb_build_object('ok', false, 'erreur', 'interdit'); end if;
+  if p_serie is null or p_serie < 1 or p_serie > 3000 then return jsonb_build_object('ok', false, 'erreur', 'serie'); end if;
+  select * into c from public.contacts_moderation where id = p_contact for update;
+  if c.id is null or c.traite_le is not null then return jsonb_build_object('ok', false, 'erreur', 'introuvable'); end if;
+  select * into sv from public.sauvegardes where id = c.compte for update;
+  f := case when jsonb_typeof(sv.donnees->'flamme') = 'object' then sv.donnees->'flamme' else '{}'::jsonb end;
+  joues := public._jours_joues(f); geles := public._jours(f->'geles');
+  -- Le jour qu'il est CHEZ LUI (son décalage est parti avec sa demande).
+  dec := greatest(-840, least(840, coalesce((c.etat->>'dec')::int, 60)));
+  auj := ((now() at time zone 'utc') + make_interval(mins => dec))::date;
+  select max(j) into depart from unnest(joues) j where j <= auj;
+  if depart is null or depart < auj - 1 then depart := auj - 1; end if;
+  k := depart;
+  for i in 1..1200 loop
+    if k = any(joues) then n := n + 1;
+    elsif k = any(geles) then null;
+    elsif n < least(p_serie, 400) then joues := joues || k; n := n + 1;   -- 400 : la mémoire du jeu (FLAMME_MEMOIRE)
+    else exit; end if;
+    k := k - 1;
+  end loop;
+  serie := case when p_serie > 400 then greatest(n, p_serie) else n end;
+  insert into public.flammes_rendues (compte, par, serie, avant) values (c.compte, auth.uid(), serie, f);
+  f := f || jsonb_build_object(
+    'jours', (select jsonb_agg(to_char(j, 'YYYY-MM-DD') order by j) from (select distinct unnest(joues) as j) x),
+    'last', to_char((select max(j) from unnest(joues) j where j <= auj), 'YYYY-MM-DD'),
+    'streak', serie,
+    -- Les paliers des gels déjà passés : la série rendue n'en offre pas un de plus.
+    'palier', greatest(coalesce(nullif(f->>'palier', '')::numeric, 0), (serie / 10) * 10));
+  if sv.id is null then
+    insert into public.sauvegardes (id, donnees, revision, maj) values (c.compte, jsonb_build_object('v', 1, 'flamme', f), 1, now());
+  else
+    update public.sauvegardes set donnees = jsonb_set(donnees, '{flamme}', f, true), revision = revision + 1, maj = now() where id = c.compte;
+  end if;
+  update public.contacts_moderation set traite_le = now(), traite_par = auth.uid(), etat = coalesce(etat, '{}'::jsonb) || jsonb_build_object('rendu', serie) where id = c.id;
+  perform public._aviser(c.compte, 'flammes', jsonb_build_object('n', serie));
+  return jsonb_build_object('ok', true, 'serie', serie);
+end $$;
+
+-- ===== (v435) UNE DEMANDE PRÉVIENT LE SUPPORT, UNE RÉPONSE PRÉVIENT LE JOUEUR =====
+-- Comme un signalement (voir plus haut) : pg_net, en arrière-plan, et rien
+-- ici ne peut faire échouer la demande ni la réponse. Ni l'une ni l'autre ne
+-- voyage : la notification dit seulement qu'il y a quelque chose à lire.
+create or replace function public._support_a_prevenir() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if to_regnamespace('net') is not null and to_regclass('public.rappels_reglage') is not null then
+    begin
+      perform net.http_post(
+        url     := 'https://chyuckryusxzssezesuw.supabase.co/functions/v1/rappels',
+        headers := jsonb_build_object('Content-Type', 'application/json',
+                                      'x-rappels', (select cle from public.rappels_reglage where id = 1)),
+        body    := jsonb_build_object(tg_argv[0], new.id),
+        timeout_milliseconds := 25000);
+    exception when others then
+      null;   -- une notification ne vaut pas une demande perdue
+    end;
+  end if;
+  return new;
+end $$;
+revoke all on function public._support_a_prevenir() from public, anon, authenticated;
+drop trigger if exists contact_a_prevenir on public.contacts_moderation;
+create trigger contact_a_prevenir after insert on public.contacts_moderation
+  for each row execute function public._support_a_prevenir('contact');
+drop trigger if exists avis_a_prevenir on public.avis_moderation;
+create trigger avis_a_prevenir after insert on public.avis_moderation
+  for each row when (new.genre in ('reponse', 'flammes')) execute function public._support_a_prevenir('avis');
+-- La fonction « rappels » lit la demande et l'avis avec service_role.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant select on public.contacts_moderation, public.avis_moderation to service_role;
+  end if;
 end $$;
 
 create or replace function public.traiter_signalement(p_id bigint, p_decision text) returns jsonb
@@ -1888,7 +2080,8 @@ begin
                                 'signaler','bloquer','debloquer','moderer_membre','modifier_groupe','nouveau_code',
                                 'supprimer_groupe','groupes_publics','mes_groupes','moderation_ouverte',
                                 'traiter_signalement','bannis_du_groupe','venir_partie','commencer_partie','resultat_partie',
-                                '_aviser','avis_lus','contacter_moderation','contacts_ouverts','traiter_contact')
+                                '_aviser','avis_lus','contacter_moderation','contacts_ouverts','traiter_contact',
+                                'mes_contacts','rendre_flammes','_jours','_jours_joues','_serie_record')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if left(f.proname, 1) <> '_' then

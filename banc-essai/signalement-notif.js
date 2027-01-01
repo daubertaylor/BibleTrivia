@@ -22,6 +22,14 @@
      7. ouvert par ./?moderation=1, il va à la Modération, et l'adresse se
         nettoie ; un joueur qui n'est pas modérateur reste où il est ;
      8. le compte arrivé du service worker : la pastille du bouclier le dit ;
+   (v435) AIDE ET SUPPORT, par la même chaîne :
+    10. Chloé demande de l'aide : le téléphone de Taylor l'apprend (« contact »,
+        combien attendent), et lui seul ; rien de ce qui est écrit ne part ;
+    11. Taylor répond, puis rend une série : le téléphone de Chloé l'apprend
+        (« reponse »), et lui seul ; un avis déjà lu ne sonne plus ; une photo
+        retirée n'a jamais prévenu personne par ce chemin ;
+    12. le téléphone : les mots dans les trois langues ; toucher la demande
+        ouvre la Modération, toucher la réponse ouvre le jeu, qui la lit ;
      9. aucune erreur.
    Avant la v335 : 1 à 8 rouges — aucun appel, aucun genre « signalement »,
    aucune porte vers la Modération.
@@ -117,6 +125,33 @@ const fenetre = (visible) => { const f = { visibilityState: visible ? 'visible' 
     const e4 = fn.envois.splice(0);
     dit('4. un signalement déjà traité ne sonne plus ; le téléphone aux messages éteints n\'est jamais prévenu',
       !e4.length && /déjà traité/.test(r4.c.rien || '') && !e1.concat(e2).some(x => x.qui === EP_A2), JSON.stringify(r4.c));
+
+    /* 10 */
+    const servirSupport = async () => { const l = (await fn.nouveaux()).filter(x => x.body && (x.body.contact != null || x.body.avis != null)); const rep = []; for (const x of l) rep.push((await fn.servir(x)).c); return rep; };
+    await servirSupport(); fn.envois.length = 0;
+    const d10 = await m.rpc(C, 'contacter_moderation', { p_texte: 'Ma flamme de 83 jours a disparu', p_sujet: 'flammes', p_etat: { avait: 83, dec: 60 } });
+    const r10 = await servirSupport(), e10 = fn.envois.splice(0);
+    dit('10. Chloé demande de l\'aide : le téléphone de Taylor l\'apprend, et lui seul, sans ce qui est écrit',
+      d10.data && d10.data.ok && r10.length === 1 && r10[0].sorte === 'contact' && e10.length === 1 && e10[0].qui === EP_A && e10[0].charge.genre === 'contact' && e10[0].charge.n === 1 && !/flamme|83/.test(JSON.stringify(e10[0].charge)),
+      JSON.stringify({ d10: d10.data, r10, e10 }));
+    /* 11 */
+    const idC = +(await m.sql(`select max(id) from public.contacts_moderation`));
+    const d11 = await m.rpc(A, 'rendre_flammes', { p_contact: idC, p_serie: 83 });
+    const r11 = await servirSupport(), e11 = fn.envois.splice(0);
+    await m.rpc(C, 'contacter_moderation', { p_texte: 'Merci !', p_sujet: 'autre', p_etat: null });
+    await servirSupport(); fn.envois.length = 0;
+    const idM = +(await m.sql(`select max(id) from public.contacts_moderation`));
+    await m.rpc(A, 'traiter_contact', { p_id: idM, p_reponse: 'Avec plaisir' });
+    const r11b = await servirSupport(), e11b = fn.envois.splice(0);
+    const idA = +(await m.sql(`select max(id) from public.avis_moderation`));
+    await m.sql(`update public.avis_moderation set lu_le = now() where id = ${idA}`);
+    const lu11 = await fn.servir({ headers: (await fn.recus())[0].headers, body: { avis: idA } });
+    await m.sql(`select public._aviser('${C}', 'photo', '{}'::jsonb)`);
+    const photo11 = await servirSupport();
+    dit('11. la série rendue, puis la réponse : le téléphone de Chloé l\'apprend, et lui seul ; un avis lu ne sonne plus',
+      d11.data && d11.data.ok && d11.data.serie === 83 && e11.length === 1 && e11[0].qui === EP_C && e11[0].charge.genre === 'reponse' && e11[0].charge.flammes === true
+        && e11b.length === 1 && e11b[0].qui === EP_C && e11b[0].charge.flammes === false && !/plaisir/.test(JSON.stringify(e11b[0].charge)) && /lu/.test(lu11.c.rien || '') && !fn.envois.length && !photo11.length,
+      JSON.stringify({ d11: d11.data, r11, e11, r11b, e11b, lu11: lu11.c, photo11 }));
   } catch (e) { console.error(e); ko++; }
   finally { await m.arreter(); }
 
@@ -143,6 +178,21 @@ const fenetre = (visible) => { const f = { visibilityState: visible ? 'visible' 
     const ferme = await bac(MIROIR, []).toucher(n6);
     dit('6. le jeu ouvert reçoit le compte ; touchée : le jeu ouvert va à la Modération, fermé il s\'ouvre sur ./?moderation=1',
       compte && compte.signalements === 2 && ouvre && ferme.length === 1 && ferme[0] === './?moderation=1', JSON.stringify({ recus: f.recus, ferme }));
+    /* 12 */
+    const dire12 = async (lg, c) => { const n = (await bac(Object.assign({}, MIROIR, { langue: lg }), []).recevoir(c))[0] || {}; return [n.title, n.body]; };
+    const t12 = [await dire12('fr', { genre: 'contact', n: 1 }), await dire12('fr', { genre: 'contact', n: 3 }), await dire12('fr', { genre: 'reponse' }), await dire12('fr', { genre: 'reponse', flammes: true }),
+                 await dire12('en', { genre: 'reponse' }), await dire12('es', { genre: 'reponse', flammes: true })];
+    const muet12 = await bac(Object.assign({}, MIROIR, { messages: false }), []).recevoir({ genre: 'reponse' });
+    const f12 = fenetre(true), b12 = bac(MIROIR, [f12]);
+    const c12 = (await b12.recevoir({ genre: 'contact', n: 2 }))[0] || {}, a12 = (await b12.recevoir({ genre: 'reponse' }))[0] || {};
+    const recu12 = JSON.stringify(f12.recus); f12.recus.length = 0;
+    await b12.toucher(c12); await b12.toucher(a12);
+    const touche12 = JSON.stringify(f12.recus), ferme12 = [await bac(MIROIR, []).toucher(c12), await bac(MIROIR, []).toucher(a12)];
+    dit('12. les mots, dans les trois langues ; la demande ouvre la Modération, la réponse ouvre le jeu',
+      JSON.stringify(t12) === JSON.stringify([['Aide et support', "Un joueur demande de l'aide."], ['Aide et support', '3 demandes attendent une réponse.'], ["Yada t'a répondu", 'Ouvre le jeu pour lire la réponse.'],
+        ['Ta flamme est revenue', 'Ouvre le jeu pour retrouver ta série.'], ['Yada has replied', 'Open the game to read the answer.'], ['Tu llama ha vuelto', 'Abre el juego para recuperar tu racha.']])
+        && !muet12.length && recu12 === '[{"contacts":2},{"avis":true}]' && touche12 === '[{"ouvrirModeration":true},{"avis":true}]' && JSON.stringify(ferme12) === '[["./?moderation=1"],["./"]]',
+      JSON.stringify({ t12, recu12, touche12, ferme12 }));
   } catch (e) { console.error(e); ko++; }
 
   /* ===== LE JEU ===== */
