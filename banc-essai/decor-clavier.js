@@ -71,7 +71,7 @@ const FAUX = ([mode]) => {
         /* Le décor, À L'ÉCRAN : sa place moins le glissement de la zone visible. */
         const decor = () => p.evaluate(() => {
           const dv = (window.visualViewport && visualViewport.offsetTop) || 0;
-          return ['bg-layer', 'bg-overlay', 'bg-grain'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return Math.round(r.top - dv) + '/' + Math.round(r.height); }).join(' ');
+          return ['bg-layer'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return Math.round(r.top - dv) + '/' + Math.round(r.height); }).join(' ');
         });
         const repos = await decor();
         await p.locator(champ).tap();

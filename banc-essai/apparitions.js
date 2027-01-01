@@ -19,8 +19,8 @@
         tout le glissement ;
      6. les résultats du Mode Groupe : les marches du podium sont sur leur
         socle et la couronne entière, dès la première image ;
-     7. la colombe de l'Accueil est décodée d'avance (et peinte
-        « decoding=sync »), la photo de profil aussi ;
+     7. la photo de profil est décodée d'avance ; (v436) le caméléon de
+        l'Accueil est un dessin de la page : aucune image à attendre ;
      8. aucune erreur.
    Usage : node banc-essai/apparitions.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -174,16 +174,14 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
   /* ---- 7 ---- les images prêtes */
   const im = await p.evaluate(async () => {
     const pretes = typeof IMAGES_PRETES !== 'undefined' ? IMAGES_PRETES : null;
-    const col = pretes && pretes.colombe, ph = pretes && pretes.photo;
-    if (col && col.decode) { try { await col.decode(); } catch (e) {} }
-    return { colombe: !!(col && col.complete && col.naturalWidth > 0 && col._src === DOVE_ICON),
-             photo: !!(ph && ph.complete && ph.naturalWidth > 0 && ph._src === photoProfil()) };
+    const ph = pretes && pretes.photo;
+    return { photo: !!(ph && ph.complete && ph.naturalWidth > 0 && ph._src === photoProfil()) };
   });
   await p.evaluate(() => goToModeSelect());
   await p.waitForTimeout(1100);
-  const sync = await p.evaluate(() => { const i = document.querySelector('#app > .screen:not(.screen-exit) img.hero-icon'); return i ? i.getAttribute('decoding') : null; });
-  dit('7. la colombe et la photo de profil sont décodées d\'avance, la colombe peinte « decoding=sync »',
-    im.colombe && im.photo && sync === 'sync', 'colombe ' + im.colombe + ', photo ' + im.photo + ', decoding ' + sync);
+  const tete = await p.evaluate(() => { const i = document.querySelector('#app > .screen:not(.screen-exit) .hero-icon'); return i ? { dessin: !!i.querySelector('svg path'), yeux: i.querySelectorAll('.dp-oeil > i').length, images: i.querySelectorAll('img').length } : null; });
+  dit('7. la photo de profil est décodée d\'avance ; le caméléon de l\'Accueil est un dessin de la page, sans image à attendre',
+    im.photo && tete && tete.dessin && tete.yeux === 2 && tete.images === 0, 'photo ' + im.photo + ', ' + JSON.stringify(tete));
 
   dit('8. aucune erreur', errs.length === 0, errs.slice(0, 3).join(' | '));
   await nav.close();
