@@ -723,6 +723,16 @@
      avec le clavier et la marge grandissait d'un coup — l'écran sautait. */
   :root{ --sab:env(safe-area-inset-bottom, 0px); }
   html.sab-fige{ --sab:var(--sab-repos, env(safe-area-inset-bottom, 0px)); }
+  /* ===== (v437) ANDROID EN PLEIN ÉCRAN : LA PAGE NE SUIT PLUS LES BARRES DU SYSTÈME =====
+     « Je veux que le jeu soit en plein écran dès qu'on le lance. » Installé, le jeu couvre tout l'écran
+     (manifest.json : « fullscreen »), sans les boutons ■ ● ◀. Android les fait revenir avec le clavier,
+     et la fenêtre change alors de taille : c'est ce qui recalait tout l'écran avant la v386. Ici la page
+     garde la hauteur de l'écran ENTIER (--plein-h), et tout ce qui est « fixé » au bas de l'écran se
+     fixe à elle, plus à la fenêtre (contain). Les barres passent par-dessus ; rien ne bouge dessous.
+     Seul ce qui doit se dégager du clavier bouge encore (--vvh). Voir TENIR LE PLEIN ÉCRAN. */
+  html.plein-fige{ --sab:var(--plein-sab, 0px); }
+  html.plein-fige body{ height:var(--plein-h); min-height:0; bottom:auto; contain:layout; }
+  html.plein-fige:not(.kb) #app{ height:var(--plein-h); }
   #app{ position:relative; z-index:1; width:100%; max-width:430px; margin:0 auto; height:100%; overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top) + 0.35rem) calc(env(safe-area-inset-right) + 0.7rem) max(calc(var(--sab) + 0.35rem), var(--air-bas)) calc(env(safe-area-inset-left) + 0.7rem); }
   /* GRANDS ÉCRANS (tablette, iPad, PC) : l'app GRANDIT pour exploiter l'espace
      au lieu d'une colonne téléphone perdue dans un vide noir. Le décor Canyon
@@ -18383,6 +18393,7 @@ function ouvreUnClavier(el){
   const rendreMarge = (essai)=>{
     clearTimeout(rendreT);
     if(isField()) return;
+    if(pleinH){ sabRepos = pleinSab; de.classList.remove("sab-fige"); return; }   // (v437) TENIR LE PLEIN ÉCRAN
     const v = sabVif();
     if(de.classList.contains("sab-fige") && v > sabRepos + 1){
       /* Les boutons redescendent après le clavier : on repasse voir, sans
@@ -18393,6 +18404,7 @@ function ouvreUnClavier(el){
     sabRepos = v;
     de.classList.remove("sab-fige");
   };
+  let pleinH = 0, pleinSab = 0;   // (v437) voir TENIR LE PLEIN ÉCRAN
   const boutonsEnPlus = (perdu)=> Math.max(0, sabVif() - sabRepos - (perdu || 0));
   try{ sabRepos = sabVif(); }catch(e){}
   document.addEventListener("focusin", (e)=>{
@@ -18618,6 +18630,58 @@ function ouvreUnClavier(el){
   /* (v362) Ce que la mesure a déjà retiré pour les boutons d'Android (voir
      LES BOUTONS D'ANDROID, SOUS UN CLAVIER QUE SEULE LA ZONE VISIBLE DIT). */
   let compense = 0;
+  /* ===== (v437) TENIR LE PLEIN ÉCRAN =====
+     La hauteur de l'écran entier et sa marge du bas, retenues dès que le jeu installé couvre l'écran.
+     Plus grand (ou moins de marge) : c'est mieux, on le prend aussitôt — les barres qui finissent de se
+     ranger au lancement. Plus petit : une barre du système, un clavier, une fenêtre du téléphone ; on ne
+     suit pas. On ne l'admet que si cela dure deux secondes et demie sans clavier, sans fenêtre du
+     système devant le jeu (document.hasFocus) : un écran partagé en deux, un téléphone qui ne range
+     jamais ses boutons. L'écran tourné (une autre largeur) se prend aussitôt. */
+  const surPlein = ()=>{ try{ return ANDROID && !!(window.matchMedia && matchMedia("(display-mode: fullscreen)").matches); }catch(e){ return false; } };
+  let pleinL = 0, pleinT = 0;
+  /* Les paliers de hauteur de la feuille de style (« @media (max-height:700px) ») lisent la fenêtre, pas
+     la page : sur un écran de 740, les boutons qui reviennent faisaient passer le jeu sous le palier de
+     700, et l'accueil se resserrait de 4 px. Un palier que les barres du système peuvent franchir (120 px
+     sous la hauteur de l'écran) est donc jugé une fois, sur l'écran entier. Les autres ne sont pas touchés. */
+  const paliers = new Map();
+  const tenirPaliers = (h)=>{
+    const voir = (regles)=>{ for(const r of regles){
+      if(r.media && !paliers.has(r)){ const t = r.media.mediaText; if(/(min|max)-height:\s*[\d.]+px/.test(t)) paliers.set(r, t); }
+      if(r.cssRules && !(r.media && r.media.mediaText === "print")) voir(r.cssRules);
+    } };
+    try{ if(!paliers.size) for(const f of document.styleSheets){ try{ voir(f.cssRules); }catch(e){} } }catch(e){}
+    paliers.forEach((t, r)=>{
+      const n = !h ? t : t.replace(/\((min|max)-height:\s*([\d.]+)px\)/g, (tout, sens, v)=> +v > h || +v < h - 120 ? tout : (sens === "min" ? h >= +v : h <= +v) ? "(min-width: 0px)" : "(max-width: 0px)");
+      if(r.media.mediaText !== n) r.media.mediaText = n;
+    });
+  };
+  const prendrePlein = (h, l, m)=>{
+    clearTimeout(pleinT); pleinT = 0;
+    if(h === pleinH && l === pleinL && m === pleinSab) return;
+    pleinH = h; pleinL = l; pleinSab = m;
+    de.style.setProperty("--plein-h", h + "px"); de.style.setProperty("--plein-sab", m + "px");
+    de.classList.add("plein-fige");
+    tenirPaliers(h);
+    if(!isField()){ restInner = h; restH = h; sabRepos = m; }
+    try{ figerColonne(); reparerHauteurApp(); mesurerHauteurUtile(); fitScroll(); }catch(e){}
+  };
+  window.hauteurPlein = ()=> pleinH;
+  const tenirPlein = ()=>{
+    if(!surPlein()){
+      if(pleinH){ clearTimeout(pleinT); pleinT = 0; pleinH = 0; de.classList.remove("plein-fige"); tenirPaliers(0); }
+      return;
+    }
+    const h = innerHeight, l = innerWidth, m = sabVif();
+    if(!pleinH || l !== pleinL || (h >= pleinH && m <= pleinSab)) return prendrePlein(h, l, m);
+    if(h === pleinH && m === pleinSab){ clearTimeout(pleinT); pleinT = 0; return; }
+    if(pleinT) return;
+    pleinT = setTimeout(()=>{
+      pleinT = 0;
+      if(!surPlein()) return tenirPlein();
+      if(isField() || document.hidden || !document.hasFocus()){ tenirPlein(); return; }
+      prendrePlein(innerHeight, innerWidth, sabVif());
+    }, 2500);
+  };
   const hauteurMesuree = ()=>{
     compense = 0;
     const r = rectClavier();
@@ -19552,7 +19616,7 @@ function ouvreUnClavier(el){
     if(!isField()){
       fhPose = 0;
       restH = Math.max(restH, vv.height); // pas de clavier -> c'est la hauteur de repos
-      restInner = innerHeight;
+      restInner = pleinH || innerHeight;
       rendreMarge();                      // (v345) la marge vive, une fois les boutons repartis
       poserDecor();
       poserDecalage(0);
@@ -19673,6 +19737,11 @@ function ouvreUnClavier(el){
     if(ov !== "hidden" && ov !== "clip") return; // défilement voulu : on laisse
     el.scrollTop = 0; el.scrollLeft = 0;
   }, true);
+  /* (v437) Avant tous les autres : ce qu'ils mesurent ensuite est déjà tenu. */
+  tenirPlein();
+  window.addEventListener("resize", tenirPlein);
+  window.addEventListener("focus", tenirPlein);
+  try{ matchMedia("(display-mode: fullscreen)").addEventListener("change", tenirPlein); }catch(e){}
   vv.addEventListener("resize", apply);
   vv.addEventListener("scroll", apply);
   if(vk){ try{ vk.addEventListener("geometrychange", apply); }catch(e){} }
@@ -19728,7 +19797,7 @@ function ouvreUnClavier(el){
   try{
     sabVif();
     if(sondeSab && window.ResizeObserver){
-      new ResizeObserver(()=>{ if(isField()){ apply(); relever(); } }).observe(sondeSab);
+      new ResizeObserver(()=>{ tenirPlein(); if(isField()){ apply(); relever(); } }).observe(sondeSab);
     }
   }catch(e){}
   /* (v345) Le relevé du clavier (voir LE RELEVÉ DU CLAVIER), une fois posé. */
@@ -45292,6 +45361,9 @@ function hauteurDeRepos(){
   const large = window.innerWidth || document.documentElement.clientWidth || 0;
   const h = window.innerHeight || document.documentElement.clientHeight || 0;
   const prendre = ()=>{ hauteurAuRepos = h; largeurAuRepos = large; retreciDepuis = 0; };
+  /* (v437) Le jeu installé en plein écran sur Android : voir TENIR LE PLEIN ÉCRAN. */
+  const plein = window.hauteurPlein ? window.hauteurPlein() : 0;
+  if(plein){ hauteurAuRepos = plein; largeurAuRepos = large; retreciDepuis = 0; return plein; }
   if(!hauteurAuRepos || !h) { prendre(); return hauteurAuRepos; }
   if(large !== largeurAuRepos){ prendre(); return hauteurAuRepos; }   // vraie géométrie
   if(h >= hauteurAuRepos){ prendre(); return hauteurAuRepos; }        // ça remonte : c'est vrai
@@ -46030,6 +46102,13 @@ function tryAutoFullscreen(e){
    banc-essai/plein-ecran.js, sur la v311 comme avant). Au clic, le geste est
    déjà joué — le choix est fait, la carte ouverte — et le navigateur accorde
    encore le plein écran : il s'installe juste après, sans rien voler. */
+/* ===== (v437) ANDROID : LE JEU INSTALLÉ EST DE NOUVEAU EN PLEIN ÉCRAN =====
+   « Il y a le bouton natif en bas d'Android. Je veux le retirer, je veux que le jeu soit en plein écran
+     dès qu'on le lance. Et faire en sorte aussi que ça crée pas trop de confusion avec le clavier. »
+   Le manifeste redemande « fullscreen » : le jeu INSTALLÉ s'ouvre sans barre du système, dès la première
+   image. Ce qui l'avait fait retirer (v386, ci-dessous) est réglé à la racine : la page ne suit plus la
+   fenêtre quand Android fait revenir ses barres (voir TENIR LE PLEIN ÉCRAN). Dans un onglet de
+   navigateur, rien ne change : un site ne peut pas s'ouvrir en plein écran sans un geste du joueur. */
 /* ===== (v386) ANDROID : PLUS DE PLEIN ÉCRAN IMMERSIF =====
    « Lorsqu'on ouvre le clavier, la barre native d'Android s'affiche, et ça
      fait bugger tout l'écran. » — « La barre en bas de navigation, à
