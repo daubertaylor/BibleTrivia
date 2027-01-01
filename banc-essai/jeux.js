@@ -120,14 +120,11 @@ const jouerPartie = async (p, id, juste) => {
   }
   /* (v445) La flamme du jour arrive AVANT les résultats : on la referme, ils sont dessous. */
   await p.waitForFunction(() => document.querySelector('.fete-page:not(.closing) #modalOk') || document.querySelector('.jeu-fin .jx-bilan'), null, { timeout: 8000 });
-  await p.evaluate(() => { const b = document.querySelector('.fete-page:not(.closing) #modalOk'); if (b) b.click(); });
+  /* LA FÊTE DE LA FLAMME : la première partie du jour la fait monter. On la referme comme le joueur, par son bouton. */
+  const fete = await p.evaluate(() => !!document.querySelector('.fete-page:not(.closing) #modalOk'));
+  if (fete) { await p.waitForTimeout(500); await p.locator('#modalOk').click(); }
   await p.waitForSelector('.jeu-fin .jx-bilan', { timeout: 8000 });
   await pose(p);
-  /* LA FÊTE DE LA FLAMME. La première partie du jour la fait monter : une
-     fenêtre la célèbre, juste après les résultats (comme toute partie). On
-     la referme comme le joueur, par son bouton. */
-  const fete = await p.waitForSelector('#modalVeil .fete-flamme', { timeout: 2500 }).then(() => true, () => false);
-  if (fete) { await p.locator('#modalOk').click(); await p.waitForTimeout(600); }
   const fin = await p.evaluate((fete) => ({ ecran: state.screen, fete, pct: (document.querySelector('.jx-pct') || {}).textContent,
     bons: (document.querySelector('.jx-bons') || {}).textContent, nouveau: !!document.querySelector('.jx-nouveau'),
     ancien: (document.querySelector('.jx-ancien') || {}).textContent || '', titre: (document.querySelector('.jeu-fin .header-title') || {}).textContent,
