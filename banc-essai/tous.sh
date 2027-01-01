@@ -21,6 +21,9 @@
 #      annonçait 8 982 pixels d'écart entre Android et iOS ; seul, il est vert
 #      et l'écran est identique. On reste donc à deux, et tout échec est rejoué
 #      SEUL avant d'être cru.
+#      (v432) FRONT=3 pour aller plus vite sur une machine au repos : un rouge
+#      fabriqué par la charge tombe au second passage, seul ; un vert, lui, ne
+#      se fabrique pas.
 #
 #   3. UNE VARIABLE NON EXPORTÉE EST VIDE DANS LE SOUS-SHELL. Ma première
 #      version passait par une fonction exportée qui lisait $NODE ; xargs
@@ -113,7 +116,7 @@ duree(){ case "$1" in langues-ecrans|verset-ligne) echo 900;; *) echo 420;; esac
 export -f duree
 
 # Tout est passé en argument : $1 node, $2 banc, $3 url, $4 dossier de sortie.
-printf '%s\n' "${liste[@]}" | xargs -P 2 -I{} bash -c '
+printf '%s\n' "${liste[@]}" | xargs -P "${FRONT:-2}" -I{} bash -c '
   n="$(basename "$2" .js)"
   if grep -q "process\.argv\[2\][^;]*http" "$2"
   then timeout "$(duree "$n")" "$1" "$2" "$3" > "$4/$n.txt" 2>&1

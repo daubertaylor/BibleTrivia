@@ -100,7 +100,7 @@ const EN_RELIEF = ['.app-header', '.icon-btn:not(.hero-profile)', '.card', '.mod
   '.share-btn', '.btn-ghost', '.modal-btn.cancel', '.modal-btn.ok', '.btn-primary:not(:disabled)', '.btn-next:not(:disabled)',
   '.btn-replay', '.btn-reveal', '.grp-pill', '.bb-curseur', '.b-bulle:not(.b-vide)', '.compo-jeu', '.compo-mod',
   '.compo-envoi', '.grp-desc-carte', '.grp-code-carte', '.set-groupe', '.sheet-grab', '.hero-verse-card',
-  '.sem-flamme:not(.eteinte)', '.pc-feu', '.bk-carte', '.tp-carte', '.tp-tete', '.duel-scorebar', '.dr-side'];
+  '.sem-flamme:not(.eteinte)', '.pc-feu', '.bk-carte', '.tp-carte', '.tp-tete', '.duel-scorebar', '.dr-side', '.ach-tile', '.sem-flamme', '.code-hero'];
 /* (v355) Les interrupteurs sont plats (« plus plat, plus moderne ») : seul leur galet a une ombre. */
 const A_PLAT = ['.sj', '.switch'];
 let ko = 0;
@@ -122,7 +122,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
         /* Aucun contact avec le vrai serveur : la bibliothèque Supabase est vide. */
         await p.route('**/supabase-js@2*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
         await p.addInitScript(() => { localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1');
-          localStorage.setItem('bt_progress', JSON.stringify({ books: { 'Genèse': 12, 'Exode': 8 }, correct: 337, streakBest: 21, achievements: ['premiers-pas'] })); });
+          localStorage.setItem('bt_progress', JSON.stringify({ books: { 'Genèse': 12, 'Exode': 8 }, totalCorrect: 337, bestStreak: 21, ach: { pas: 1, centurion: 1, 'premier-livre': 1 } })); });
         await p.goto(URL);
         await p.waitForFunction(() => { try { return state.screen === 'mode'; } catch (e) { return false; } }, null, { timeout: 25000 });
         await p.waitForTimeout(400);
