@@ -2419,19 +2419,10 @@
   @keyframes dpGauche{ 0%,6%{ transform:none; } 15%,29%{ transform:translate(-32%,-8%); } 39%,50%{ transform:translate(20%,16%); } 60%,100%{ transform:none; } }
   @keyframes dpDroite{ 0%,10%{ transform:none; } 20%,33%{ transform:translate(32%,14%); } 43%,52%{ transform:translate(-20%,-12%); } 62%,100%{ transform:none; } }
   @keyframes dpCligne{ 0%,68%{ transform:none; } 71.5%{ transform:translateY(calc(61.7% - var(--pau, 0%))); } 75.5%,100%{ transform:none; } }
-  /* ===== (v437) IL CHANGE D'HUMEUR, ET DE COULEUR =====
-     « Le petit caméléon là, il sera fâché, il sera en train de pleurer. » L'image de lancement du téléphone
-     et la première image de la page sont neutres, et pareilles ; puis son humeur lui vient, en douceur :
-     les paupières, le regard, la bouche, et la couleur (voir humeurYada). Les couleurs sont déclarées comme
-     telles pour pouvoir glisser de l'une à l'autre ; un navigateur qui ne sait pas le faire les pose d'un coup. */
-  @property --h1{ syntax:"<color>"; inherits:true; initial-value:#6FE05A; }
-  @property --h2{ syntax:"<color>"; inherits:true; initial-value:#B9F25C; }
-  @property --h3{ syntax:"<color>"; inherits:true; initial-value:#1FC46C; }
-  @property --h4{ syntax:"<color>"; inherits:true; initial-value:#0B5B3C; }
-  @property --h5{ syntax:"<color>"; inherits:true; initial-value:#22C76C; }
-  #depart{ transition:--h1 0.5s ease, --h2 0.5s ease, --h3 0.5s ease, --h4 0.5s ease, --h5 0.5s ease; }
-  #depart .dp-oeil > b, #depart .dp-oeil > i{ transition:translate 0.4s cubic-bezier(0.33,0,0.2,1), rotate 0.4s cubic-bezier(0.33,0,0.2,1); }
-  #depart .dp-tete .h4 > *, #depart .dp-oeil::after{ transition:opacity 0.28s ease; }
+  /* ===== (v437) SON HUMEUR, SUR L'ACCUEIL SEULEMENT =====
+     « Le petit caméléon là, il sera fâché, il sera en train de pleurer. » Les humeurs (.hum-…, voir
+     humeurYada) ne se posent que sur la tête de l'accueil. « L'écran de chargement, je pense que ça doit
+     être l'image originale tout le temps » : du toucher de l'icône à l'accueil, une seule et même image. */
   .dp-tete > u{ animation:dpLarme 2.6s cubic-bezier(0.5,0,0.8,0.6) infinite both; }
   .dp-tete > u:nth-of-type(2){ animation-delay:0.9s; } .dp-tete > u:nth-of-type(3){ animation-delay:1.5s; } .dp-tete > u:nth-of-type(4){ animation-delay:0.4s; }
   @keyframes dpLarme{ 0%{ opacity:0; transform:scale(0.3); } 22%,46%{ opacity:1; transform:none; } 80%,100%{ opacity:0; transform:translate(110%, 110%); } }
@@ -12232,7 +12223,7 @@ function setLangue(cle){
 function voileRedemarrage(){
   if(document.getElementById("redemVeil")) return;
   const v = document.createElement("div");
-  v.id = "redemVeil"; v.className = "redem-veil hum-" + humeurYada();
+  v.id = "redemVeil"; v.className = "redem-veil";
   v.innerHTML = DEPART_HTML;
   document.body.appendChild(v);
   requestAnimationFrame(()=>{ v.classList.add("show"); });
@@ -41295,7 +41286,8 @@ const FOND_DU_JEU = "#F2F2F7";
 /* La tête seule, pour l'accueil. Ses identifiants à elle : deux dessins dans la page ne se prennent pas leurs découpes. */
 const TETE_HTML = DEPART_HTML.slice(0, DEPART_HTML.indexOf('<svg class="dp-mot"')).replace(/dpm/g, "dph");
 /* ===== (v437) L'HUMEUR DE YADA =====
-   Elle dit où l'on en est, d'un coup d'œil, sur l'accueil et l'écran de chargement : content quand on a
+   Elle dit où l'on en est, d'un coup d'œil, sur l'accueil (l'écran de chargement, lui, garde toujours
+   l'image d'origine) : content quand on a
    joué aujourd'hui ; neutre, celui de l'icône, tant que la journée est devant soi (et pour qui arrive) ;
    triste le soir, si l'on n'a pas encore joué ; il pleure après un ou deux jours manqués, se fâche après
    trois, et pâlit quand on l'a oublié plus d'une semaine. Une partie, et il redevient content. Un jour
@@ -41312,8 +41304,6 @@ function humeurYada(){
 }
 function renderSplash(){
   if(!document.getElementById("depart")){ const d = document.createElement("div"); d.id = "depart"; d.setAttribute("aria-hidden", "true"); d.innerHTML = DEPART_HTML; document.body.insertBefore(d, document.body.firstChild); }
-  const h = humeurYada();
-  if(h !== "neutre") setTimeout(()=>{ const d = document.getElementById("depart"); if(d && !d.classList.contains("part")) d.classList.add("hum-" + h); }, 160);
   const el = document.createElement("div");
   el.className = "screen splash-screen";
   el.setAttribute("role", "img"); el.setAttribute("aria-label", NOM_DU_JEU);

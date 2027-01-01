@@ -7,8 +7,9 @@
         qui arrive, ou une mémoire illisible : neutre ;
      2. l'accueil la montre : la couleur de la peau, la bonne bouche et elle
         seule, les larmes seulement quand il pleure ou qu'il est triste ;
-     3. l'écran de chargement : sa première image est neutre et verte (celle que
-        peint le téléphone), puis l'humeur lui vient, et il la garde en partant ;
+     3. l'écran de chargement, lui, garde l'image d'origine, neutre et verte, de
+        la première image à la dernière, quelle que soit l'humeur (« je pense que
+        ça doit être l'image originale tout le temps ») ;
      4. une partie finie, et l'accueil redevient content sans recharger ;
      5. lire l'humeur n'écrit rien dans la mémoire du joueur ;
      6. aucune erreur.
@@ -76,8 +77,8 @@ const CAS = [
     const b = await ouvrir(MIDI, { last: ilya(2), streak: 4 }, () => { window.__vu = []; const pas = () => { const d = document.getElementById('depart'); if (d) { const h = d.querySelector('.h1'); if (h) window.__vu.push([getComputedStyle(h).fill, d.className]); } requestAnimationFrame(pas); }; requestAnimationFrame(pas); });
     await accueil(b.p);
     const vu = await b.p.evaluate(() => window.__vu);
-    const prem = vu[0], der = vu[vu.length - 1], etapes = new Set(vu.map(x => x[0])).size;
-    dit('3. chargement : la première image est neutre et verte, puis l\'humeur vient en douceur et reste jusqu\'au bout', !!prem && prem[0] === rgb('#6FE05A') && !/hum-/.test(prem[1]) && der[0] === rgb(PAL.bleu.tete) && /hum-pleure/.test(der[1]) && etapes >= 4, JSON.stringify({ prem, der, etapes, images: vu.length }));
+    const couleurs = [...new Set(vu.map(x => x[0]))], humeurs = vu.filter(x => /hum-/.test(x[1])).length, acc = await lire(b.p, '.hero-icon');
+    dit('3. chargement : l\'image d\'origine, neutre et verte, du début à la fin ; l\'humeur attend l\'accueil', vu.length > 20 && couleurs.length === 1 && couleurs[0] === rgb('#6FE05A') && !humeurs && acc.hum === 'pleure', JSON.stringify({ couleurs, humeurs, images: vu.length, accueil: acc.hum }));
     await b.ctx.close();
     dit('5. lire l\'humeur n\'écrit rien dans la mémoire du joueur', !ecrit.length, ecrit.join(' | '));
   } catch (e) { ko++; console.log('  KO  le banc a échoué : ' + e.message.slice(0, 300)); }
