@@ -67,6 +67,13 @@ const PANNEAU = [
   if (pi && pi.y > 0 && pi.y < 800) { await doigt('touchStart', pi.x + pi.w / 2, pi.y + pi.h / 2); await p.waitForTimeout(16); await doigt('touchMove', pi.x + pi.w / 2, pi.y + pi.h / 2 - 26); await p.waitForTimeout(120);
     const n = await p.evaluate(() => window.__b.getAnimations().filter(a => a.effect.getKeyframes().some(k => 'translate' in k)).length); await doigt('touchCancel');
     dit('3. un doigt qui fait défiler n\'enfonce rien', n === 0, n + ' enfoncement'); }
+  /* 3 bis. l'anneau blanc de la leçon à faire reste là sous le doigt */
+  const lireAnneau = () => p.evaluate(() => { const e = document.querySelector('.ch-noeud.courante .ch-pierre'); if (!e) return null; const r = e.getBoundingClientRect(), a = getComputedStyle(e.parentElement, '::before');
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, coupe: getComputedStyle(e).clipPath, surPierre: /0px 0px 0px [1-9]/.test(getComputedStyle(e).boxShadow.replace(/[^,]*inset/g, '')), anneau: a.content !== 'none' && parseFloat(a.width) >= e.offsetWidth + 12 && a.clipPath === 'none' }; });
+  const an0 = await lireAnneau();
+  if (an0) { await doigt('touchStart', an0.x, an0.y); await p.waitForTimeout(220); const an1 = await lireAnneau(); await doigt('touchCancel'); await p.waitForTimeout(480);
+    dit('3 bis. la leçon à faire s\'enfonce, son anneau blanc reste entier', an1.coupe !== 'none' && an1.anneau && !an1.surPierre, JSON.stringify(an1)); }
+  else dit('3 bis. la leçon à faire : introuvable', false);
   /* 4. l'interrupteur */
   await p.evaluate("state.screen='mode'; render(); openSettings();"); await p.waitForTimeout(1000);
   for (const id of ['swSfx', 'swMusic']) {
