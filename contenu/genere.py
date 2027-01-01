@@ -247,7 +247,6 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
 <link rel="icon" href="{r}icon-192.png">
 <link rel="apple-touch-icon" href="{r}apple-touch-icon.png">
 <link rel="stylesheet" href="{r}site/site.css">
-<link rel="preload" href="{r}site/decor.jpg" as="image" fetchpriority="high">
 <link rel="preload" href="{r}fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{r}fonts/poppins-600-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{r}fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -1016,7 +1015,6 @@ def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternate
 <link rel="icon" href="{r}icon-192.png">
 <link rel="apple-touch-icon" href="{r}apple-touch-icon.png">
 <link rel="stylesheet" href="{r}site/site.css">
-<link rel="preload" href="{r}site/decor.jpg" as="image" fetchpriority="high">
 <link rel="preload" href="{r}fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{r}fonts/poppins-600-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{r}fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>

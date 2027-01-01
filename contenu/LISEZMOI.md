@@ -89,8 +89,8 @@ questions, relire les thèmes : un programme sait qu'une question contient
 passages mot pour mot, les comptes, les trois questions, les liens, les dates
 de chaque page, l'onglet dans le jeu.
 
-Les images ne sont pas générées par `genere.py` : `site/decor.jpg` est le
-décor du jeu (SCENE_LARGE), `site/apercu-yada.jpg` l'image des aperçus de liens (v436 : la tête du caméléon, entière
+Les images ne sont pas générées par `genere.py` : (v436) plus de décor :
+`site/cameleon.svg` est la tête du caméléon, pour le bandeau, et `site/apercu-yada.jpg` l'image des aperçus de liens (v436 : la tête du caméléon, entière
 dans le carré du milieu ; `site/partage.jpg` et `site/apercu.jpg`, les anciennes, restent servies aux liens déjà envoyés)
 (1200 × 630, `contenu/icones.js`, qui fabrique aussi les icônes et les images de lancement de l'iPhone),
 `site/captures/*.webp` de vraies captures du jeu (un joueur qui a

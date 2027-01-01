@@ -4,6 +4,7 @@
      ne coupe jamais un œil ;
    — site/depart/ : les images de lancement de l'iPhone et de l'iPad, c'est-à-dire l'écran de chargement,
      pixel pour pixel ;
+   — site/cameleon.svg : la tête seule, pour le bandeau des pages du site ;
    — site/apercu-yada.jpg : l'image des liens partagés, 1200 × 630. Chaque application la coupe à sa façon,
      et l'iPhone n'en garde que le carré du milieu : la tête y tient entière, et rien n'est coupé ailleurs.
      Un nouveau nom, parce que les messageries gardent longtemps une image qu'elles connaissent.
@@ -20,6 +21,7 @@ const R = path.resolve(__dirname, ".."), base = "*{margin:0;box-sizing:border-bo
   const carre = (svg, t) => "<style>svg{display:block;width:" + t + "px;height:" + t + "px}</style>" + svg;
   for(const [f, t, s] of [["icon-512.png", 512, plein], ["icon-192.png", 192, plein], ["apple-touch-icon.png", 180, plein], ["icon-maskable-512.png", 512, masque], ["icon-maskable-192.png", 192, masque]]) await prise(t, t, 1, carre(s, t), f);
   await prise(1200, 630, 1, '<body style="background:#0FA968"><style>svg{position:absolute;left:50%;top:50%;width:500px;transform:translate(-50%,-51%)}</style>' + tete({ attr:"" }), "site/apercu-yada.jpg", { type:"jpeg", quality:90 });
+  fs.writeFileSync(path.join(R, "site/cameleon.svg"), tete({ attr:"" }).replace(/\n\s*/g, "") + "\n");   // le bandeau du site
   fs.mkdirSync(path.join(R, "site/depart"), { recursive:true });
   for(const [w, h, d] of TAILLES) await prise(w, h, d, "<style>" + css + '</style><div id="depart">' + html + "</div>", "site/depart/" + w * d + "-" + h * d + ".png");
   await nav.close();
