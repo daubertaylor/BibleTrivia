@@ -679,7 +679,7 @@ self.addEventListener("push", (e) => {
        jour : il sonne toujours. (Seule la rafale des messages d'un groupe
        reste muette après le premier, comme une messagerie.) */
     const montrer = (genre, m) => self.registration.showNotification(m[0], {
-      body: m[1], icon: vignette(genre), badge: BADGE,
+      body: m[1], icon: vignette(genre, charge.jours), badge: BADGE,
       tag: genre, renotify: true, requireInteraction: false, data: { url: "./" },
     });
     /* (v329) UN MESSAGE DE GROUPE. Pas un rappel du jeu : ni « actif », ni le
