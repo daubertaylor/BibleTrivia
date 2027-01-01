@@ -4916,7 +4916,7 @@
   .end-medal{ position:relative; width:clamp(5.9rem, calc(27 * var(--lw)), 7.3rem); aspect-ratio:1; margin:0 auto 0.7rem; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid var(--bord); transform:translateZ(0); -webkit-transform:translateZ(0); --rim-cast:0 10px 30px rgba(18,12,6,0.3); }
   .end-medal::before{ content:""; position:absolute; top:6%; left:6%; right:6%; bottom:6%; border-radius:50%; border:0; box-shadow:inset 0 0 14px rgba(239,173,38,0.3), 0 0 16px rgba(239,173,38,0.22); pointer-events:none; }
   .end-medal::after{ content:""; position:absolute; left:50%; top:50%; width:170%; aspect-ratio:1; transform:translate(-50%,-50%); background:radial-gradient(closest-side, rgba(255,205,90,0.32), rgba(255,205,90,0.08) 55%, transparent 72%); z-index:-1; pointer-events:none; }
-  .em-cup{ width:56%; display:block; filter:drop-shadow(0 6px 12px rgba(150,90,8,0.4)); }
+  .em-cup{ width:56%; display:block; filter:drop-shadow(0 6px 12px rgba(0,0,0,0.14)); }   /* (v432) ombre neutre : jamais d'ombre colorée */
   .em-cup svg{ height:auto; overflow:visible; }
 
   /* ---------- Trophée premium (bas de coupe élancé, socle à étages) ---------- */
@@ -7993,7 +7993,7 @@
   .bq-tas .g svg{ display:block; }
   .bq-tas .g1{ left:0.43rem; top:0.62rem; transform:rotate(-14deg); }
   .bq-tas .g2{ right:0.43rem; top:0.62rem; transform:rotate(14deg); }
-  .bq-tas .g0{ left:calc(50% - 0.7rem); top:1.12rem; width:1.4rem; height:1.4rem; filter:drop-shadow(0 1px 1.5px rgba(30,22,14,0.22)); }
+  .bq-tas .g0{ left:calc(50% - 0.7rem); top:1.12rem; width:1.4rem; height:1.4rem; filter:drop-shadow(0 1px 1.5px rgba(0,0,0,0.2)); }
   .bq-n{ display:flex; flex-direction:column; min-width:0; }
   .bq-n b{ font-family:'Poppins',sans-serif; font-size:1.6rem; font-weight:600; color:var(--ink); line-height:1.1; font-variant-numeric:tabular-nums; }
   .bq-n small{ font-size:0.8rem; color:var(--ink-soft); }
@@ -8893,7 +8893,7 @@
   .end-eyebrow, .end-eyebrow.record{ font-family:'Poppins',sans-serif; font-style:normal; font-weight:700; font-size:0.9rem; letter-spacing:0; }   /* DA : les petits titres en Poppins, comme « Le savais-tu ? » ; Fraunces reste aux versets */
   .error-msg{ color:var(--error); text-shadow:none; }
   .grp-lien{ color:var(--ink-soft); text-shadow:none; }
-  .sem-t{ color:var(--ink-soft); text-shadow:none; }
+  .sem-t{ color:var(--ink-soft); text-shadow:none; filter:none; }   /* (v432) plus la lueur de l'ancien décor photo (drop-shadow) */
   .sem-t.afaire{ color:var(--ink); }
   /* L'icône du jeu (le logo ne change pas) : posée dans un cadre blanc
      épais, comme une carte, au lieu du halo doré qui allait avec la photo. */
@@ -9190,6 +9190,10 @@
   .bandeau-msg.en-partie .bm-t b{ font-size:0.6rem; }
   .bandeau-msg.en-partie .bm-t small{ font-size:0.82rem; line-height:1.25; -webkit-line-clamp:2; line-clamp:2; }
   .cf{ display:inline-block; width:0.68em; text-align:center; font-style:normal; }
+  /* (v432) « Qui » et « Où » (Qui ? Où ?) : plus du blanc ombré posé sur le décor (illisible sur les
+     rochers), une petite pastille blanche de la DA, comme les autres étiquettes de l'écran. */
+  html .jx-tete{ width:max-content; align-self:flex-start; background:#FFFFFF; color:var(--ink-soft); text-shadow:none; border-radius:999px;
+    padding:0.26rem 0.62rem calc(0.26rem + 2px) 0.5rem; box-shadow:inset 0 -2px 0 rgba(0,0,0,0.075); letter-spacing:0.08em; }
   /* le testament de « Le savais-tu ? » : une case de la DA, alignée sur le titre */
   html .fact-card .tst-tag{ top:calc(0.9rem - 2px); right:calc(0.9rem + 1px); padding:0.2rem 0.55rem calc(0.2rem + 2px); border-radius:999px;
     background:#F2F2F7; box-shadow:inset 0 -2px 0 rgba(0,0,0,0.075); font-family:'Poppins',sans-serif; font-size:0.62rem; font-weight:600;
@@ -42824,6 +42828,7 @@ function render(){
   /* Après la barre : c'est elle qui donne aux écrans des groupes leur pied. */
   if(state.screen === "revoir"){ try{ tenirRevoir(node); }catch(e){} }
   if(state.screen === "mode"){ try{ heroPC(node); }catch(e){} }   // (v387) avant de serrer : elle ne prend que la place libre
+  try{ ajusterMotsLongs(node); }catch(e){}   // (v432) avant de serrer aussi : un nom plus petit prend moins de place
   try{ serrerEcran(node); }catch(e){}
   if(avantRevelation){ try{ glisserApresRevelation(node, avantRevelation); }catch(e){} }
   animerLaBarre(node);
@@ -43101,6 +43106,20 @@ function heroPCIci(){
   /* Les polices arrivées, le nom et le verset ont leur vraie hauteur. */
   try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(heroPCIci); }catch(e){}
 })();
+/* (v432) UN NOM NE SE COUPE PAS EN DEUX. Dans Qui ? Où ?, la colonne est étroite : « Nebucadnetsar »
+   passait à la ligne au milieu du mot (« Nebucadnets / ar »). Un nom d'un seul mot trop long pour
+   sa case est maintenant écrit un peu plus petit (jusqu'à 72 %), avant la première image ; la coupure
+   ne reste qu'en dernier recours. */
+function ajusterMotsLongs(racine){
+  const els = racine && racine.querySelectorAll ? racine.querySelectorAll(".jx-deux .opt-text") : [];
+  if(!els.length) return;
+  els.forEach(el => { el.style.fontSize = ""; el.style.overflowWrap = "normal"; });
+  els.forEach(el => {
+    let f = 1;
+    while(el.scrollWidth > el.clientWidth + 0.5 && f > 0.73){ f = Math.round((f - 0.04) * 100) / 100; el.style.fontSize = f + "em"; }
+  });
+  els.forEach(el => { el.style.overflowWrap = ""; });
+}
 function serrerEcran(ecran, siDepasse){
   const a = document.getElementById("app");
   if(!a || !ecran || !ecran.isConnected || !ecran.classList || !ecran.classList.contains("screen")) return;
