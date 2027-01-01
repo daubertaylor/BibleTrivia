@@ -486,9 +486,14 @@ function remplir(t, val){
    rien n'y change. */
 const ICONES = "./notifications/icones/";
 const BADGE = ICONES + "badge.png";
-const VIGNETTES = { serie: "flamme", defi: "flamme", revoir: "revoir", absence: "absence", verset: "verset",
+const VIGNETTES = { serie: "flamme", defi: "flamme", revoir: "revoir", verset: "verset",
   priere: "priere", lecture: "lecture", essai: "rappels", bienvenue: "rappels" };
-function vignette(genre){ return ICONES + (VIGNETTES[genre] || "rappels") + ".png"; }
+/* (v437) L'absence, c'est Yada qui la dit, et son visage dit depuis quand : il pleure, puis se fâche, puis
+   pâlit (notifications/icones/humeurs.js, les mêmes humeurs que sur l'accueil du jeu). */
+function vignette(genre, jours){
+  if(genre === "absence") return ICONES + "yada-" + (+jours >= 30 ? "oublie" : +jours >= 7 ? "fache" : "pleure") + ".png";
+  return ICONES + (VIGNETTES[genre] || "rappels") + ".png";
+}
 function vignetteMessage(c){ return ICONES + (c.moderation === true ? "moderation" : (c.partie ? "partie" : "message")) + ".png"; }
 /* ===== LES MESSAGES DES GROUPES (v329) =====
    « Je veux aussi que tu fasses les notifications des messages. » Le serveur
@@ -739,7 +744,7 @@ self.addEventListener("push", (e) => {
       const val = { n: (charge.n | 0) || 3, j: (charge.jours | 0) || 7 };
       const m = motsDuJour(charge.genre, aujourdhui, langue);
       await self.registration.showNotification(remplir(m[0], val), {
-        body: remplir(m[1], val), icon: vignette(charge.genre), badge: BADGE,
+        body: remplir(m[1], val), icon: vignette(charge.genre, charge.jours), badge: BADGE,
         tag: "essai-" + charge.genre, renotify: true, requireInteraction: false, data: { url: "./" },
       });
       return;

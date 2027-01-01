@@ -91,7 +91,9 @@ const v = (nom) => ICONES + nom + '.png';
       ['la flamme en jeu (série)',  { genre: 'serie' },               { actif: true, serie: 4, dernier: HIER },        'flamme'],
       ['une partie aujourd\'hui ? (défi)', { genre: 'defi' },          { actif: true, dernier: '2026-10-15' },          'flamme'],
       ['à revoir',                  { genre: 'revoir' },              { actif: true, revoir: 3 },                      'revoir'],
-      ['l\'absence',                { genre: 'absence', jours: 6 },   { actif: true, vu: '2026-10-12' },               'absence'],
+      ['l\'absence',                { genre: 'absence', jours: 6 },   { actif: true, vu: '2026-10-12' },               'yada-pleure'],
+      ['l\'absence, une semaine',   { genre: 'absence', jours: 7 },   { actif: true, vu: '2026-10-11' },               'yada-fache'],
+      ['l\'absence, un mois',       { genre: 'absence', jours: 30 },  { actif: true, vu: '2026-09-18' },               'yada-oublie'],
       ['le verset de la semaine',   { genre: 'verset' },              { actif: true, vu: '2026-10-16' },               'verset'],
       ['la prière',                 { genre: 'priere' },              { priere: 480 },                                 'priere'],
       ['la lecture',                { genre: 'lecture' },             { lecture: 1200 },                               'lecture'],
@@ -109,7 +111,7 @@ const v = (nom) => ICONES + nom + '.png';
       if (!bon) ko++;
       lignes.push((bon ? '      ' : '   ✗  ') + nom + ' → ' + (m.length ? n.icon + ' · ' + n.badge : 'rien'));
     }
-    const ESSAIS = [['serie', 'flamme'], ['defi', 'flamme'], ['revoir', 'revoir'], ['verset', 'verset'], ['absence', 'absence'], ['priere', 'priere'], ['lecture', 'lecture']];
+    const ESSAIS = [['serie', 'flamme'], ['defi', 'flamme'], ['revoir', 'revoir'], ['verset', 'verset'], ['absence', 'yada-fache'], ['priere', 'priere'], ['lecture', 'lecture']];
     for (const [genre, attendu] of ESSAIS) {
       const b = bac(src, { langue: 'fr', actif: false });
       const m = await b.recevoir({ essai: true, genre, n: 3, jours: 7, decalage: 0 });
@@ -232,6 +234,16 @@ const v = (nom) => ICONES + nom + '.png';
       det.push(nom + (bon ? '' : ' ✗') + ' ' + W + 'px ' + TEINTE[nom] + ' écart ' + Math.round(ecart) + ' blanc ' + blancs);
     }
     const toutes = new Set(Object.values(empreintes)).size === noms.length;
+    /* (v437) Le visage de Yada, pour l'absence : 168 px, sans fond, la peau de son humeur. */
+    const { HUMEURS, PAL } = require('../contenu/cameleon.js');
+    for (const h of ['pleure', 'fache', 'oublie']) {
+      const im = await lire(BASE + v('yada-' + h).slice(2)), W = im.w || 0, peau = hex(PAL[HUMEURS[h].pal].tete);
+      let peaux = 0, vide = 0;
+      if (im.d) for (let i = 0; i < im.d.length; i += 4) { if (im.d[i + 3] < 8) vide++; else if (Math.max(...peau.map((c, k) => Math.abs(c - im.d[i + k]))) < 14) peaux++; }
+      const bon = im.type === 'image/png' && W === 168 && im.h === 168 && peaux > 1200 && vide / (W * W) > 0.35;
+      if (!bon) ko5++;
+      det.push('yada-' + h + (bon ? '' : ' ✗') + ' peau ' + peaux + ' px');
+    }
     dit('5. les vignettes : 168 px, coins transparents, la pastille du jeu et son pictogramme blanc, toutes différentes', !ko5 && toutes, det.join(' · '));
 
     /* ===== 6. TOUT CE QUE sw.js NOMME EST SERVI ===== */

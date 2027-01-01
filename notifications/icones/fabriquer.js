@@ -31,7 +31,7 @@ const PART = 0.64, PX = 168;
 const SORTES = [
   ['flamme',     'feu',     'LOGOS_GROUPE[5].svg'],   // (v393) la flamme ; (v432) pleine, comme tout logo de groupe
   ['revoir',     'pourpre', "plein('cible')"],
-  ['absence',    'vert',    "plein('trophy')"],
+  ['absence',    'vert',    "plein('trophy')"],   // (v437) gardée : un téléphone encore à une version d'avant la demande (voir humeurs.js)
   ['verset',     'or',      'ACH_ICONS.scroll'],      // (v392) le rouleau de la Torah ; (v432) plein
   ['priere',     'indigo',  "plein('priere')"],      // (v391) la bougie des Réglages ; (v432) pleine
   ['lecture',    'rose',    "plein('book')"],
