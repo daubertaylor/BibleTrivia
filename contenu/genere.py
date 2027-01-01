@@ -156,6 +156,13 @@ def date_page(cle, contenu):
     d = a["date"] if a and a.get("empreinte") == h and a.get("date", "9") <= DATE else DATE
     DATES_NEUVES[cle] = {"date": d, "empreinte": h}
     return d
+def habille(doc):
+    """(v433) Ce qui ne compte pas comme un changement de la page, ajouté APRÈS son
+    empreinte (voir date_page) : l'année du bas de page, et l'écoute du toucher sans
+    laquelle l'iPhone n'applique pas « :active » — les boutons ne s'y enfonçaient pas."""
+    an = DATE[:4]
+    if an > "2026": doc = doc.replace("© 2026 Yada", "© 2026–" + an + " Yada")
+    return doc.replace("<body>", '<body ontouchstart="">', 1)
 def titre_court(candidats):
     """(v380) Le premier titre qui tient dans ce que Google montre (60 signes)."""
     for t in candidats:
@@ -255,7 +262,7 @@ def page(chemin, titre, description, corps, *, rubrique=None, bandeau=None, miet
            haut=haut, fil=fil, corps=corps, pied=pied, hote=HOTE, alt=liens_langues(alternates),
            robots="index, follow, max-image-preview:large" if index else "noindex, follow",
            js=('<script src="%ssite/quiz.js" defer></script>\n' % r) if script_quiz else "")
-    doc = doc.replace("@@MAJ@@", date_fr(date_page(chemin, doc)))
+    doc = habille(doc.replace("@@MAJ@@", date_fr(date_page(chemin, doc))))
     ecrire(fichier or (chemin + "index.html"), doc)
     if index: PAGES.append((chemin, priorite))
 
@@ -1023,7 +1030,7 @@ def page_l(lg, chemin, titre, description, corps, *, bandeau, miettes, alternate
 """.format(lang=T["html"], titre=attr(titre), desc=attr(description), url=SITE + chemin, site=SITE, r=r, ld=ld_html, menu=menu, haut=haut,
            fil=fil, corps=corps, pied=pied, hote=HOTE, alt=liens_langues(alternates), locale=T["locale"], jouer=jouer,
            jouer_mot=el(T["jouer"]), nav_site=attr(T["nav_site"]), nav_mobile=attr(T["nav_mobile"]))
-    doc = doc.replace("@@MAJ@@", el(date_l(date_page(chemin, doc), lg)))
+    doc = habille(doc.replace("@@MAJ@@", el(date_l(date_page(chemin, doc), lg))))
     ecrire(chemin + "index.html", doc)
     PAGES.append((chemin, priorite))
 
