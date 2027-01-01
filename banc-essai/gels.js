@@ -236,9 +236,11 @@ function verifier(nom, obtenu, attendu){
     requestAnimationFrame(tic);
     setTimeout(()=>{ nextQuestion(); }, 80);
   }));
-  verifier("la flamme du jour se fête après les résultats",
-    !!(quand.tFete !== null && quand.tFin !== null && quand.tFete > quand.tFin + 400), true);
-  verifier("le bandeau du gel attend les résultats, puis la fête",
+  /* (v445) « Elle devrait déjà être là dès que tu finis ta partie » : la flamme arrive avec la fin, plus une seconde après. */
+  verifier("la flamme du jour arrive dès la fin de la partie",
+    !!(quand.tFete !== null && quand.tFin !== null && quand.tFete <= quand.tFin + 150), true);
+  if(process.env.DIRE) console.log(JSON.stringify(quand));
+  verifier("le bandeau du gel attend la fête, puis les résultats",
     !!(quand.tBandeau !== null && quand.tFin !== null && quand.tBandeau > quand.tFin + 400 && quand.tBandeau > quand.tFete + 300), true);
 
   // ---------- 10. (v345) UNE ANNONCE DÉJÀ DITE NE RENAÎT PAS DU COMPTE ----------

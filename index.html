@@ -4520,7 +4520,8 @@
   /* ===== (v352) LA FLAMME EN PAGE ENTIÈRE, COMME DUOLINGO =====
      « Lorsque j'ai les flammes, je veux un écran dédié, une page entière,
        comme Duolingo. On peut fermer cette page pour arriver au résultat… dans
-       l'ordre : tu vois le résultat, et ensuite tu vois la flamme. »
+       l'ordre : tu vois le résultat, et ensuite tu vois la flamme. » (v445 : l'inverse, à sa demande — la
+       flamme d'abord, les résultats dessous ; voir LA FLAMME EST LÀ DÈS QUE LA PARTIE EST FINIE.)
      L'ordre y était déjà : la fête attend que les résultats soient posés
      (voir relacherToasts). Ce qui change, c'est sa scène : plus une carte
      posée sur les résultats, une PAGE — elle arrive par le côté comme toutes
@@ -8644,6 +8645,17 @@
   .sheet-veil.page .grp-defile > .grp-ligne:last-child{ padding-bottom:0.9rem; }
   .sheet-veil.page :is(.grp-liste-act, .grp-defile) > :is(.grp-act-l, .grp-ligne):first-child{ border-top-left-radius:var(--r-l); border-top-right-radius:var(--r-l); }
   .sheet-veil.page :is(.grp-liste-act, .grp-defile) > :is(.grp-act-l, .grp-ligne):last-child{ border-bottom-left-radius:var(--r-l); border-bottom-right-radius:var(--r-l); }
+  /* ===== (v445) UNE CARTE D'UNE SEULE LIGNE EST UN BOUTON =====
+     « Le bouton Signaler le groupe, il s'enfonce pas. Mais quand j'appuie dessus, il devient gris. »
+     Le relief était celui de la CARTE, et la ligne posée dedans, une ligne de liste : elle se grisait.
+     Juste pour une liste (toute la carte ne s'enfonce pas pour une de ses lignes) ; mais seule dans sa
+     carte, elle A L'AIR d'un bouton à relief. Elle en est donc un : la carte lui cède son fond, son
+     rebord et son ombre, au pixel près, et la règle commune fait le reste (voir UN BOUTON S'ENFONCE). */
+  .sheet-veil.page :is(.grp-liste-act, .grp-defile, .set-groupe):has(> :is(.grp-act-l, button.grp-ligne, .set-lien):only-child){ background:none; box-shadow:none; padding:0; }
+  .sheet-veil.page :is(.grp-liste-act, .grp-defile, .set-groupe) > :is(.grp-act-l, button.grp-ligne, .set-lien):only-child,
+  .sheet-veil.page :is(.grp-liste-act, .grp-defile, .set-groupe) > :is(.grp-act-l, button.grp-ligne, .set-lien):only-child:active{
+    background:var(--page-carte); border-radius:var(--r-l); box-shadow:var(--ombre-pose); }
+  .sheet-veil.page .set-groupe > .set-lien:only-child{ margin:0; width:100%; }
   /* ===== (v335) UN LOGO S'ENFONCE SOUS LE DOIGT, ET SE SOULÈVE CHOISI =====
      « Cette icône que j'ai sélectionnée, elle fait vraiment cheap. » Sous le
      doigt, un voile blanc à 55 % couvrait la vignette ET la marge autour
@@ -9371,6 +9383,11 @@
      gardaient l'anneau clair de deux pixels et l'ombre d'avant. Un seul dessin : un disque plein,
      un léger dégradé, son rebord, aucun anneau. */
   html :is(.avatar, .team-token)[class]{ border:0; box-shadow:inset 0 -3px 0 rgba(0,0,0,0.16), var(--pose); }
+  /* (v445) UNE PHOTO N'A PAS DE REBORD. « Sur les photos, le petit liseré qui sert à créer du contraste, je sais
+     pas si c'est bien. » Le rebord dit l'épaisseur d'un objet de couleur, une pastille, un bouton. Sur un visage
+     il n'est qu'une bande sombre qui mange le bas de l'image, et les photos de groupe n'en ont jamais eu. La
+     photo va jusqu'au bord, tout autour ; son ombre, qui la décolle du fond, reste. L'initiale garde son rebord. */
+  html .avatar.a-photo[class]{ box-shadow:var(--pose); }
   html :is(.avatar:not(.a-photo):not(.a-mod), .team-token)[class]{ background-image:linear-gradient(150deg, rgba(255,255,255,0.16), rgba(0,0,0,0.08)) !important; }
   html .team-token[class]{ padding-bottom:3px; }
   /* La croix d'un joueur garde ses 44 px sous le doigt : le « i » au-dessus mordait sur sa zone. */
@@ -10264,7 +10281,7 @@ const TEXTES = {
     "points":"points",
     "Record personnel\u00a0: {p}% · {n} partie jouée":"Personal best: {p}% · {n} game played",
     "Record personnel\u00a0: {p}% · {n} parties jouées":"Personal best: {p}% · {n} games played",
-    "du maximum":"of the maximum",
+    "du maximum":"of maximum",
     "Bonnes réponses":"Correct answers",
     "Meilleure série":"Best streak",
     "Revoir mes {n} erreurs":"Review my {n} mistakes",
@@ -12513,6 +12530,8 @@ function rebordDe(cs){
   const m = /0px -([\d.]+)px 0px 0px inset/.exec(cs.boxShadow || "");
   return m ? parseFloat(m[1]) : 0;
 }
+/* (v445) La règle, pour ceux qui la demandent sans appuyer (le son d'un clic). */
+function sEnfonce(b){ return !b.matches(SANS_ENFONCER) && rebordDe(getComputedStyle(b.querySelector(":scope > .face") || b)) >= 2; }
 function enfoncer(b){
   /* (v444) Un petit bouton (la croix d'un joueur) a une zone de toucher plus grande que lui : c'est sa FACE
      qui s'enfonce, la zone ne bouge pas d'un pixel sous le doigt. */
@@ -12601,11 +12620,14 @@ function enfoncer(b){
   /* Dans une liste qui défile, on attend un souffle : un doigt qui fait défiler n'appuie sur rien. */
   const defile = (b)=>{ for(let p = b.parentElement; p && p !== document.documentElement; p = p.parentElement){ if(p.scrollHeight > p.clientHeight + 8){ const o = getComputedStyle(p).overflowY; if(o === "auto" || o === "scroll") return true; } } return false; };
   /* (v436) Le « toup » part avec la face qui descend, le « tic » avec elle quand elle remonte. Ce qui a son
-     propre son (une réponse, une case à choisir) s'enfonce en silence et sonne au choix. Le tout premier
-     toucher, lui, ne fait qu'ouvrir le son : c'est le clic qui sonne. */
+     propre son (une réponse) s'enfonce en silence. Le tout premier toucher, lui, ne fait qu'ouvrir le son :
+     c'est le clic qui sonne.
+     (v445) UNE CASE À CHOISIR AUSSI. « Des boutons s'enfoncent et réagissent comme s'ils ne s'enfonçaient pas
+     au niveau du son. » Dans le salon en ligne, « Un livre » faisait « toup », et ses voisins de la même
+     rangée descendaient en silence, puis faisaient « pop » au lâcher. Même mouvement, même son. */
   const presser = (b)=>{
     const e = enfoncer(b);
-    if(e && audioUnlocked && actx && actx.state === "running" && !b.matches(SON_A_LUI) && !b.matches(SON_CHOIX)){ e.sonne = true; b._sonne = true; sonGeste("enfonce"); }
+    if(e && audioUnlocked && actx && actx.state === "running" && !b.matches(SON_A_LUI)){ e.sonne = true; b._sonne = true; sonGeste("enfonce"); }
     return e;
   };
   document.addEventListener("pointerdown", (e)=>{
@@ -13469,7 +13491,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v444";
+const VERSION_JEU = "v445";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -15118,7 +15140,7 @@ function onlineAnswer(i){
   render();
 }
 function onlineNext(){
-  if(!net.revealed) return;
+  if(!net.revealed || flammeDabord || net.myDone) return;
   net.idx += 1; net.selected=null; net.revealed=false; net.timedOut=false;
   if(net.idx >= net.deck.length){
     net.myDone = true;
@@ -15428,6 +15450,7 @@ function saveName(v){
 function closeModal(){
   const v = document.getElementById("modalVeil");
   if(!v) return;
+  if(v._avantFermer){ const f = v._avantFermer; v._avantFermer = null; f(); }
   v.id = "";
   v.classList.add("closing");
   /* (v373) Fermée par ce qui vient de changer d'écran — son bouton a
@@ -16662,7 +16685,7 @@ function ventBarre(b, de, vers){
 function playCorrect(){ sonGeste("bonne"); }
 function playIncorrect(){ sonGeste("mauvaise"); }
 function playTap(){ sonGeste("choix"); }
-function playWin(){ sonGeste("victoire"); }
+function playWin(){ if(!finRetenue(playWin)) sonGeste("victoire"); }   // (v445) pas sous la page de la flamme
 function playReveal(){ sonGeste("devoile"); }
 function playVerse(){ sonGeste("verset"); }
 /* ===== (v335) LE SON DES MESSAGES, DANS LE JEU =====
@@ -26793,6 +26816,8 @@ function relacherToasts(ms){
       const n = flammeAFeter; flammeAFeter = 0;
       try{ feterFlamme(n, ()=>{ achToastPause = false; try{ pumpAchToast(); }catch(e){} }); return; }catch(e){}
     }
+    /* (v445) La proposition des rappels est ouverte : c'est elle qui relâche la file en se fermant. */
+    if(document.querySelector("#modalVeil .invit-rappels")) return;
     achToastPause = false; try{ pumpAchToast(); }catch(e){}
   }, ms || 1200);
 }
@@ -26806,6 +26831,38 @@ function relacherToasts(ms){
    par jour — c'est la première partie qui la gagne. Les félicitations
    (objectifs, gels) attendent qu'elle soit refermée. */
 let flammeAFeter = 0;
+/* ===== (v445) LA FLAMME EST LÀ DÈS QUE LA PARTIE EST FINIE =====
+   « Je me demande si elle devrait pas déjà être là dès que tu finis ta partie. On arriverait directement sur
+     cette page, sans qu'elle apparaisse par-dessus la page de score. » Les résultats s'affichaient, puis, une
+   seconde plus tard, la flamme les recouvrait : deux arrivées pour une seule fin. La page de la flamme est
+   maintenant celle qui arrive, par-dessus la dernière question. Les résultats ne sont dessinés qu'à
+   « Continuer », sous la page, juste avant qu'elle parte : elle les découvre en s'en allant, et leur anneau,
+   leurs confettis et la musique de la victoire commencent quand on les voit, pas cachés dessous.
+   Une partie quittée sans passer par ses résultats fête sa flamme comme avant (voir relacherToasts). */
+const ECRANS_DE_FIN = ["end", "jeu-fin", "online-end"];
+let flammeDabord = false, finEnAttente = [];
+function flammePassera(){ return flammeDabord || (!!flammeAFeter && ECRANS_DE_FIN.indexOf(state.screen) >= 0 && !document.getElementById("modalVeil")); }
+/* render() la consulte avant de dessiner une fin : vrai si c'est la flamme qui arrive (ou qui est encore là). */
+function flammeAvantFin(){
+  if(ECRANS_DE_FIN.indexOf(state.screen) < 0 || !flammePassera()) return false;
+  if(flammeDabord) return true;
+  const n = flammeAFeter;
+  flammeDabord = true; flammeAFeter = 0;
+  /* La dernière question reste visible le temps que la page la couvre : on ne la touche plus. */
+  document.querySelectorAll("#app > .screen").forEach(x => { x.style.pointerEvents = "none"; });
+  try{ feterFlamme(n, ()=>{ achToastPause = false; try{ pumpAchToast(); }catch(e){} }); return true; }
+  catch(e){ flammeDabord = false; return false; }
+}
+/* Ce qui fête les résultats (la musique, les confettis) attend qu'on les voie. */
+function finRetenue(f){ if(!flammePassera()) return false; if(finEnAttente.indexOf(f) < 0) finEnAttente.push(f); return true; }
+function poserFin(){
+  if(!flammeDabord) return;
+  flammeDabord = false;
+  const fete = finEnAttente; finEnAttente = [];
+  if(lastScreen === state.screen || ECRANS_DE_FIN.indexOf(state.screen) < 0) return;   // parti ailleurs entre-temps
+  try{ render(); }catch(e){}
+  fete.forEach(f => { try{ f(); }catch(e){} });
+}
 /* ===== (v424) UNE FLAMME QUI VIT =====
    « La page de la flamme en fin de partie : qu'elle soit animée, que la
      flamme soit vivante, belle, cohérente avec la DA. » La même flamme que
@@ -26862,6 +26919,7 @@ function feterFlamme(n, apres){
   const veil = document.createElement("div");
   /* (v352) Une PAGE entière, plus une carte (voir LA FLAMME EN PAGE ENTIÈRE). */
   veil.className = "modal-veil fete-page"; veil.id = "modalVeil";
+  if(flammeDabord) veil._avantFermer = poserFin;   // (v445) d'où qu'on la ferme, les résultats sont dessous
   veil.innerHTML = `<div class="modal-card fete-flamme" role="dialog" aria-label="${escapeHtml(titre)}">
       <div class="ff-feu" aria-hidden="true">${dessinFlammeVivante()}</div>
       <div class="ff-n" aria-hidden="true"><span class="ff-avant">${Math.max(0, n - 1)}</span><span class="ff-apres">${n}</span></div>
@@ -26877,13 +26935,16 @@ function feterFlamme(n, apres){
      au moment où la case du jour se remplit. */
   setTimeout(()=>{ if(veil.isConnected) sonGeste("flamme"); }, 300);
   let fini = false;
+  const dabord = flammeDabord;
   const suite = ()=>{
     if(fini) return; fini = true;
     closeModal();
     /* Les rappels se proposent ici : on vient de voir ce qu'on a à protéger. */
     let propose = false;
     try{ propose = notifProposer(false, apres); }catch(e){}
-    if(!propose && apres) apres();
+    /* (v445) Les résultats viennent d'être découverts : les bandeaux leur laissent leur seconde. */
+    if(!propose && dabord) relacherToasts();
+    else if(!propose && apres) apres();
   };
   veil.querySelector("#modalOk").onclick = suite;
   veil.addEventListener("click", (e)=>{ if(e.target === veil) suite(); });
@@ -32089,7 +32150,7 @@ function conclureManche(juste){
   render();
 }
 function mancheSuivante(){
-  if(!jeu || !jeu.revele) return;
+  if(!jeu || !jeu.revele || flammeDabord || state.screen === "jeu-fin") return;
   if(jeu.i >= jeu.manches.length - 1){ finirJeu(); return; }
   jeu.i++; jeu.revele = false; jeu.juste = false;
   render();
@@ -40902,7 +40963,7 @@ function majScoresPartie(teamIdx){
 }
 
 function nextQuestion(){
-  if(!state.revealed) return;
+  if(!state.revealed || flammeDabord || state.screen === "end") return;   // (v445) deux touchers coup sur coup ne comptent pas deux parties
   if(state.currentIndex >= state.questions.length-1){
     retenirToasts();   // les félicitations attendent les résultats
     compterPartie();   // solo ET groupe : c'est ici qu'on arrive au bout
@@ -41006,6 +41067,7 @@ function soloPerformanceMessage(pct){
    trophée, puis de fines particules de lumière montent et scintillent avant
    de s'évanouir — chaleureux, apaisé, dans l'esprit de l'app. */
 function launchConfetti(){
+  if(finRetenue(launchConfetti)) return;   // (v445) voir LA FLAMME EST LÀ DÈS QUE LA PARTIE EST FINIE
   const old = document.getElementById("btConfetti"); if(old) old.remove();
   const cv = document.createElement("canvas");
   cv.id = "btConfetti";
@@ -41671,7 +41733,7 @@ function renderEndSolo(){
 }
 function renderEnd(){
   const el = document.createElement("div");
-  el.className = "screen" + (state.mode === "group" ? " fin-groupe" : "");
+  el.className = "screen" + (state.mode === "group" ? " fin-groupe" : " fin-solo");
   relacherToasts();   // l'écran des résultats est là : les bandeaux peuvent passer
   el.innerHTML = renderHeader(T("Résultats"), false) + (state.mode==="group" ? renderEndGroup() : renderEndSolo());
   // Animate the solo progress ring + percentage after paint
@@ -43690,6 +43752,7 @@ function render(){
   const depuisSplash = (lastScreen === "splash" && state.screen !== "splash" && fondreLeSplash());
   if(depuisSplash) lastScreen = state.screen;
   const sameScreen = (state.screen === lastScreen);
+  if(!sameScreen && flammeAvantFin()) return;   // (v445) voir LA FLAMME EST LÀ DÈS QUE LA PARTIE EST FINIE
   if(!sameScreen) cacherRetourLecon();   // (v381) voir LA FLÈCHE QUI RAMÈNE À SA LEÇON
   if(!sameScreen && window.cederPlein) window.cederPlein();   // (v444) voir TENIR LE PLEIN ÉCRAN
   const prevScroll = sameScreen ? (CUSTOM_SCROLL ? customScrollY : app.scrollTop) : 0;
@@ -43733,7 +43796,7 @@ function render(){
   /* Sous une page (ouverte, ou qui se referme), l'écran change sans
      mouvement : c'est la page qui, en repartant vers la droite, découvre la
      destination — un seul geste, pas deux en sens contraires. */
-  const sousPage = !sameScreen && !!document.querySelector(".sheet-veil.page");
+  const sousPage = !sameScreen && !!document.querySelector(".sheet-veil.page, .modal-veil.fete-page:not(.closing)");
   /* Un passage encore en vol se pose d'abord — en relevant où en est l'écran
      qui arrivait : si c'est lui qu'on quitte, il repart de là. */
   let xDepart = 0, vDepart = 0;
@@ -44024,6 +44087,16 @@ const SERRE_INTERIEUR = [
   [".fin-groupe .end-medal", "width", 0.6], [".fin-groupe .end-medal", "margin-bottom", 0.4],
   [".fin-groupe .end-hero", "padding-bottom", 0.3], [".fin-groupe .end-sub", "margin-top", 0.4], [".fin-groupe .end-sub", "margin-bottom", 0.4],
   [".fin-groupe .podium-avatar", "margin-bottom", 0.5], [".fin-groupe .podium-score", "margin-bottom", 0.5],
+  /* (v445) LES RÉSULTATS DU SOLO, EUX AUSSI. « L'écran n'est pas parfaitement ajusté, je peux swipe vers le bas
+     un petit peu. » Un mot sur deux lignes, des erreurs à revoir et « Partager le résultat » : 45 px de trop sur
+     un iPhone 17 Pro, 103 sur un SE, et rien de cet écran n'était nommé ici. Cèdent les mêmes choses qu'en
+     Groupe : le trophée (jusqu'aux deux cinquièmes), l'air autour des phrases, celui de la carte et des boutons ;
+     l'anneau perd un sixième au plus (ses mots y tiennent toujours). Aucun texte ne change de taille. */
+  [".fin-solo .end-medal", "width", 0.6], [".fin-solo .end-medal", "margin-bottom", 0.4],
+  [".fin-solo .end-hero", "padding-bottom", 0.3], [".fin-solo .end-sub", "margin-top", 0.4], [".fin-solo .end-sub", "margin-bottom", 0.4],
+  [".fin-solo .end-best", "margin-top", 0.5], [".fin-solo .solo-summary", "padding", 0.5],
+  [".fin-solo .ring-wrap", "width", 0.84], [".fin-solo .ring-wrap", "height", 0.84], [".fin-solo .ring-wrap", "margin-bottom", 0.4],
+  [".fin-solo .solo-stats", "margin-top", 0], [".fin-solo .btn-review", "padding", 0.72], [".fin-solo .end-actions", "padding-top", 0.35],
   [".fin-groupe .rank-row", "padding", 0.45], [".fin-groupe .rank-row", "margin-bottom", 0.5], [".fin-groupe .end-actions", "padding-top", 0.4],
   [".parcours-ecran .parcours-sum", "padding", 0.5], [".parcours-ecran .semaine", "margin-bottom", 0.4],
   [".parcours-ecran .ach-card", "padding", 0.5], [".parcours-ecran .ach-grid", "row-gap", 0.45], [".parcours-ecran .ach", "row-gap", 0.5],
@@ -44481,7 +44554,9 @@ function syncSpinners(){
 }
 
 /* ===== (v436) UN TOUCHER, UN SEUL SON =====
-   Ce qui s'enfonce a déjà sonné (voir UN BOUTON S'ENFONCE). Une case à choisir fait son « pop ». Ce qui a
+   Ce qui s'enfonce a déjà sonné (voir UN BOUTON S'ENFONCE) ; si le son dormait encore au contact (le premier
+   toucher, le retour dans le jeu), c'est ici qu'il sonne, et du même son : jamais celui d'une simple ligne
+   (v445). Une case à choisir sans relief fait son « pop ». Ce qui a
    son propre son le joue lui-même : une réponse, « Révéler », un interrupteur, une pièce de jeu, et la
    barre du bas, que le vent pousse (retoucher l'onglet où l'on est : rien ne bouge, à peine un doigt).
    Tout le reste, une ligne, un lien : à peine un bout de doigt. */
@@ -44493,8 +44568,9 @@ document.addEventListener("click", (e)=>{
   const sonne = b._sonne; b._sonne = false;
   if(b.classList.contains("bb-onglet")){ const barre = b.closest(".barre-bas"); if(barre && barre.dataset.o === b.dataset.o) sonGeste("ligne"); return; }
   if(b.matches(SON_A_LUI)) return;
-  if(b.matches(SON_CHOIX)){ sonGeste("choix"); return; }
-  if(!sonne) sonGeste("ligne");
+  if(sonne) return;
+  if(sEnfonce(b)){ sonGeste("enfonce"); return; }
+  sonGeste(b.matches(SON_CHOIX) ? "choix" : "ligne");
 }, true);
 
 

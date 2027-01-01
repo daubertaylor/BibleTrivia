@@ -20,7 +20,13 @@
      8. « Activer les rappels » demande l'autorisation DANS le toucher ;
      9. rappels déjà acceptés, ou refusés par le téléphone : jamais la carte ;
     10. en anglais : « 5 days in a row! », « Continue », « Turn on reminders » ;
-    11. aucune erreur.
+    11. aucune erreur ;
+    12. (v445) « Elle devrait déjà être là dès que tu finis ta partie, sans
+        qu'elle apparaisse par-dessus la page de score. » La page part à la
+        première image, sur la dernière question ; aucun score, aucun confetti,
+        aucune musique de victoire avant « Continuer » ; le score est dessous
+        quand elle s'en va, avec eux ; deux touchers coup sur coup ne comptent
+        qu'une partie ; un jeu et une partie en ligne finissent pareil.
    Usage : node banc-essai/fete-flamme.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
@@ -96,7 +102,7 @@ const jour = (d) => { const t = new Date(Date.now() + d * 86400000), z = n => St
     dit('2. … c\'est une page entière : tout l\'écran, « Continuer » en bas sous le pouce, et toucher ailleurs ne la ferme pas',
       !!pg && pg.page && pg.plein && pg.bas >= 8 && pg.bas <= 90 && pg.large >= 300 && resteOuverte, JSON.stringify({ pg, resteOuverte }));
     await p.evaluate(() => document.querySelector('#modalVeil .fete-flamme #modalOk').click());
-    await p.waitForTimeout(900);
+    await p.waitForTimeout(2100);   // (v445) les résultats viennent d'être dessinés : les bandeaux partent 1,2 s après
     const c3 = await p.evaluate(CARTE);
     dit('3. « Continuer » la referme ; les bandeaux reprennent (pas de rappels hors du jeu installé)', !c3.fete && !c3.invit && c3.toast, JSON.stringify(c3));
     await p.waitForTimeout(5200);
@@ -104,6 +110,28 @@ const jour = (d) => { const t = new Date(Date.now() + d * 86400000), z = n => St
     const c4 = await p.evaluate(CARTE);
     dit('4. deuxième partie le même jour : pas de fête', !c4.fete, JSON.stringify(c4));
     await ctx.close();
+
+    /* ---- 12 : la flamme d'abord, le score dessous ---- */
+    await Promise.all([
+      ['une partie Solo', () => { state.mode = 'solo'; startGame(); state.currentIndex = state.questions.length - 1; state.revealed = true; state.soloSelected = 0; render(); }, () => { nextQuestion(); nextQuestion(); }, '.fin-solo, [data-ring-pct], .ring-fg'],
+      ['un jeu', () => { lancerJeu(JEUX[0].id); jeu.i = jeu.manches.length - 1; jeu.revele = true; jeu.bons = jeu.manches.length; render(); }, () => { mancheSuivante(); mancheSuivante(); }, '.jx-bilan'],
+      ['une partie en ligne', () => { state.mode = 'solo'; startGame(); stopQTimer(); net.deck = state.questions.slice(0, 2); net.joueurs = { s: { id: 's', name: 'Sam', color: '#E8574C', score: 0, idx: 2, done: true, vu: Date.now() } }; net.opp = { id: 's', name: 'Sam', color: '#E8574C' };
+        net.idx = 1; net.score = 20; net.correct = 1; net.myDone = false; net.revealed = true; net.selected = 0; net.started = true; state.screen = 'online-play'; render(); }, () => { onlineNext(); onlineNext(); }, '.duel-fin, .vs-fin, .end-banner, .btn-replay'],
+    ].map(async ([nom, ouvrir, finir, score]) => {
+      const t = await telephone(null, hier4, false), q = t.p;
+      await q.evaluate(ouvrir); await q.waitForTimeout(900);
+      const f = await q.evaluate(([finir, score]) => new Promise(res => {
+        window.__son = []; const s0 = sonGeste; window.sonGeste = n => { __son.push(n); return s0(n); };
+        const etat = () => ({ page: !!document.querySelector('.fete-page'), score: !!document.querySelector('#app ' + score.split(',').join(', #app ')), conf: !!document.getElementById('btConfetti'), parties: loadDaily().parties | 0 });
+        const avant = etat(); (0, eval)('(' + finir + ')')(); const tout = [etat()]; let n = 0;
+        const t0 = performance.now(); (function pas() { tout.push(etat()); n++; if (performance.now() - t0 < 1800) requestAnimationFrame(pas); else {
+          const victoireAvant = __son.includes('victoire'); document.querySelector('.fete-flamme #modalOk').click(); const juste = etat();
+          setTimeout(() => res({ aussitot: tout[0].page, scoreTrop: tout.some(x => x.score), confTrop: tout.some(x => x.conf), victoireAvant, comptees: tout[0].parties - avant.parties, juste, apres: Object.assign(etat(), { victoire: __son.filter(x => x === 'victoire').length }), images: n }), 700); } })();
+      }), [finir.toString(), score]);
+      dit('12. ' + nom + ' : la flamme à la première image, rien du score avant « Continuer », puis le score, ses confettis et sa musique ; une seule partie comptée',
+        f.aussitot && !f.scoreTrop && !f.confTrop && !f.victoireAvant && f.comptees === 1 && f.juste.score && !f.apres.page && f.apres.score && f.apres.victoire === 1, JSON.stringify(f));
+      await t.ctx.close();
+    }));
 
     /* ---- 5 ---- */
     ({ ctx, p } = await telephone(null, null, false));

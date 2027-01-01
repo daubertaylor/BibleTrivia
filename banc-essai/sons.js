@@ -3,7 +3,8 @@
    touche le vrai jeu et note chaque geste sonore, à son heure.
      1. tous les gestes sont prêts d'avance, peu de mémoire, aucun muet, aucun qui sature ;
      2. un bouton épais : « enfonce » au contact, « remonte » au lâcher, rien d'autre au clic ;
-     3. une case à choisir : un seul « pop » ; une ligne : un seul bout de doigt ;
+     3. une case à choisir s'enfonce : elle sonne comme tout ce qui s'enfonce (v445, « une incohérence au
+        niveau du son et de l'animation du bouton ») ; une ligne : un seul bout de doigt ;
      4. l'interrupteur monte, puis descend, un seul son à chaque fois ; éteindre les effets se tait ;
      5. la barre du bas : un seul souffle, du bon côté, d'autant plus fort qu'il va loin ; les traits
         d'air suivent le rouge et s'en vont ; retoucher l'onglet où l'on est n'appelle pas le vent ;
@@ -53,11 +54,20 @@ for (const juste of [true, false]) { await p.evaluate(j => { const q = currentQ(
     /* 3 et 4 : les Réglages */
     await p.evaluate(() => { stopQTimer(); state.screen = 'mode'; render(); }); await p.waitForTimeout(700); await p.evaluate(() => openSettings()); await p.waitForTimeout(900);
     const inter = await toucher('#swMusic', 70, 700), inter2 = await toucher('#swMusic', 70, 700);
-    const ligne = await toucher('#settingsVeil .set-row.set-lien', 70, 900); await p.evaluate(() => { document.querySelectorAll('.sheet-veil').forEach(v => { if (v.id !== 'settingsVeil') v.remove(); }); });
-    dit('3. une case à choisir : un seul « pop » ; une ligne : un seul bout de doigt', noms(puce) === 'choix' && noms(ligne) === 'ligne', JSON.stringify({ puce, ligne: noms(ligne) }));
+    const ligne = await toucher('#settingsVeil .set-groupe > .set-row.set-lien:not(:only-child)', 70, 900); await p.evaluate(() => { document.querySelectorAll('.sheet-veil').forEach(v => { if (v.id !== 'settingsVeil') v.remove(); }); });
+    dit('3. une case à choisir : le son de ce qui s\'enfonce, comme un bouton ; une ligne : un seul bout de doigt', noms(puce) === 'enfonce remonte' && noms(ligne) === 'ligne', JSON.stringify({ puce, ligne: noms(ligne) }));
     const coupe = await toucher('#swSfx', 70, 700), silence = await p.evaluate(() => { __s.length = 0; playCorrect(); return __s.length; }), rallume = await toucher('#swSfx', 70, 700);
     dit('4. l\'interrupteur monte, puis descend, un son à la fois ; éteindre les effets se tait', noms(inter) === 'allume' && noms(inter2) === 'eteint' && noms(coupe) === '' && noms(rallume) === 'allume', JSON.stringify([noms(inter), noms(inter2), noms(coupe), noms(rallume)]));
     dit('8. les effets éteints, plus rien', silence === 0);
+    /* 3 bis : (v445) le salon en ligne. « Un livre » et ses voisins descendaient pareil et sonnaient différemment. */
+    await p.evaluate(() => { document.querySelectorAll('.sheet-veil').forEach(v => v.remove()); net.isHost = true; net.code = 'AB12'; net.oppPresent = false; net.opp = null; state.screen = 'online-room'; render(); }); await p.waitForTimeout(900);
+    const salon = []; for (const s of ['.salon-opts [data-rgroup="len"]:not(.sel)', '.salon-opts [data-rgroup="tmr"]:not(.sel)', '.salon-opts .len-chip.sel', '.btn-invite']) salon.push(s + ' → ' + noms(await toucher(s, 90, 500)));
+    await p.evaluate(() => { net.code = null; net.isHost = false; state.screen = 'mode'; render(); }); await p.waitForTimeout(700);
+    dit('3 bis. le salon en ligne : tout ce qui s\'enfonce fait le même bruit', salon.every(x => / → enfonce remonte$/.test(x)), salon.join(' · '));
+    /* Le son dort au contact (retour dans le jeu) : le clic sonne, et du son d'un bouton, pas d'une ligne. */
+    await p.evaluate(() => { const v = actx; window.__vrai = Object.getOwnPropertyDescriptor(AudioContext.prototype, 'state') || Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state'); Object.defineProperty(v, 'state', { configurable: true, get() { return 'suspended'; } }); });
+    const dort = await toucher('.mode-card', 90, 600); await p.evaluate(() => { delete actx.state; }); await p.evaluate(() => { state.screen = 'mode'; render(); }); await p.waitForTimeout(700);
+    dit('3 ter. le son dormait au contact : le clic fait le bruit d\'un bouton, pas celui d\'une ligne', /^enfonce/.test(noms(dort)) && !/ligne/.test(noms(dort)), JSON.stringify(dort));
     /* 6 : le souffle et la vitesse */
     const c6 = await p.evaluate(() => { const b = ventsPrets[0], d = b.getChannelData(0), sr = b.sampleRate, ms = horlogeGlisse().ms, c = courbePastille(), N = 20, e = [], v = []; for (let k = 0; k < N; k++) { const i0 = Math.floor(k / N * d.length), i1 = Math.floor((k + 1) / N * d.length); let s = 0; for (let i = i0; i < i1; i++) s += d[i] * d[i]; e.push(Math.sqrt(s / (i1 - i0))); v.push(surCourbe((k + 0.5) / N, c).vite); } const ie = e.indexOf(Math.max(...e)), iv = v.indexOf(Math.max(...v)), moy = (a) => a.reduce((x, y) => x + y, 0) / a.length, me = moy(e), mv = moy(v); let a = 0, x = 0, y = 0; for (let k = 0; k < N; k++) { a += (e[k] - me) * (v[k] - mv); x += (e[k] - me) ** 2; y += (v[k] - mv) ** 2; } return { duree: Math.round(d.length / sr * 1000), ms, sommetSon: Math.round((ie + 0.5) / N * ms), sommetRouge: Math.round((iv + 0.5) / N * ms), accord: +(a / Math.sqrt(x * y)).toFixed(3), fin: +(e[N - 1] / Math.max(...e)).toFixed(4) }; });
     dit('6. le souffle suit la vitesse du rouge, et s\'éteint quand il se pose', Math.abs(c6.sommetSon - c6.sommetRouge) <= 70 && c6.accord > 0.85 && c6.fin < 0.03 && Math.abs(c6.duree - c6.ms) < 30, JSON.stringify(c6));

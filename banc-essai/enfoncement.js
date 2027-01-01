@@ -19,6 +19,8 @@
         descend garde sa couleur, aucun voile ne s'y pose ; la flèche du
         Parcours s'enfonce comme les autres ;
      7. aucune erreur.
+     (v445) Une ligne seule dans sa carte est un bouton : elle s'enfonce, sans
+     se griser. Une ligne parmi d'autres ne bouge pas.
    Usage : node banc-essai/enfoncement.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
@@ -35,7 +37,11 @@ const PANNEAU = [
   /* (v444) « Quand j'appuie, elle s'enfonce pas » (la pièce de puzzle, IMG_5495) : le jeu qui vient de s'ouvrir après une leçon, puis le même une fois fait, sa coche posée au coin. */
   ['le jeu du Parcours qui vient de s\'ouvrir', "const pr = loadParcours(); let q = positionParcours(pr, 0), d = null, n = 0; while (!q.jeu && n++ < 12) { d = { u: q.u, l: q.l }; pr.faites[cleLecon(q.u, q.l)] = dayKey(0); q = positionParcours(pr, 0); } saveParcours(pr); state.screen = 'mode'; render(); await new Promise(r => setTimeout(r, 700)); cheminVient = d; etapeVue = null; state.screen = 'chemin'; render(); await new Promise(r => setTimeout(r, 2600));", '.ch-jeu.courante .ch-tuile'],
   ['un jeu du Parcours déjà fait', "const pr = loadParcours(), q = positionParcours(pr, 0); pr.faites[cleJeuDuChemin(q.u, q.g)] = dayKey(0); saveParcours(pr); cheminVient = null; state.screen = 'mode'; render(); await new Promise(r => setTimeout(r, 700)); state.screen = 'chemin'; render(); await new Promise(r => setTimeout(r, 900));", '.ch-jeu.faite .ch-tuile'],
-  ['un onglet de la barre (sans rebord)', "state.screen='mode'; render();", '.bb-onglet:not(.actif):not(.on)'],
+  /* (v445) « Signaler le groupe, il s'enfonce pas ; mais quand j'appuie dessus, il devient gris » (IMG_5498) : seule dans sa carte, une ligne est un bouton ; à plusieurs, elle reste une ligne. */
+  ['« Signaler le groupe », seul dans sa carte', "grp.publics=[{ id:'g-9', nom:'Chrétiens', description:'', nb_membres:5, teinte:1, membre:true, dernier_message:'2026-11-21T10:00:00Z' }]; apercuPublic('g-9');", '.sheet-veil .grp-liste-act > .grp-act-l'],
+  ['« Un souci avec ta flamme », seul dans sa carte', "closeModal(); document.querySelectorAll('.sheet-veil').forEach(v => v.remove()); ouvrirFlamme(); await new Promise(r => setTimeout(r, 900)); document.querySelector('.flam-aide').scrollIntoView({ block:'center' });", '.sheet-veil .flam-aide > .set-lien'],
+  ['une ligne parmi d\'autres (sans rebord)', "document.querySelectorAll('.sheet-veil').forEach(v => v.remove()); ouvrirAide();", '.sheet-veil .aide-sujets > .set-lien'],
+  ['un onglet de la barre (sans rebord)', "document.querySelectorAll('.sheet-veil').forEach(v => v.remove()); state.screen='mode'; render();", '.bb-onglet:not(.actif):not(.on)'],
 ];
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -60,7 +66,7 @@ const PANNEAU = [
     if (prepare) { await p.evaluate('(async () => { ' + prepare + ' })()'); await p.waitForTimeout(900); }
     await p.evaluate(() => { window.__b = null; });
     await p.evaluate(() => document.getAnimations().forEach(x => { if (/^chPouls/.test(x.animationName || '')) { x.pause(); x.currentTime = 0; } }));
-    const a = await lire(/^[.#](bb|retour)/.test(sel) ? sel : ecran + sel);
+    const a = await lire(/^[.#](bb|retour|sheet)/.test(sel) ? sel : ecran + sel);
     if (!a) { dit(nom + ' : introuvable', false, sel); continue; }
     await doigt('touchStart', a.x + a.w / 2, a.y + a.h / 2); await p.waitForTimeout(200);
     const b = await lire(sel);
