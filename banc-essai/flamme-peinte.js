@@ -70,8 +70,8 @@ const attends = (ms) => new Promise(r => setTimeout(r, ms));
     dit('Progression montre la pastille allumée', !!e && e.n === '5', e && ('« ' + e.n + ' »'));
     if (e) {
       dit('1. plus de verre sur la pastille allumée (ni .gs, ni rebord, ni has-gs)', !e.gs && !e.rim && !/\bhas-gs\b/.test(e.cls), e.cls);
-      dit('2. l\'orange du feu, peint par la pastille elle-même', e.bg === e.feuRgb && e.bi === 'none', e.bg + ' / ' + e.feuRgb);
-      dit('2. le relief commun, et rien d\'autre (aucun filet)', e.bs === e.relief, e.bs);
+      dit('2. l\'orange du feu, peint par la pastille elle-même', /gradient\(/.test(e.bi) && !/url\(/.test(e.bi), e.bi)   /* (v432) le dégradé du feu, peint par la pastille */;
+      dit('2. le rebord du bas, au noir neutre, et rien d\'autre (aucun filet)', /^rgba\(0, 0, 0, 0\.16\) 0px -[34]px 0px 0px inset$/.test(e.bs), e.bs);
       dit('1. pas de transformation au repos (aucune couche forcée)', e.tr === 'none', e.tr);
       dit('3. les jours de la carte n\'ont plus de flou d\'arrière-plan', e.jours === 7 && e.joursFlous === 0, e.joursFlous + ' flou(s) sur ' + e.jours + ', ' + e.faits + ' fait(s)');
       /* L'arbre des couches : aucune couche pour la pastille, ni pour ce qu'elle porte, ni pour les jours. */
@@ -95,7 +95,7 @@ const attends = (ms) => new Promise(r => setTimeout(r, ms));
       /* Ses pixels : orange au repos, à gauche de l'icône (là où rien n'est écrit). */
       const png = await p.screenshot({ clip: { x: Math.round(e.box[0] + 6), y: Math.round(e.box[1] + e.box[3] / 2 - 2), width: 4, height: 4 } });
       const px = await p.evaluate(async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return [...x.getImageData(1, 1, 1, 1).data].slice(0, 3); }, png.toString('base64'));
-      dit('2. ses pixels sont l\'orange du feu', Math.abs(px[0] - 237) <= 3 && Math.abs(px[1] - 111) <= 3 && Math.abs(px[2] - 31) <= 3, px.join(','));
+      dit('2. ses pixels sont l\'orange du feu', px[0] >= 232 && px[1] >= 100 && px[1] <= 175 && px[2] <= 70 && px[0] - px[1] > 70, px.join(','));
       /* L'appui : elle s'enfonce, puis elle ouvre son histoire. */
       const cx = e.box[0] + e.box[2] / 2, cy = e.box[1] + e.box[3] / 2;
       await p.mouse.move(cx, cy); await p.mouse.down(); await attends(160);

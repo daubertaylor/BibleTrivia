@@ -115,11 +115,11 @@ async function appareil(nav, nom, ua) {
     const enRoute = await p.evaluate(async () => { const g = document.querySelector('.glisse-choix'); if (!g) return null;
       const an = g.getAnimations({ subtree: true }); an.forEach(a => a.pause()); await Promise.all(an.map(a => a.ready));
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const r = g.getBoundingClientRect(); return { x: r.x + r.width * 0.5, y: r.y + r.height * 0.9 }; });
+      const r = g.getBoundingClientRect(); return { x: r.x + r.width * 0.5, y: r.y + r.height * 0.75 }; });
     const pxRoute = enRoute ? await pixel(enRoute.x, enRoute.y) : null;
     await p.evaluate(() => { const g = document.querySelector('.glisse-choix'); if (g) g.getAnimations({ subtree: true }).forEach(a => a.play()); });
     await p.waitForTimeout(1500);
-    const pxRepos = f.livre ? pxRoute : await pixel(bVers.x + bVers.w * 0.5, bVers.y + bVers.h * 0.9);
+    const pxRepos = f.livre ? pxRoute : await pixel(bVers.x + bVers.w * 0.5, bVers.y + bVers.h * 0.75);
     const images = await p.evaluate(() => window.__images);
     const reste = await p.evaluate(() => document.querySelectorAll('.glisse-choix').length);
     const versFin = await p.evaluate(([s, c, l]) => { const e = document.querySelector(s); return e ? e.classList.contains(c) : (!!l && state.livre === l); }, [sel(f.vers), f.classe, f.livre || '']);

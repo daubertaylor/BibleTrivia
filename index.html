@@ -2809,7 +2809,7 @@
   /* Sur les surfaces DÉJÀ corail, l'onde se fait blanche : sinon rien ne se
      verrait. Même logique, feedback identique. */
   .btn-primary, .btn-next, .btn-replay, .modal-btn.ok, .sheet-done, .set-go,
-  .chip.active, .len-chip.sel, .bk-choix.sel, .online-action.primary,
+  .online-action.primary,
   .modal-btn.cancel.keep{ --press-tint: var(--appui); }
   /* L'ONDE SUIT LE FOND DU BOUTON, PAS SA FAMILLE. Deux exceptions, trouvées
      en composant chaque teinte sur la couleur réelle de son bouton :
@@ -9063,6 +9063,29 @@
   /* (DA) Un texte qui peut tomber sur les collines n'est jamais posé nu sur le
      décor : il prend une carte blanche (« le texte se pose sur le ciel clair »,
      et ailleurs sur une surface). */
+  /* (v432) LE CODE DE LA PARTIE DANS SA CARTE. Posé à même le ciel, il se lisait mal sur les
+     rochers et les nuages, et le tout prenait 230 px : la liste des joueurs se retrouvait coupée
+     au milieu de « En attente… ». Une carte blanche, le code à gauche, l'invitation à droite. */
+  html .code-hero[class]{ display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:0.8rem; text-align:left;
+    background:#FFFFFF; border-radius:var(--r-l); box-shadow:var(--epais), var(--pose); padding:0.8rem 0.95rem calc(0.8rem + 4px) 1.05rem; margin:0 0 0.55rem; }
+  html .code-hero[hidden]{ display:none; }
+  .code-hero > *{ grid-column:1; min-width:0; }
+  .code-hero .code-label{ font-family:'Poppins',sans-serif; font-size:0.72rem; letter-spacing:0.09em; color:var(--ink-soft); }
+  .code-hero .code-big{ font-size:2.05rem; line-height:1.1; letter-spacing:0.24rem; margin:0.12rem 0 0.16rem; }
+  .code-hero .code-hint{ grid-column:1 / -1; font-size:0.8rem; }
+  .code-hero .btn-invite{ grid-column:2; grid-row:1 / span 2; margin:0; padding:calc(0.55rem + 1px) 0.95rem calc(0.55rem + 5px); font-size:0.84rem; }
+  @media (max-width:350px){ .code-hero .btn-invite{ padding-left:0.7rem; padding-right:0.7rem; font-size:0.78rem; } .code-hero .code-big{ font-size:1.7rem; letter-spacing:0.16rem; } }
+  /* Le salon d'un groupe : sa pastille à gauche, son nom et sa phrase à droite. */
+  html .code-hero.salon-groupe[class]{ grid-template-columns:auto minmax(0,1fr); }
+  .code-hero.salon-groupe > *{ grid-column:2; }
+  .code-hero.salon-groupe > .grp-av{ grid-column:1; grid-row:1 / span 3; margin:0; }
+  html .salon-groupe .sg-nom{ color:var(--ink); text-shadow:none; filter:none; font-size:1.2rem; line-height:1.25; margin:0.05rem 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html .page-tete .sheet-title .st-ico{ align-self:center; }   /* « Revoir mes erreurs », « Ta flamme » : le titre s'aligne sur sa ligne de base, l'icône, sur son milieu */
+  html .tp-carte .bk[class]{ box-shadow:var(--epais); }   /* un livre dans sa carte : un rebord, pas d'ombre portée (comme les puces) */
+  html .host-note[class]{ max-width:none; margin:0.15rem 0 0.5rem; }
+  html .salon-opts > .host-note[class]{ background:none; box-shadow:none; border-radius:0; padding:0; margin:0 0.1rem 0.75rem; color:var(--ink-soft); font-size:0.8rem; line-height:1.35; }
+  html .salon-opts > .host-note + .len-label{ margin-top:0; }
+  @media (max-height:700px){ html .salon-opts > .host-note[class]{ display:none; } }   /* sur un petit téléphone, la place va aux joueurs */
   .rvl-regle, .host-note{ background:#FFFFFF; border-radius:var(--r-l); padding:0.85rem 1rem 1.05rem; box-shadow:var(--epais), var(--pose);
     color:#3A3A40; font-size:0.84rem; line-height:1.45; text-align:left; }
 
@@ -11949,7 +11972,7 @@ function openLangues(){
   veil.className = "sheet-veil page"; veil.id = "languesVeil";
   veil.innerHTML = `
     <div class="settings-sheet bibles-sheet" role="dialog" aria-label="${T("Langue")}">
-      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeLangues()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.globe}</span>${T("Langue")}</div></div>
+      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeLangues()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${plein("globe")}</span>${T("Langue")}</div></div>
       <div class="bible-list">${LANGUES.map(ligneLangue).join("")}</div>
     </div>`;
   document.body.appendChild(veil);
@@ -12491,6 +12514,8 @@ const ICONES_PLEINES = {
   jeuPuzzle: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M3.4 7.8c0-.7.5-1.2 1.2-1.2h3.5a3.1 3.1 0 1 1 6 0h3.5c.7 0 1.2.5 1.2 1.2v3.3a3.1 3.1 0 1 1 0 6v3.3c0 .7-.5 1.2-1.2 1.2H4.6c-.7 0-1.2-.5-1.2-1.2Z" transform="translate(-0.4 0)"/></svg>`,
   cible: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M2.5999999999999996 12a9.4 9.4 0 1 0 18.8 0a9.4 9.4 0 1 0 -18.8 0Z M5.7 12a6.3 6.3 0 1 0 12.6 0a6.3 6.3 0 1 0 -12.6 0Z"/><circle cx="12" cy="12" r="3.4"/></svg>`
 };
+/* (v432) la roue pleine : le même contour que la roue au trait, un trou au milieu */
+ICONES_PLEINES.gear = `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path fill-rule="evenodd" transform="translate(12 12) scale(0.9) translate(-12 -12)" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1ZM12 8.1a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Z"/></svg>`;
 ICONES_PLEINES.book = ICONES_PLEINES.bookOpen;   // (v432) le livre des rappels de lecture : le livre ouvert plein
 function plein(k){ return ICONES_PLEINES[k] || ICONS[k] || ""; }
 
@@ -13931,7 +13956,7 @@ function majSalleListe(){
 
   /* Ce qui, ailleurs sur l'écran, dépend du nombre : la phrase du code et le
      bouton d'invitation. On les retouche, on ne reconstruit rien. */
-  const hint = document.querySelector(".code-hint");
+  const hint = document.querySelector(".code-hero:not(.salon-groupe) .code-hint");   // (v432) pas la phrase du salon d'un groupe
   if(hint && net.isHost){
     const t = reste > 0 ? Tf("Partage ce code · jusqu'à {n} joueurs", { n:MAX_JOUEURS })
                         : Tf("Le salon est complet · {n} joueurs", { n:MAX_JOUEURS });
@@ -14154,7 +14179,7 @@ function ouvrirPartieAleatoire(){
     `<button class="bible-item" data-alea="${k}" onclick="lancerPartieAleatoire('${k}')">`
     + `<span class="bible-sig">${n}</span><span class="bible-txt"><b>${T(nom)}</b></span>`
     + `<span class="bible-ck">${ACH_CHECK}</span></button>`).join("");
-  ouvrirFeuilleGroupe("aleaVeil", T("Partie aléatoire"), ICONS.bolt,
+  ouvrirFeuilleGroupe("aleaVeil", T("Partie aléatoire"), plein("bolt"),
     `<p class="alea-q">${T("Sur quelle partie de la Bible ?")}</p>
      <div class="bible-list alea-liste">${lignes}</div>
      <p class="alea-note">${T("« Toute la Bible » s'accorde avec tous les choix : c'est elle qui trouve un adversaire le plus vite.")}</p>`);
@@ -15789,7 +15814,7 @@ function openBibles(){
   veil.className = "sheet-veil page"; veil.id = "biblesVeil";
   veil.innerHTML = `
     <div class="settings-sheet bibles-sheet" role="dialog" aria-label="${T("Version de la Bible")}">
-      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeBibles()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.bibliotheque}</span>${T("Version de la Bible")}</div></div>
+      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeBibles()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${plein("bibliotheque")}</span>${T("Version de la Bible")}</div></div>
       <div class="bible-list">${biblesDeLaLangue().map(ligneBible).join("")}</div>
     </div>`;
   document.body.appendChild(veil);
@@ -17653,11 +17678,11 @@ function openMissedReview(list){
       <div class="rev-q">${escapeHtml(texteQuestion(q))}</div>
       <div class="rev-a rev-wrong"><span class="ico">${ICONS.xCircle}</span>${escapeHtml(texteOption(q, m.chosen))}</div>
       <div class="rev-a rev-right"><span class="ico">${ICONS.checkCircle}</span>${escapeHtml(texteOption(q, m.correct))}</div>
-      <div class="rev-fact"><span class="ficon-sm">${ICONS.bookOpen}</span>${escapeHtml(faitVersion(texteFait({ q:m.q, fact:m.fact })))}</div>
+      <div class="rev-fact"><span class="ficon-sm">${plein("bookOpen")}</span>${escapeHtml(faitVersion(texteFait({ q:m.q, fact:m.fact })))}</div>
     </div>`;}).join("");
   veil.innerHTML = `
     <div class="settings-sheet review-sheet" role="dialog" aria-label="${T("Revoir mes erreurs")}">
-      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeMissedReview()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.bookOpen}</span>${T("Revoir mes erreurs")}<small>${missed.length}</small></div></div>
+      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeMissedReview()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${plein("bookOpen")}</span>${T("Revoir mes erreurs")}<small>${missed.length}</small></div></div>
       <div class="rev-list" onscroll="majVoilesErreurs()">${items}</div>
     </div>`;
   document.body.appendChild(veil);
@@ -17801,7 +17826,7 @@ function reglagesHtml(){
   const pct = Math.round(settings.volume*100);
   return `
     <div class="settings-sheet reglages" role="dialog" aria-label="${T("Réglages")}">
-      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeSettings()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.gear}</span>${T("Réglages")}${boutonLangue()}</div></div>
+      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeSettings()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${plein("gear")}</span>${T("Réglages")}${boutonLangue()}</div></div>
       <!-- ===== TROIS GROUPES, PAS UNE COLONNE =====
            « Je me demande si cette partie n'est pas un peu trop compressée ;
            vois la disposition pour qu'elle soit la meilleure possible. »
@@ -26202,13 +26227,13 @@ function ouvrirTestament(k){
   const bonnes = liste.reduce((s, b) => s + (p.books[b] || 0), 0);
   const sections = SECTIONS_TESTAMENT[k].map(([nom, a, z]) =>
     `<div class="tp-carte"><div class="tp-sec">${T(nom)}</div><div class="bk-grid">${BIBLE_BOOKS.slice(a, z).map(b => tuileLivre(p, b)).join("")}</div></div>`).join("");
-  ouvrirFeuilleGroupe("tstVeil", k === "at" ? T("Ancien Testament") : T("Nouveau Testament"), ICONS.bookOpen,
+  ouvrirFeuilleGroupe("tstVeil", k === "at" ? T("Ancien Testament") : T("Nouveau Testament"), plein("bookOpen"),
     `<div class="tp-tete${nm >= tot ? " fait" : ""}">
        <div class="tp-chiffres"><div><b>${nm}<i>/${tot}</i></b><small>${T("livres maîtrisés")}</small></div>
          <div><b>${bonnes}</b><small>${T("bonnes réponses")}</small></div></div>
        <span class="tp-barre"><i style="--m:${(tot ? nm / tot : 0).toFixed(4)}"></i></span>
      </div>
-     <p class="bk-mode tp-aide"><span class="bk-mode-i">${ICONS.bolt}</span>${T("Touche un livre pour t'entraîner dessus")}</p>
+     <p class="bk-mode tp-aide"><span class="bk-mode-i">${plein("bolt")}</span>${T("Touche un livre pour t'entraîner dessus")}</p>
      ${sections}`);
 }
 /* La page s'efface pendant que l'écran du Solo arrive dessous, ce livre déjà
@@ -32211,7 +32236,7 @@ function renderJeu(){
     <div class="flex-sp" style="flex-grow:0.35"></div>
     <div class="question-card jx-consigne${fresh ? " animate" : ""}"><div class="qtext">${escapeHtml(consigneJeu(m))}</div>${sousConsigne ? `<div class="jx-cref">${sousConsigne}</div>` : ""}</div>
     <div id="jxZone" class="jx-zone${fresh ? " animate" : ""}">${zoneJeu(m)}</div>
-    ${jeu.revele ? `<div class="fact-card${pop ? " reveal-in" : ""}"><span class="ficon">${ICONS.bookOpen}</span><span class="ftext"><span class="fact-label">${jeu.juste ? T("Bien joué\u00a0!") : T("Le savais-tu\u00a0?")}</span>${[].concat(faitJeu(m)).map(t => `<span class="ft-morceau">${escapeHtml(t)}</span>`).join(" ")}</span></div>
+    ${jeu.revele ? `<div class="fact-card${pop ? " reveal-in" : ""}"><span class="ficon">${plein("bookOpen")}</span><span class="ftext"><span class="fact-label">${jeu.juste ? T("Bien joué\u00a0!") : T("Le savais-tu\u00a0?")}</span>${[].concat(faitJeu(m)).map(t => `<span class="ft-morceau">${escapeHtml(t)}</span>`).join(" ")}</span></div>
       <button class="btn-next${pop ? " reveal-in" : ""}" onclick="mancheSuivante()">${jeu.i >= total - 1 ? T("Voir les résultats") : T("Suivant")}</button>` : ""}
     <div class="flex-sp"></div>
     <div class="solo-score-bar"><span class="label">${T("Score")}</span><span class="value">${jeu.points} pts</span></div>`;
@@ -32386,10 +32411,10 @@ const LOGOS_GROUPE = [
   /*  5 */ { nom:()=>T("Flamme"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M13.1 1.6c.3 2.75 1.75 4.35 3.3 5.95 1.65 1.7 3.05 3.5 3.05 6.3A7.45 7.45 0 0 1 12 21.3a7.45 7.45 0 0 1-7.45-7.25c0-2.6 1.2-4.4 2.75-5.95.5 1 1.25 1.7 2.25 2.05-.6-2.9.35-5.8 3.55-8.55Z" transform="translate(-0.35 0)"/></svg>` },
   /*  6 */ { nom:()=>T("Cœur"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 20.8c-.3 0-.6-.1-.8-.3C6.3 16.4 2.8 13.2 2.8 9.2c0-2.7 2.1-4.8 4.8-4.8 1.8 0 3.4 1 4.4 2.4 1-1.4 2.6-2.4 4.4-2.4 2.7 0 4.8 2.1 4.8 4.8 0 4-3.5 7.2-8.4 11.3-.2.2-.5.3-.8.3Z"/></svg>` },
   /*  7 */ { nom:()=>T("Couronne"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M3.4 7.8c0-.5.6-.8 1-.4l3.4 3.2 3.4-5.6c.4-.6 1.2-.6 1.6 0l3.4 5.6 3.4-3.2c.4-.4 1-.1 1 .4l-1.4 9.4H4.8Z" transform="translate(0 -0.8)"/><rect x="4.8" y="18.2" width="14.4" height="2.6" rx="1.3" transform="translate(0 -0.8)"/></svg>` },
-  /*  8 */ { nom:()=>T("Étoile"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12.00 3.00L14.47 9.40L21.32 9.77L15.99 14.10L17.76 20.73L12.00 17.00L6.24 20.73L8.01 14.10L2.68 9.77L9.53 9.40Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>` },
+  /*  8 */ { nom:()=>T("Étoile"), svg:ICONES_PLEINES.etoile },
   /*  9 */ { nom:()=>T("Église"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 2.2c.5 0 .9.4.9.9v1.6h1.6a.9.9 0 0 1 0 1.8h-1.6v1.9l5.3 3.9c.3.2.5.6.5 1v7.4c0 .7-.5 1.2-1.2 1.2h-3.4v-4.2a2.1 2.1 0 0 0-4.2 0v4.2H6.5c-.7 0-1.2-.5-1.2-1.2v-7.4c0-.4.2-.8.5-1l5.3-3.9V6.5H9.5a.9.9 0 0 1 0-1.8h1.6V3.1c0-.5.4-.9.9-.9Z"/></svg>` },
   /* 10 */ { nom:()=>T("Musique"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="7.2" cy="17.4" r="3.1" transform="translate(-0.6 0)"/><circle cx="16.8" cy="15.6" r="3.1" transform="translate(-0.6 0)"/><path d="M8.3 17.4V6.4c0-.6.4-1.1 1-1.2l9.2-2c.8-.2 1.6.4 1.6 1.2v11.2h-2.2V8l-7.4 1.6v7.8Z" transform="translate(-0.6 0)"/></svg>` },
-  /* 11 */ { nom:()=>T("Bougie"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="8.2" y="10.6" width="7.6" height="11" rx="1.7"/><path d="M12 2.2c1.7 1.9 2.7 3.3 2.7 4.7A2.7 2.7 0 0 1 12 9.6a2.7 2.7 0 0 1-2.7-2.7c0-1.4 1-2.8 2.7-4.7Z"/></svg>` },
+  /* 11 */ { nom:()=>T("Bougie"), svg:ICONES_PLEINES.priere },
   /* 12 */ { nom:()=>T("Soleil"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(0 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(45 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(90 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(135 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(180 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(225 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(270 12 12)"/><rect x="10.9" y="1.6" width="2.2" height="3.8" rx="1.1" transform="rotate(315 12 12)"/></svg>` },
   /* 13 */ { nom:()=>T("Montagne"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M2.4 19.4 8.9 7.8c.5-.8 1.6-.8 2 0l2.3 4.1 1.8-2.7c.5-.7 1.5-.7 1.9.1l4.6 9.1c.3.7-.1 1.4-.9 1.4H3.3c-.8 0-1.2-.7-.9-1.4Z" transform="translate(0 -1.5)"/></svg>` },
   /* 14 */ { nom:()=>T("Rameau d'olivier"), svg:`<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M4.2 20.4 L17.6 6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.2 -0.3)"/><ellipse cx="9.32" cy="19.39" rx="2.15" ry="4.1" transform="translate(-0.2 -0.3) rotate(-178.3 9.32 19.39)"/><ellipse cx="7.12" cy="13.01" rx="2.15" ry="4.1" transform="translate(-0.2 -0.3) rotate(-94.3 7.12 13.01)"/><ellipse cx="13.87" cy="14.63" rx="2.15" ry="4.1" transform="translate(-0.2 -0.3) rotate(-178.3 13.87 14.63)"/><ellipse cx="11.68" cy="8.25" rx="2.15" ry="4.1" transform="translate(-0.2 -0.3) rotate(-94.3 11.68 8.25)"/><ellipse cx="19.26" cy="4.67" rx="2.1" ry="4" transform="translate(-0.2 -0.3) rotate(-136.3 19.26 4.67)"/></svg>` },
@@ -36125,7 +36150,7 @@ function ouvrirRecapPartie(id){
         <div class="solo-stat"><div class="val"><span class="ico st-ciel">${plein("bolt")}</span>${mien.pts}</div><div class="lbl">${T("Points")}</div></div>
         ${garde && garde.serie > 0 ? `<div class="solo-stat"><div class="val"><span class="ico st-feu">${ICONS.flame}</span>${garde.serie | 0}</div><div class="lbl">${T("Meilleure série")}</div></div>` : ""}
       </div>
-      ${rates.length ? `<button class="btn-review rp-erreurs" onclick="revoirErreursPartie('${escapeHtml(String(m.id))}')"><span class="ico">${ICONS.bookOpen}</span>${rates.length > 1 ? Tf("Revoir mes {n} erreurs", { n:rates.length }) : T("Revoir mon erreur")}</button>` : ""}
+      ${rates.length ? `<button class="btn-review rp-erreurs" onclick="revoirErreursPartie('${escapeHtml(String(m.id))}')"><span class="ico">${plein("bookOpen")}</span>${rates.length > 1 ? Tf("Revoir mes {n} erreurs", { n:rates.length }) : T("Revoir mon erreur")}</button>` : ""}
     </div>`;
   }
   /* Relancer : dans la discussion du groupe, là où la manette est offerte. */
@@ -40320,7 +40345,7 @@ function renderSetup(){
           ${puceLivreLocaleHtml()}
         </div>
       </div>
-      ${(()=>{ const n = lastMissEntries().length; return n>0 ? `<button class="btn-review" onclick="startRevision()"><span class="ico">${ICONS.bookOpen}</span>${T("Réviser la dernière partie")} (${n} ${n>1?T("erreurs"):T("erreur")})</button>` : ""; })()}
+      ${(()=>{ const n = lastMissEntries().length; return n>0 ? `<button class="btn-review" onclick="startRevision()"><span class="ico">${plein("bookOpen")}</span>${T("Réviser la dernière partie")} (${n} ${n>1?T("erreurs"):T("erreur")})</button>` : ""; })()}
       <div class="rules"><b>${T("Déroulé :")}</b> ${T("réponds à chaque question avant la fin du chrono — tous niveaux mélangés. Enchaîne les bonnes réponses pour faire grimper ta série.")}</div>
       <div class="flex-sp"></div>
       <button class="btn-primary" onclick="startGame()">${T("Commencer la partie")}</button>
@@ -40442,7 +40467,7 @@ function renderPlay(){
     const colsScores = ranked.length === 4 ? 2 : Math.min(3, ranked.length);
     const colsPrix = state.teams.length >= 5 ? 3 : 2;
     bottomHtml = `
-      ${state.revealed ? `<div class="fact-card${pop?' reveal-in':''}"><span class="ficon">${ICONS.bookOpen}</span><span class="ftext"><span class="fact-label">${T("Le savais-tu ?")}${testamentTag(q)}</span>${sansCoupure(faitVersion(texteFait(q)))}</span></div>` : `<button class="btn-reveal${fresh?' reveal-in':''}" onclick="revealAnswer()">${T("Révéler la réponse")}</button>`}
+      ${state.revealed ? `<div class="fact-card${pop?' reveal-in':''}"><span class="ficon">${plein("bookOpen")}</span><span class="ftext"><span class="fact-label">${T("Le savais-tu ?")}${testamentTag(q)}</span>${sansCoupure(faitVersion(texteFait(q)))}</span></div>` : `<button class="btn-reveal${fresh?' reveal-in':''}" onclick="revealAnswer()">${T("Révéler la réponse")}</button>`}
       ${state.revealed ? `
         <div class="award-label${pop?' reveal-in':''}"><span>${T("Qui a trouvé la bonne réponse ?")}</span><span class="aw-pts">+${info.pts}</span></div>
         <div class="award-grid${colsPrix === 3 ? ' trois' : ''}${pop?' reveal-in':''}" style="--cols:${colsPrix}">
@@ -40473,7 +40498,7 @@ function renderPlay(){
   } else {
     bottomHtml = `
       ${state.timedOut && state.revealed ? `<div class="timeout-note${pop?' reveal-in':''}"><span class="ico">${ICONS.clock}</span>${T("Temps écoulé !")}</div>` : ""}
-      ${state.revealed ? `<div class="fact-card${pop?' reveal-in':''}"><span class="ficon">${ICONS.bookOpen}</span><span class="ftext"><span class="fact-label">${(q.deCarnet || q.relance) && state.soloSelected === q.correct ? T("Rattrapée !") : T("Le savais-tu ?")}${testamentTag(q)}</span>${sansCoupure(faitVersion(texteFait(q)))}</span></div>` : ""}
+      ${state.revealed ? `<div class="fact-card${pop?' reveal-in':''}"><span class="ficon">${plein("bookOpen")}</span><span class="ftext"><span class="fact-label">${(q.deCarnet || q.relance) && state.soloSelected === q.correct ? T("Rattrapée !") : T("Le savais-tu ?")}${testamentTag(q)}</span>${sansCoupure(faitVersion(texteFait(q)))}</span></div>` : ""}
       ${state.revealed ? `<button class="btn-next${pop?' reveal-in':''}" onclick="nextQuestion()">${state.currentIndex>=total-1 ? T("Voir les résultats") : T("Question suivante")}</button>` : ""}
       <div class="flex-sp"></div>
       <div class="solo-score-bar"><span class="label">${T("Score")}</span><span class="value" data-count-value>${state.soloScore} pts</span></div>
@@ -40662,7 +40687,7 @@ function renderEndSolo(){
       </div>
     </div>
     <div class="flex-sp"></div>
-    ${state.soloMissed && state.soloMissed.length ? `<button class="btn-review" onclick="openMissedReview()"><span class="ico">${ICONS.bookOpen}</span>${state.soloMissed.length>1?Tf("Revoir mes {n} erreurs",{n:state.soloMissed.length}):T("Revoir mon erreur")}</button>` : ""}
+    ${state.soloMissed && state.soloMissed.length ? `<button class="btn-review" onclick="openMissedReview()"><span class="ico">${plein("bookOpen")}</span>${state.soloMissed.length>1?Tf("Revoir mes {n} erreurs",{n:state.soloMissed.length}):T("Revoir mon erreur")}</button>` : ""}
     <div class="end-bottom">
     ${state.lecon ? ((state.lecon.quete !== undefined && !state.lecon.reussie)
         ? `<div class="end-actions"><button class="btn-replay" onclick="relancerQuete()">${T("Réessayer")}</button><button class="btn-newgame btn-quit" onclick="continuerParcours()">${T("Continuer")}</button></div>`
@@ -41448,7 +41473,7 @@ function monterCadrage(toile, w, h){
   veil.className = "sheet-veil page"; veil.id = "cadrageVeil";
   veil.innerHTML = `
     <div class="settings-sheet cadrage-sheet" role="dialog" aria-label="${T("Ajuster la photo")}">
-      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="fermerCadrage()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.user}</span>${T("Ajuster la photo")}</div></div>
+      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="fermerCadrage()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${plein("user")}</span>${T("Ajuster la photo")}</div></div>
       <div class="cadre" id="cadreScene"><div class="cadre-trou"></div></div>
       <div class="cadre-aide">${T("Pince pour zoomer, glisse pour cadrer")}</div>
       <div class="cadre-zoom">
@@ -41933,10 +41958,13 @@ function renderOnlineRoom(){
            elle ne fait plus que pousser le bouton hors de l'écran. -->
       ${nbJoueurs() === 1 ? `<div class="rank-row salle-ligne vide"><span class="avatar waiting" style="width:2.1rem;height:2.1rem;font-size:0.95rem;">?</span><span class="rank-name">${T("En attente…")}</span><span class="salle-tag">${Tf(MAX_JOUEURS-nbJoueurs()>1?"{n} places":"{n} place", {n:MAX_JOUEURS-nbJoueurs()})}</span></div>` : ""}
     </div>
-    <div class="host-note">${net.isHost?Tf("Tu es l'hôte : règle les options, puis lance {mot}.", {mot:motSalon}):Tf("L'hôte paramètre la partie puis lance {mot}.", {mot:motSalon})}</div>
+    ${net.isHost ? "" : `<div class="host-note">${Tf("L'hôte paramètre la partie puis lance {mot}.", {mot:motSalon})}</div>`}
     <div class="flex-sp"></div>
     ${net.isHost ? `
+      <!-- (v432) La phrase de l'hôte est en tête des réglages dont elle parle : elle n'a plus sa carte à elle,
+           et la place revient à la liste des joueurs. -->
       <div class="card salon-opts">
+      <div class="host-note">${Tf("Tu es l'hôte : règle les options, puis lance {mot}.", {mot:motSalon})}</div>
       <div class="len-label">${aPlusieurs?T("Longueur de la partie"):T("Longueur du duel")}</div>
       <div class="len-row">
         ${Object.keys(LENGTHS).map(k=>`<button class="len-chip${net.lengthKey===k?' sel':''}" data-rgroup="len" data-k="${k}" onclick="selectRoomOpt('len','${k}')">${LENGTHS[k]*3} questions</button>`).join("")}
@@ -42035,7 +42063,7 @@ function renderOnlinePlay(){
     <div class="question-card${fresh?' animate':''}"><div class="qtext">${sansCoupure(texteQuestion(q))}</div></div>
     <div class="options-grid${fresh?' animate':''}">${optionsHtml}</div>
     ${net.timedOut && net.revealed ? `<div class="timeout-note${pop?' reveal-in':''}"><span class="ico">${ICONS.clock}</span>${T("Temps écoulé !")}</div>` : ""}
-    ${net.revealed?`<div class="fact-card${pop?' reveal-in':''}"><span class="ficon">${ICONS.bookOpen}</span><span class="ftext"><span class="fact-label">${T("Le savais-tu ?")}${testamentTag(q)}</span>${sansCoupure(faitVersion(texteFait(q)))}</span></div><button class="btn-next${pop?' reveal-in':''}" onclick="onlineNext()">${net.idx+1>=total?T("Terminer"):T("Question suivante")}</button>`:""}
+    ${net.revealed?`<div class="fact-card${pop?' reveal-in':''}"><span class="ficon">${plein("bookOpen")}</span><span class="ftext"><span class="fact-label">${T("Le savais-tu ?")}${testamentTag(q)}</span>${sansCoupure(faitVersion(texteFait(q)))}</span></div><button class="btn-next${pop?' reveal-in':''}" onclick="onlineNext()">${net.idx+1>=total?T("Terminer"):T("Question suivante")}</button>`:""}
     <div class="flex-sp"></div>`;
   if(fresh && !net.revealed){
     startQTimer(timerSecondsFor(net.timerKey), onlineTimeUp);
@@ -42128,7 +42156,7 @@ function renderOnlineEnd(){
       <div class="dr-vs">VS</div>
       <div class="dr-side ${(!win&&!tie&&!net.oppGone)?'winner':''}">${net.opp?avatarHtml(net.opp.name,net.opp.color,3,net.opp.id):`<span class="avatar waiting" style="width:3rem;height:3rem;font-size:1.25rem;">?</span>`}<div class="dr-name">${escapeHtml(net.opp?net.opp.name:T("Adversaire"))}</div><div class="dr-score" data-count-opp>0</div></div>
     </div>`}
-    ${net.missed && net.missed.length ? `<button class="btn-review" onclick="openMissedReview(net.missed)"><span class="ico">${ICONS.bookOpen}</span>${net.missed.length>1?Tf("Revoir mes {n} erreurs",{n:net.missed.length}):T("Revoir mon erreur")}</button>` : ""}
+    ${net.missed && net.missed.length ? `<button class="btn-review" onclick="openMissedReview(net.missed)"><span class="ico">${plein("bookOpen")}</span>${net.missed.length>1?Tf("Revoir mes {n} erreurs",{n:net.missed.length}):T("Revoir mon erreur")}</button>` : ""}
     <div class="end-bottom">
     ${net.oppGone?`<div class="info-card end-note">${T("Ton adversaire a quitté la partie.")}</div>`:(replayMsg?`<div class="info-card end-note">${replayMsg}</div>`:"")}
     <div class="end-actions">${replayActions}</div>
@@ -43161,10 +43189,13 @@ function heroPC(ecran){
     const suivante = r0 ? Array.prototype.find.call(cartes, c => c.getBoundingClientRect().top > r0.bottom - 1) : null;
     const e = suivante ? suivante.getBoundingClientRect().top - r0.bottom : Infinity;
     const rb = barre && barre.offsetHeight ? barre.getBoundingClientRect() : null;
-    const b = rb && cartes.length ? rb.top - (cartes[cartes.length - 1].getBoundingClientRect().bottom - d) : Infinity;
+    /* (v432) À sa place de repos : au lancement la barre monte du bas, et sa boîte à l'image
+       donnait de l'air qui n'existait plus une fois posée. */
+    const hb = rb ? (barre.offsetParent ? rb.top : barre.offsetTop) : 0;
+    const b = rb && cartes.length ? hb - (cartes[cartes.length - 1].getBoundingClientRect().bottom - d) : Infinity;
     return { e, b, d };
   };
-  const air0 = air(), eMin = Math.min(air0.e, 14) - 0.5, bMin = Math.min(air0.b, 14) - 0.5;
+  const air0 = air(), eMin = Math.min(air0.e, 14) - 0.5, bMin = Math.min(air0.b - 0.5, 14);
   const tient = (w)=>{
     z.style.setProperty("--hero-pc", w + "px");
     if(ecran.offsetHeight > h0 + 0.5) return false;
@@ -45685,7 +45716,7 @@ function openFsGuide(){
   veil.className = "sheet-veil page"; veil.id = "installVeil";
   veil.innerHTML = `
     <div class="settings-sheet install-sheet" role="dialog" aria-label="${T("Installer le jeu")}">
-      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeFsGuide()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.telecharger}</span>${T("Installer le jeu")}</div></div>
+      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeFsGuide()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${plein("telecharger")}</span>${T("Installer le jeu")}</div></div>
       <p class="install-intro">${escapeHtml(intro)}</p>
       <div class="set-groupe install-etapes">${etapes.map(e=>`
         <div class="set-row">

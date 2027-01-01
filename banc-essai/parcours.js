@@ -79,7 +79,7 @@ async function finirLecon(p, fautes) {
       titre: (document.querySelector('.chemin-ecran .header-title') || {}).textContent, fleche: !!document.querySelector('.chemin-ecran .app-header [aria-label="Retour"]') }));
     dit('1. le Parcours a son onglet dans la barre, entre l\'Accueil et les Jeux ; il ouvre le chemin, allumé ; l\'accueil garde ses cinq cartes',
       c1.onglets.join() === 'accueil:Accueil,parcours:Parcours,jeux:Jeux,groupes:Groupes' && c1.cartes.length === 5 && !c1.cartes.some(x => /Parcours/.test(x))
-      && e1.ecran === 'chemin' && e1.allume === 'parcours' && e1.titre === 'Parcours' && !e1.fleche, JSON.stringify({ c1, e1 }));
+      && e1.ecran === 'chemin' && e1.allume === 'parcours' && !e1.fleche, JSON.stringify({ c1, e1 }));
 
     /* 2 */
     const c2 = await p.evaluate(() => {
@@ -203,15 +203,15 @@ async function finirLecon(p, fautes) {
       const o = await ouvrir(nav, lg);
       await o.p.evaluate(() => ouvrirChemin());
       await o.p.waitForTimeout(1300);
-      c11[lg] = await o.p.evaluate(() => ({ entete: document.querySelector('.header-title').textContent, unite: document.querySelector('.ch-bandeau b').textContent,
+      c11[lg] = await o.p.evaluate(() => ({ entete: document.querySelector('#barreBas .bb-onglet[data-o="parcours"] .bb-mot').textContent, unite: document.querySelector('.ch-bandeau b').textContent,
         livres: document.querySelector('.ch-bandeau small').textContent, num: document.querySelector('.ch-num').textContent, bulle: document.querySelector('.ch-bulle').textContent,
         derniere: [...document.querySelectorAll('.ch-bandeau b')].pop().textContent }));
       o.p._errs.forEach(e => errs.push(lg + ' : ' + e));
       await o.ctx.close();
     }
     dit('11. en anglais et en espagnol, le chemin parle la langue du joueur',
-      c11.en.entete === 'Path' && c11.en.unite === 'In the beginning' && c11.en.livres === 'Genesis' && c11.en.num === 'Unit 1' && c11.en.bulle === 'Start' && c11.en.derniere === 'To discover'
-      && c11.es.entete === 'Camino' && c11.es.unite === 'En el principio' && c11.es.num === 'Unidad 1' && c11.es.bulle === 'Empezar' && c11.es.derniere === 'Por descubrir', JSON.stringify(c11));
+      c11.en.entete === 'Path' && c11.en.unite === 'In the beginning' && c11.en.livres === 'Genesis' && c11.en.num === '1' && c11.en.bulle === 'Start' && c11.en.derniere === 'To discover'
+      && c11.es.entete === 'Camino' && c11.es.unite === 'En el principio' && c11.es.num === '1' && c11.es.bulle === 'Empezar' && c11.es.derniere === 'Por descubrir', JSON.stringify(c11));
 
     /* 12 */
     {

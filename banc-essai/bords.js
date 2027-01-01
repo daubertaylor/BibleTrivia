@@ -48,14 +48,12 @@ const CIBLES = [
   ['accueil',      "state.screen='mode'; render();",                                                          '.mode-card'],
   ['accueil',      "",                                                                                        '.daily-card'],
   ['accueil',      "",                                                                                        '.parcours-card'],
-  ['groupe',       "state.mode='group'; state.teams=[{name:'Taylor'},{name:'B'},{name:'C'}]; state.screen='setup'; render();", '.chip'],
-  ['groupe',       "",                                                                                        '.chip.active'],
+  ['groupe',       "state.mode='group'; state.teams=[{name:'Taylor'},{name:'B'},{name:'C'}]; state.screen='setup'; render();", '.chip.puce-livre'],   // (v431) ce qu'on choisit n'a plus de voile (voir halo-appui) ; « Un livre » ouvre une page
   /* (v344) « Ajouter un joueur » est devenu une place (voir LES SIX PLACES). */
   ['groupe',       "",                                                                                        '.pl-ajout'],
   ['groupe',       "",                                                                                        '.btn-primary'],
   ['jeu',          "state.mode='solo'; startGame();",                                                          '.option-btn'],
   ['progression',  "state.screen='parcours'; render();",                                                       '.tst-head'],
-  ['profil',       "state.screen='profile'; render();",                                                        '.color-dot'],
   /* CHAQUE CIBLE D'UNE FEUILLE ROUVRE LA FEUILLE. On relâche le doigt AILLEURS
      pour ne pas déclencher le clic du bouton — mais un relâchement sur le voile
      produit un clic sur le voile, qui REFERME la feuille. La cible suivante ne

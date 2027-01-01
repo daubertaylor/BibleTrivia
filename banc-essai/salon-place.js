@@ -34,7 +34,8 @@ const ZONE = (sel) => {
   if (!l) return null;
   const r = l.getBoundingClientRect();
   const nom = l.querySelector('.rank-name'), tag = l.querySelector('.salle-tag');
-  const x0 = nom ? nom.getBoundingClientRect().right + 8 : r.left + r.width * 0.45;
+  const mot = document.createRange(); if (nom) mot.selectNodeContents(nom);   // le texte, pas sa boîte (elle prend toute la place libre)
+  const x0 = nom ? mot.getBoundingClientRect().right + 8 : r.left + r.width * 0.45;
   const x1 = tag && tag.textContent ? tag.getBoundingClientRect().left - 8 : r.left + r.width * 0.75;
   return { x: x0, y: r.top + r.height * 0.22, width: Math.max(10, x1 - x0), height: r.height * 0.56 };
 };
@@ -66,7 +67,7 @@ const ZONE = (sel) => {
       const A = fins(await lit(a)), B = fins(await lit(b));
       let sa = 0, sb = 0, sab = 0;
       for (let i = 0; i < A.length; i++) { sa += A[i] * A[i]; sb += B[i] * B[i]; sab += A[i] * B[i]; }
-      return { corr: sab / Math.sqrt(sa * sb || 1), detailDecor: Math.sqrt(sb / B.length) };
+      return { corr: sab / Math.sqrt(sa * sb || 1), detailDecor: Math.sqrt(sb / B.length), detailLigne: Math.sqrt(sa / A.length) };
     }, [avec.toString('base64'), sans.toString('base64')]);
     await q.close();
     return r;
@@ -99,8 +100,9 @@ const ZONE = (sel) => {
         const surface = e && (e.sansVerre ? (e.verre === -1 && e.plein) : (e.verre === 1 && e.peint));
         const entier = !!e && e.ligne === 1 && surface && e.contenu.length >= 3 && e.contenu.every(o => Math.abs(o - 0.55) < 0.01);
         dit(num + '. ' + tel + ', ' + titre + ' : la ligne et son verre entiers, le contenu en retrait', entier, JSON.stringify(e));
-        dit('   et le décor net ne passe plus au travers', c.detailDecor > 1.5 && c.corr < 0.1,
-          'corrélation avec le décor ' + c.corr.toFixed(2) + ' (détail du décor ' + c.detailDecor.toFixed(1) + ')');
+        /* (v432) Une ligne pleine et unie n'a aucun détail à elle : la corrélation d'un aplat ne dit rien. */
+        dit('   et le décor net ne passe plus au travers', c.detailLigne < 0.25 || (c.detailDecor > 1.5 && c.corr < 0.1),
+          'corrélation avec le décor ' + c.corr.toFixed(2) + ' (détail du décor ' + c.detailDecor.toFixed(1) + ', de la ligne ' + (c.detailLigne || 0).toFixed(2) + ')');
       };
       /* 1 et 2 : l'hôte seul, le salon dessiné d'un coup */
       await p.evaluate(() => { net.code = 'CHNW'; net.isHost = true; net.joueurs = {}; majAdversaire();

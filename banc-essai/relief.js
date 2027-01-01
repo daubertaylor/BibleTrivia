@@ -5,14 +5,16 @@
    crème, en relief sans le moindre trait. Le relief du jeu est UNE ombre
    (--relief), relevée au pixel sur ces captures (voir LE RELIEF dans
    index.html). Ce banc vérifie qu'elle est partout, et seule :
-     1. le jeton --relief vaut toujours la mesure ;
+     1. (v432) les jetons valent la matière de la nouvelle direction
+        artistique : un rebord intérieur (--epais, --epais-fort) et une pose
+        (--pose) ; --relief est les deux ;
      2. sur 27 écrans, chaque surface qui tient en relief — cartes, boutons
         clairs ou pleins, puces, tuiles, champs, pilules, bulles, barre du bas
-        — porte le relief et RIEN d'autre de visible : ni anneau d'un pixel
-        (l'ancien « Ouvrir »), ni halo de sa couleur (l'ancien bouton corail,
-        la bonne réponse verte), ni ombre écrite à la main ;
-     3. ce qui doit rester plat (compteurs « − / + », cases du calendrier)
-        ne porte rien ;
+        — porte une matière de cette famille et RIEN d'autre de visible : son
+        rebord est en bas et intérieur, ses ombres tombent droit, et tout est
+        au NOIR NEUTRE (ni anneau d'un pixel, ni halo de sa couleur, ni ombre
+        brune) ; une surface n'est jamais sans matière ;
+     3. les cases du calendrier et les interrupteurs restent plats ;
      4. iPhone et Android : exactement les mêmes ombres ;
      5. aucune erreur.
    Si une nouvelle surface arrive avec son ombre à elle, c'est ici qu'elle
@@ -22,7 +24,7 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const AND = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
-const RELIEF = 'rgba(24, 16, 10, 0.17) 2.5px 2.5px 9px -1px';
+const RELIEF = 'inset 0 -4px 0 rgba(0,0,0,0.075), 0 6px 18px rgba(0,0,0,0.09), 0 1px 2px rgba(0,0,0,0.054)';
 /* LE DÉCOR DES GROUPES, sans serveur : celui de couleurs.js, copié tel quel. */
 const GRP_DECOR = `window.__grpDecor = () => {
   const il = (h) => new Date(Date.now() - h * 3600000).toISOString();
@@ -100,7 +102,7 @@ const EN_RELIEF = ['.app-header', '.icon-btn:not(.hero-profile)', '.card', '.mod
   '.compo-envoi', '.grp-desc-carte', '.grp-code-carte', '.set-groupe', '.sheet-grab', '.hero-verse-card',
   '.sem-flamme:not(.eteinte)', '.pc-feu', '.bk-carte', '.tp-carte', '.tp-tete', '.duel-scorebar', '.dr-side'];
 /* (v355) Les interrupteurs sont plats (« plus plat, plus moderne ») : seul leur galet a une ombre. */
-const A_PLAT = ['.adj-btn', '.sj', '.switch'];
+const A_PLAT = ['.sj', '.switch'];
 let ko = 0;
 const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  ') + q + (d ? '   (' + String(d).slice(0, 300) + ')' : '')); };
 
@@ -111,7 +113,9 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
     for (const [tel, ua] of [['iPhone', IOS], ['Android', AND]]) {
       console.log('  — ' + tel);
       const vu = parTel[tel] = {};
-      for (const [nom, aller] of ECRANS) {
+      const file = ECRANS.slice();
+      const ouvrier = async () => { for (let pair; (pair = file.shift()); ) {
+        const [nom, aller] = pair;
         const ctx = await nav.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: ua, serviceWorkers: 'block' });
         const p = await ctx.newPage();
         p.on('pageerror', e => errs.push(tel + ' · ' + nom + ' : ' + e.message));
@@ -125,7 +129,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
         await p.evaluate(GRP_DECOR);
         if (nom === 'accueil' && tel === 'iPhone') {
           const jeton = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--relief').trim());
-          dit('1. le jeton --relief vaut la mesure des captures', jeton === '2.5px 2.5px 9px -1px rgba(24,16,10,0.17)', jeton);
+          dit('1. le jeton --relief vaut le rebord et la pose de la direction artistique', jeton === RELIEF, jeton);
         }
         try { await p.evaluate(`(${aller.toString()})()`); } catch (e) { errs.push(tel + ' · ' + nom + ' : ' + e.message); }
         await p.waitForTimeout(1300);
@@ -154,7 +158,12 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
             if (!visible(e)) continue; n++;
             const c = ombreDe(e);
             ombres[nomDe(e)] = c.join(' | ');
-            if (c.length !== 1 || c[0] !== RELIEF) fautes.push(nomDe(e) + ' → ' + (c.join(' | ') || 'aucune ombre'));
+            /* Une couche de la famille : noire, droite (x = 0) ; intérieure, c'est un rebord du bas sans flou de 2 à 5 px ;
+               portée, elle tombe vers le bas, sans étalement (pas d'anneau). */
+            const bonne = (x) => { const q = /rgba?\(([^)]+)\)/.exec(x)[1].split(',').map(Number), px = x.replace(/rgba?\([^)]+\)/, '').match(/-?[\d.]+px/g).map(parseFloat), int = /inset/.test(x);
+              if (q[0] || q[1] || q[2] || px[0] !== 0 || px[3] !== 0) return false;
+              return int ? px[1] <= -2 && px[1] >= -5 && px[2] === 0 : px[1] > 0 && px[2] > 0 && (q.length > 3 ? q[3] : 1) <= 0.2; };
+            if (!c.length || !c.every(bonne) || c.length > 3) fautes.push(nomDe(e) + ' → ' + (c.join(' | ') || 'aucune ombre'));
           }
           const plats = [];
           for (const sel of aPlat) for (const e of document.querySelectorAll(sel)) {
@@ -168,7 +177,8 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
         dit('2. ' + nom + ' : ' + r.n + ' surfaces, toutes au relief et à lui seul', r.n > 0 && r.fautes.length === 0, r.fautes.slice(0, 4).join(' ; '));
         if (r.plats.length) dit('3. ' + nom + ' : ce qui doit rester plat le reste', false, r.plats.slice(0, 3).join(' ; '));
         await ctx.close();
-      }
+      } };
+      await Promise.all([ouvrier(), ouvrier(), ouvrier()]);
     }
     const cles = new Set([...Object.keys(parTel.iPhone), ...Object.keys(parTel.Android)]);
     const ecarts = [...cles].filter(k => k in parTel.iPhone && k in parTel.Android && parTel.iPhone[k] !== parTel.Android[k]);

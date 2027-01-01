@@ -63,7 +63,7 @@ const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQg
        d'origine, pour ce qui se compare au HTML avant qu'il soit posé. */
     const SVG = await p.evaluate(() => LOGOS_GROUPE.map(l => { if (!l) return ''; const d = document.createElement('span'); d.innerHTML = l.svg; return d.innerHTML; }));
     const BRUT = await p.evaluate(() => LOGOS_GROUPE.map(l => l ? l.svg : ''));
-    dit('quinze logos, et l\'initiale en tête', SVG.length === 16 && SVG[0] === '' && SVG.slice(1).every(s => /^<svg viewBox="0 0 24 24"/.test(s)));
+    dit('quinze logos, et l\'initiale en tête', SVG.length === 16 && SVG[0] === '' && SVG.slice(1).every(s => /^<svg( class="plein")? viewBox="0 0 24 24"/.test(s)));
 
     /* ---- 1. créer : la pastille ouvre « Image du groupe » ---- */
     await p.evaluate(() => allerOnglet('groupes'));

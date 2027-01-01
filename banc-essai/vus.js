@@ -112,7 +112,7 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     await ouvrir(pb);
     const vu3 = await sorteDevient(pa, id1, 'lu');
     const c3 = await coches(pa, id1);
-    dit('3. Benoît l\'ouvre : deux coches BLEUES (lu par tout le monde)', vu3 && c3.traits === 2 && c3.couleur === 'rgb(39, 125, 196)', JSON.stringify(c3));
+    dit('3. Benoît l\'ouvre : deux coches BLEUES (lu par tout le monde)', vu3 && c3.traits === 2 && c3.couleur === 'rgb(8, 125, 205)', JSON.stringify(c3));
 
     /* ---- 4 ---- */
     await pb.waitForTimeout(600);

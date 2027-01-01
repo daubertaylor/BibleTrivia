@@ -227,7 +227,7 @@ const OUTILS = () => {
           if (recouvre > 0.5) fautes3.push('recouvrement de ' + recouvre.toFixed(1) + ' px à ' + x.f);
           const vu = (b) => Math.max(0, Math.min(b.d, x.vw) - Math.max(b.g, 0));
           const plein = vu(x.e) + vu(x.s);
-          if (plein < x.vw - 2 * 13) fautes3.push('vide : ' + plein.toFixed(0) + ' px couverts sur ' + x.vw + ' à ' + x.f);
+          if (plein < x.vw - 2 * 17)   /* (v432) les marges d'un écran : 16 px de chaque côté */  fautes3.push('vide : ' + plein.toFixed(0) + ' px couverts sur ' + x.vw + ' à ' + x.f);
         });
         /* (v429) Sans verre, il n'y a plus de couche à suivre : restent
            « jamais l'un sur l'autre, jamais vide » et « aucune animation ». */

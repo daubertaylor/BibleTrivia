@@ -33,12 +33,17 @@
    quittée crème, à l'image même (deux couleurs, posées dans les 80 ms), au
    même rythme d'une famille à l'autre ; et les morceaux d'une ligne de la
    liste des versions changent dans la même image.
+   (v431) LE ROUGE GLISSE de l'ancienne case à la nouvelle : la quittée se vide
+   à l'image même, la prise devient corail (toujours d'un coup) quand la
+   pastille s'y pose. Les bancs « fondu » et « puce-bord », qui jugeaient
+   l'ancien remplissage, ont été retirés : glisse-choix juge la glissade.
    Usage : node banc-essai/remplir.js [url]
 */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
 const S_ETAPES = 2;     // (v429) d'un coup : deux couleurs au plus (avant, puis après)
-const S_FIN    = 80;    // (v429) et posée dans les 80 ms (la première image ou presque)
+const S_FIN    = 80;    // (v429) la case quittée se vide dans les 80 ms (la première image ou presque)
+const S_GLISSE = 760;   // (v431) la case prise devient corail quand la pastille qui glisse s'y pose (600 ms, voir glisse-choix.js)
 const S_ECART  = 80;    // ms d'écart toléré entre familles
 
 /* (v377) Les durées RÉELLES de l'encre, lues dans le jeu (puis ralenties) :
@@ -178,14 +183,14 @@ function lire(rel){
     await p.evaluate(()=>{ window.__a.click(); });
     const rel = await capA;
     const A = lire(rel.a), B = lire(rel.b);
-    const mauvais = A.etapes > S_ETAPES || B.etapes > S_ETAPES || A.fin > S_FIN || B.fin > S_FIN;
+    const mauvais = A.etapes > S_ETAPES || B.etapes > S_ETAPES || A.fin > S_GLISSE || B.fin > S_FIN;
     if(mauvais) ko++;
     durees.push([nom, A.fin, B.fin, A.etapes, B.etapes]);
     console.log('  %s %s %s étapes, fin %s ms   %s étapes, fin %s ms',
       (mauvais?'ECHEC':'OK   '), nom.padEnd(24),
       String(A.etapes).padStart(3), String(A.fin).padStart(4),
       String(B.etapes).padStart(3), String(B.fin).padStart(4));
-    if(mauvais) console.log('        ↳ %s', (A.etapes > S_ETAPES || A.fin > S_FIN) ? 'le bouton pris se remplit encore en fondu au lieu de se poser d\'un coup' : 'le bouton quitté se vide encore en fondu au lieu de se poser d\'un coup');
+    if(mauvais) console.log('        ↳ %s', (A.etapes > S_ETAPES || A.fin > S_GLISSE) ? 'le bouton pris se remplit encore en fondu au lieu de se poser d\'un coup' : 'le bouton quitté se vide encore en fondu au lieu de se poser d\'un coup');
   }
 
   /* LA QUESTION DE TAYLOR : est-ce PAREIL d'une famille à l'autre ? */

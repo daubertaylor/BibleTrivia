@@ -12,7 +12,7 @@
         voile déplacé), la photo sort de l'avatar touché ;
      2. la photo est CARRÉE (largeur = hauteur), aux coins des cartes (22 px),
         jamais ronde ;
-     3. autour d'elle, le fond est UNI : le crème des pages, le même à gauche,
+     3. autour d'elle, le fond est UNI : le blanc des pages, le même à gauche,
         à droite, au-dessus et au-dessous (aucun décor ne passe) ;
      4. l'en-tête dit le nom, avec le retour ;
      5. toucher n'importe où la referme (elle retourne dans l'avatar), et
@@ -69,8 +69,8 @@ c = [px[int(x * k), int(y * k)] for x, y in pts]
 print(json.dumps(c))`;
     require('fs').writeFileSync(SC + '/photo-carree.py', py);
     const couleurs = JSON.parse(execFileSync('python3', [SC + '/photo-carree.py', SC + '/photo-carree-' + tel + '.png', JSON.stringify(m)], { encoding: 'utf8' }));
-    const uni = couleurs.every(c => c.every((v, i) => Math.abs(v - couleurs[0][i]) <= 2)) && couleurs[0][0] > 225 && couleurs[0][1] > 220;
-    dit('3. ' + tel + ' : autour, un fond UNI, le crème des pages (aucun décor)', uni, JSON.stringify(couleurs) + ' · ' + m.fond);
+    const uni = couleurs.every(c => c.every((v, i) => Math.abs(v - [242, 242, 247][i]) <= 5));   // (v431) le #F2F2F7 des pages ; l'ombre de la photo l'assombrit à peine
+    dit('3. ' + tel + ' : autour, un fond UNI, celui des pages (aucun décor)', uni, JSON.stringify(couleurs) + ' · ' + m.fond);
     dit('4. ' + tel + ' : l\'en-tête dit le nom, avec le retour', m.nom === 'Taylor' && m.retour, m.nom);
     const f = await p.evaluate(async () => { const v = document.getElementById('photoGrandVeil'); v.querySelector('.pv-img').click(); const part = v.classList.contains('closing');
       await new Promise(r => setTimeout(r, 60)); document.querySelector('[data-avatar-preview] .avatar').click(); const n = document.getElementById('photoGrandVeil');

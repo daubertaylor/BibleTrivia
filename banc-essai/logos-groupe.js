@@ -5,19 +5,20 @@
      1. LES NUMÉROS NE BOUGENT PAS : le serveur ne garde que le numéro du
         logo (groupes.logo). Seize places, la première vide (l'initiale),
         puis les quinze noms dans le même ordre qu'avant ;
-     2. AU TRAIT, comme toutes les icônes du jeu : aucune forme pleine, un
-        trait de 2 sur la grille de 24 ;
-     3. LE MÊME CARRÉ : chaque dessin mesure de 14,5 à 19,5 sur 24 dans sa
-        plus grande dimension, centré à 1,5 près (la colombe et le poisson
-        étaient petits, la croix grande) ;
+     2. PLEINS, comme tous les pictogrammes du jeu depuis la v432 (ils
+        étaient au trait de 2 jusque-là) : chaque logo porte la classe
+        « plein » et peint surtout des aplats ;
+     3. LE MÊME CARRÉ : l'encre de chaque dessin mesure de 17 à 22,5 sur 24
+        dans sa plus grande dimension, centrée à 0,8 près ;
      4. LA MÊME MAIN QUE LE RESTE DU JEU : la croix, la flamme et la couronne
         sont celles des objectifs, la bougie celle de la Prière, l'étoile
-        celle du jeu (mêmes tracés) ;
+        celle du jeu (mêmes tracés, dans leur version pleine) ;
      5. LE MÊME DESSIN PARTOUT : la pastille d'un groupe dans la liste et sa
         vignette dans le menu des logos ;
      6. aucune erreur.
    Usage : node banc-essai/logos-groupe.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const ENCRE = require('./encre.js');
 const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 let ko = 0;
@@ -57,41 +58,33 @@ const NOMS = ['Croix', 'Bible', 'Colombe', 'Poisson', 'Flamme', 'Cœur', 'Couron
       state.screen = 'groupes'; render();
     });
     await p.waitForTimeout(1300);
-    const LIRE = () => {
-      const echelle = (el, svg) => { let k = 1; for (let e = el; e && e !== svg; e = e.parentNode) { const t = e.transform && e.transform.baseVal; if (t && t.numberOfItems) { const m = t.consolidate().matrix; k *= Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)); } } return k; };
-      return (svg) => {
-        const formes = [...svg.querySelectorAll('path, circle, ellipse, rect, polyline, polygon, line')];
-        const bb = svg.getBBox();
-        return {
-          pleines: formes.filter(f => getComputedStyle(f).fill !== 'none').length,
-          traits: [...new Set(formes.map(f => (parseFloat(getComputedStyle(f).strokeWidth) * echelle(f, svg)).toFixed(2)))],
-          bb: [bb.x, bb.y, bb.width, bb.height].map(v => +v.toFixed(2)),
-          dessin: svg.innerHTML,
-        };
-      };
+    const LIRE = () => (svg) => {
+      const formes = [...svg.querySelectorAll('path, circle, ellipse, rect, polyline, polygon, line')];
+      return { plein: svg.classList.contains('plein'), pleines: formes.filter(f => getComputedStyle(f).fill !== 'none').length, formes: formes.length, dessin: svg.innerHTML, svg: svg.outerHTML };
     };
     const liste = await p.evaluate((LIRE) => {
       const lire = eval(LIRE)();
       return [...document.querySelectorAll('#grpMes .grp-av.a-logo')].map(a => { const s = a.querySelector(':scope > svg'); return s ? lire(s) : null; });
     }, LIRE.toString());
+    await p.evaluate(ENCRE);
+    for (const l of liste) if (l) l.encre = await p.evaluate((s) => window.__encre(s), l.svg);
 
     /* 2 */
-    const pleins = liste.map((l, i) => l && l.pleines ? NOMS[i] + ' (' + l.pleines + ')' : null).filter(Boolean);
-    const traits = liste.map((l, i) => l && l.traits.some(w => Math.abs(w - 2) > 0.05) ? NOMS[i] + ' ' + l.traits.join('/') : null).filter(Boolean);
-    dit('2. au trait, comme toutes les icônes du jeu : aucune forme pleine, un trait de 2 sur 24', liste.length === 15 && liste.every(Boolean) && !pleins.length && !traits.length,
-      liste.length + ' logos dans la liste' + (pleins.length ? ' · pleins : ' + pleins.join(', ') : '') + (traits.length ? ' · traits : ' + traits.join(', ') : ''));
+    const vides = liste.map((l, i) => l && !(l.plein && l.pleines > 0) ? NOMS[i] + ' (' + l.pleines + '/' + l.formes + ')' : null).filter(Boolean);
+    dit('2. pleins, comme tous les pictogrammes du jeu', liste.length === 15 && liste.every(Boolean) && !vides.length,
+      liste.length + ' logos dans la liste' + (vides.length ? ' · au trait : ' + vides.join(', ') : ''));
 
     /* 3 */
-    const tailles = liste.map((l, i) => { if (!l) return { nom: NOMS[i], grand: 0, dx: 99, dy: 99 }; const [x, y, w, h] = l.bb; return { nom: NOMS[i], grand: Math.max(w, h), dx: x + w / 2 - 12, dy: y + h / 2 - 12 }; });
-    const hors = tailles.filter(t => t.grand < 14.5 || t.grand > 19.5 || Math.abs(t.dx) > 1.5 || Math.abs(t.dy) > 1.5);
+    const tailles = liste.map((l, i) => { if (!l) return { nom: NOMS[i], grand: 0, dx: 99, dy: 99 }; const { x, y, w, h } = l.encre; return { nom: NOMS[i], grand: Math.max(w, h), dx: x + w / 2 - 12, dy: y + h / 2 - 12 }; });
+    const hors = tailles.filter(t => t.grand < 17 || t.grand > 22.5 || Math.abs(t.dx) > 0.8 || Math.abs(t.dy) > 0.8);
     const ecart = (k) => { const v = tailles.map(t => t[k]); return Math.min(...v).toFixed(1) + '–' + Math.max(...v).toFixed(1); };
-    dit('3. le même carré : chaque dessin mesure de 14,5 à 19,5 sur 24, centré à 1,5 près', !hors.length,
+    dit('3. le même carré : l\'encre de chaque dessin mesure de 17 à 22,5 sur 24, centrée à 0,8 près', !hors.length,
       hors.length ? hors.map(t => t.nom + ' ' + t.grand.toFixed(1) + ' (' + t.dx.toFixed(1) + ', ' + t.dy.toFixed(1) + ')').join(' · ') : 'tailles ' + ecart('grand') + ' · décalages ' + ecart('dx') + ' / ' + ecart('dy'));
 
     /* 4 */
     const parentes = await p.evaluate(() => {
       const traces = (svg) => { const d = document.createElement('div'); d.innerHTML = svg; return [...d.querySelectorAll('path, circle, ellipse, rect, polyline, polygon, line')].map(e => e.outerHTML.replace(/\s*\/?>.*$/s, '').replace(/ (stroke|fill)[-a-z]*="[^"]*"/g, '')).join('|'); };
-      const paires = [['Croix', 1, ACH_ICONS.cross], ['Flamme', 5, ACH_ICONS.flame], ['Couronne', 7, ACH_ICONS.crown], ['Étoile', 8, ICONS.etoile], ['Bougie', 11, ICONS.priere]];
+      const paires = [['Croix', 1, ACH_ICONS.cross], ['Flamme', 5, ACH_ICONS.flame], ['Couronne', 7, ACH_ICONS.crown], ['Étoile', 8, plein('etoile')], ['Bougie', 11, plein('priere')]];
       return paires.map(([n, k, ref]) => ({ n, pareil: traces(LOGOS_GROUPE[k].svg) === traces(ref) }));
     });
     const autres = parentes.filter(x => !x.pareil).map(x => x.n);

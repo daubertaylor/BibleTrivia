@@ -11,12 +11,14 @@
    Ce que ce banc exige, sur un iPhone de 393 × 852 :
      1. L'ÉCHELLE EST DÉCLARÉE une fois (--t-page, --t-element, --t-choix,
         --t-sous, --t-mini, --t-saisie) ;
-     2. LE TITRE D'UN ÉLÉMENT a la même taille sur tous les écrans : cartes
-        de l'accueil, jeux, groupes, En ligne, lignes des Réglages,
-        testaments de la Progression, versions de la Bible ;
+     2. LE TITRE D'UN ÉLÉMENT a la même taille sur tous les écrans : jeux,
+        groupes, En ligne, lignes des Réglages, testaments de la Progression,
+        versions de la Bible ; (v432) les grandes cartes de l'accueil, elles,
+        sont d'un cran au-dessus (1 px à 1,5 px), toutes pareilles ;
      3. LES PUCES DE CHOIX ET LES NOMS DES JOUEURS ont une seule taille (Mode
-        Groupe, Solo), et la ligne sous un titre une seule aussi ;
-     4. RIEN DE PLUS PETIT que le texte de la barre du bas, sur dix écrans
+        Groupe, Solo), et la ligne sous un titre une seule aussi (l'accueil,
+        un cran au-dessus) ;
+     4. RIEN DE PLUS PETIT que le plancher du jeu (--t-mini), sur dix écrans
         (seule exception : la référence du verset, en capitales, qui suit le
         corps du verset) ;
      5. LES BARRES D'ÉCRITURE : les onze champs de texte ont la même hauteur,
@@ -110,9 +112,8 @@ const DISCUSSION = GRP + `grp.liste=[{ id:'g1', nom:'Les amis', teinte:2, nb_mem
           if (e.closest('.hv-ref')) continue;
           petit.push([t.slice(0, 22), +parseFloat(getComputedStyle(e).fontSize).toFixed(2), String(e.className || e.tagName).slice(0, 24)]);
         }
-        /* Le plancher, c'est le texte de la barre du bas, tel qu'il s'affiche. */
-        const bb = document.querySelector('.bb-mot');
-        const mini = bb ? parseFloat(getComputedStyle(bb).fontSize) : 0;
+        /* Le plancher, c'est --t-mini (le texte de la barre du bas, lui, a grandi avec la v432). */
+        const mini = parseFloat(ra.getPropertyValue('--t-mini')) * parseFloat(ra.fontSize);
         return { out, petit, mini, rem: parseFloat(ra.fontSize) };
       }, roles);
       if (!mini && r.mini) mini = r.mini; rem = r.rem;
@@ -122,14 +123,17 @@ const DISCUSSION = GRP + `grp.liste=[{ id:'g1', nom:'Les amis', teinte:2, nb_mem
     }
     const resume = (l) => { const v = [...new Set(l.map(x => x[2]))].sort((a, b) => a - b); return v; };
     const detail = (l) => { const g = {}; l.forEach(([e, t, px]) => { (g[px] = g[px] || new Set()).add(e); }); return Object.entries(g).map(([px, e]) => px + ' px : ' + [...e].join(', ')).join(' | '); };
-    const el = resume(parRole.element);
+    /* (v432) L'accueil et ses grandes cartes : un cran au-dessus, entre elles d'une seule taille. */
+    const chez = (l) => l.filter(x => x[0] === 'Accueil'), ailleurs = (l) => l.filter(x => x[0] !== 'Accueil');
+    const cran = (l) => { const a = resume(chez(l)), b = resume(ailleurs(l)); return a.length === 1 && b.length === 1 && a[0] >= b[0] && a[0] - b[0] <= 1.5; };
+    const el = resume(ailleurs(parRole.element));
     const ecransEl = new Set(parRole.element.map(x => x[0]));
-    dit('2. le titre d\'un élément a la même taille sur les sept écrans qui en montrent', el.length === 1 && ecransEl.size === 7, detail(parRole.element));
-    const ch = resume(parRole.choix), so = resume(parRole.sous);
-    dit('3. une taille pour les puces de choix et les noms des joueurs, une pour la ligne sous un titre', ch.length === 1 && so.length === 1 && parRole.choix.length >= 12,
+    dit('2. le titre d\'un élément a la même taille sur les sept écrans qui en montrent', el.length === 1 && cran(parRole.element) && ecransEl.size === 7, detail(parRole.element));
+    const ch = resume(parRole.choix), so = resume(ailleurs(parRole.sous));
+    dit('3. une taille pour les puces de choix et les noms des joueurs, une pour la ligne sous un titre', ch.length === 1 && so.length === 1 && cran(parRole.sous) && parRole.choix.length >= 12,
       'choix : ' + detail(parRole.choix) + ' — sous-titres : ' + detail(parRole.sous));
     const sous = petits.filter(([, , px]) => px < mini - 0.05).map(([nom, t, px, c]) => nom + ' « ' + t + ' » ' + px + ' px (' + c + ')');
-    dit('4. rien de plus petit que le texte de la barre du bas (' + mini.toFixed(2) + ' px), sur dix écrans', !sous.length && mini > 0,
+    dit('4. rien de plus petit que le plancher du jeu (' + mini.toFixed(2) + ' px), sur dix écrans', !sous.length && mini > 0,
       sous.length ? sous.slice(0, 8).join(' · ') + (sous.length > 8 ? ' … (' + sous.length + ')' : '') : petits.length + ' textes relus · racine ' + rem.toFixed(2) + ' px');
 
     /* 5 */

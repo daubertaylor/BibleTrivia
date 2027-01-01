@@ -163,7 +163,7 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
       if (!c) return null;
       const cs = getComputedStyle(c), rc = c.getBoundingClientRect();
       const ombres = [cs.boxShadow, ...[...c.querySelectorAll('*')].map(e => getComputedStyle(e).boxShadow)].join(' | ');
-      const couleurs = (ombres.match(/rgba?\([^)]*\)/g) || []).filter(x => { const n = x.match(/[\d.]+/g).map(Number); return !(n[0] === 24 && n[1] === 16 && n[2] === 10) && !(n[3] === 0); });
+      const couleurs = (ombres.match(/rgba?\([^)]*\)/g) || []).filter(x => { const n = x.match(/[\d.]+/g).map(Number); return !(n[0] === 0 && n[1] === 0 && n[2] === 0) && !(n[3] === 0); });
       const lignes = [...c.querySelectorAll('.deroule-pas li')].map(l => getComputedStyle(l).backgroundColor);
       return { verre: !!c.querySelector(':scope > .gs') && getComputedStyle(c.querySelector(':scope > .gs')).display !== 'none', fond: cs.backgroundColor,
         pastille: !!c.querySelector('.deroule-tete svg'), lignes, note: !!c.querySelector('.deroule-note .ico svg'),

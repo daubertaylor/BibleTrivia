@@ -168,7 +168,7 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
     await ben.p.evaluate((gid) => signalerLu(gid), g.id);
     const vu10 = await attendre(tay.p, (id) => { const v = document.querySelector(`#fil .b-heure[data-der="${id}"] .b-vu`); return !!v && v.classList.contains('lu'); }, id, 6000);
     const c10 = await coches(tay.p, id);
-    dit('10. Chloé le lit : deux coches BLEUES (le ciel de la palette), « Lu »', vu10 && c10.traits === 2 && c10.couleur === 'rgb(39, 125, 196)' && c10.dit === 'Lu', JSON.stringify(c10));
+    dit('10. Chloé le lit : deux coches BLEUES (le ciel de la palette), « Lu »', vu10 && c10.traits === 2 && c10.couleur === 'rgb(8, 125, 205)' && c10.dit === 'Lu', JSON.stringify(c10));
 
     /* 11 : les jetons */
     const r11a = ac ? await fn.servir({ headers: {}, body: { accuse: ac.j } }) : { st: 0 };

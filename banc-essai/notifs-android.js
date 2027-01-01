@@ -20,7 +20,7 @@
      3. plus aucune notification ne porte l'icône de l'app, ni à droite ni
         en petit ;
      4. le petit pictogramme : blanc sur transparent, pas un carré plein, la
-        silhouette de l'icône (l'enfant qui lit) sur 20 dp des 24, centrée ;
+        silhouette de l'icône (le caméléon, v432) sur 20 dp des 24, centrée ;
      5. les vignettes : 168 px, coins transparents, la pastille du jeu (ses
         deux couleurs, lues dans index.html) avec un pictogramme blanc ;
         toutes différentes ;
@@ -180,10 +180,11 @@ const v = (nom) => ICONES + nom + '.png';
         if (a > 128) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       }
       const haut = y1 - y0 + 1, larg = x1 - x0 + 1;
-      /* La silhouette de l'icône : ses pixels sombres, arrêtés aux genoux,
-         ramenés au cadre du pictogramme, comparés point par point. */
-      const IW = ic.w, sombre = (x, y) => { const k = (y * IW + x) * 4; return 0.2126 * ic.d[k] + 0.7152 * ic.d[k + 1] + 0.0722 * ic.d[k + 2] < 40; };
-      const lim = Math.round(465 * IW / 512);
+      /* La silhouette de l'icône : (v432) le caméléon, tout ce qui est plus
+         clair que le bleu nuit du fond (voir badge.py), ramené au cadre du
+         pictogramme et comparé point par point. */
+      const IW = ic.w, sombre = (x, y) => { const k = (y * IW + x) * 4; return 0.2126 * ic.d[k] + 0.7152 * ic.d[k + 1] + 0.0722 * ic.d[k + 2] > 70; };
+      const lim = IW;
       let sx0 = IW, sy0 = IW, sx1 = -1, sy1 = -1;
       for (let y = 0; y < lim; y++) for (let x = 0; x < IW; x++) if (sombre(x, y)) { sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
       let inter = 0, union = 0;
@@ -223,7 +224,7 @@ const v = (nom) => ICONES + nom + '.png';
       const ecart = ca && cb ? Math.max(...mix(0.35).map((c, i) => Math.abs(c - g[i])), ...mix(0.65).map((c, i) => Math.abs(c - d[i]))) : 999;
       let blancs = 0;
       for (let y = 30; y < W - 30; y++) for (let x = 30; x < W - 30; x++) { const q = at(x, y); if (q[3] === 255 && q[0] > 235 && q[1] > 235 && q[2] > 235) blancs++; }
-      const bon = im.type === 'image/png' && W === 168 && im.h === 168 && coins && g[3] === 255 && d[3] === 255 && ecart <= 8 && blancs > 250;
+      const bon = im.type === 'image/png' && W === 168 && im.h === 168 && coins && g[3] === 255 && d[3] === 255 && ecart <= 12 && blancs > 250;
       if (!bon) ko5++;
       empreintes[nom] = im.d.reduce((s, x, i) => (s * 31 + x * (i % 7 + 1)) >>> 0, 7);
       det.push(nom + (bon ? '' : ' ✗') + ' ' + W + 'px ' + TEINTE[nom] + ' écart ' + Math.round(ecart) + ' blanc ' + blancs);

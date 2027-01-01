@@ -10,9 +10,11 @@
    Safari 18.2 et plus) :
      1. le passage est une transition du navigateur (la page qui arrive le
         dit : pagereveal, avec sa transition) ;
-     2. image par image pendant le passage : le haut de la page n'est jamais
-        un aplat (le décor, ou sa miniature, est toujours là) et ne pâlit
-        jamais (pas de fond crème à travers la photo) ;
+     2. image par image pendant le passage : le haut de la page garde la
+        clarté de son ciel (le décor, ou sa miniature, est toujours là) :
+        jamais l'aplat sombre d'avant la v372, jamais plus pâle (pas de fond
+        nu à travers le décor). (v432) Le ciel du désert est lui-même uni : on
+        ne lui demande plus du détail, on lui demande de ne pas changer ;
      3. la police du titre est prête dès la première image de la page qui
         arrive ;
      4. la rangée des rubriques garde sa place d'une page à l'autre, et
@@ -72,13 +74,13 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
       return res;
     }, images);
     const apres = mesures.slice(1);
-    const plat = apres.filter(x => x.e < 6).length;
     const lum = apres.map(x => x.m), lo = Math.min(lum[0], lum[lum.length - 1]), hi = Math.max(lum[0], lum[lum.length - 1]);
+    const plat = apres.filter(x => x.m < lo - 18).length;
     const pale = apres.filter(x => x.m > hi + 18).length;
     const vt = await p.evaluate(() => sessionStorage.getItem('banc-vt'));
     const police = await p.evaluate(() => sessionStorage.getItem('banc-police'));
     dit('1. le passage de « Quiz par livre » à « Guide » est une transition du navigateur', vt === 'oui', vt);
-    dit('2. image par image, le haut de la page n\'est jamais un aplat, et ne pâlit jamais', images.length > 8 && plat === 0 && pale === 0,
+    dit('2. image par image, le haut de la page garde la clarté de son ciel : jamais un aplat sombre, jamais plus pâle', images.length > 8 && plat === 0 && pale === 0,
       JSON.stringify({ images: images.length, plat, pale, lum: lum.join(' '), ecart: apres.map(x => x.e).join(' ') }));
     dit('3. la police du titre est prête dès la première image de la page qui arrive', police === 'prête', police);
 

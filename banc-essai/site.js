@@ -191,7 +191,7 @@ function existe(rel){
       if (r.deborde > 0 || r.bords.length) tenue.push(a + ' ' + JSON.stringify(r));
     }
     dit('5. sur un téléphone, rien ne dépasse en largeur ; aucune bordure nulle part ; les polices du jeu',
-      tenue.length === 0 && jeu.deborde <= 0 && ['Inter', 'Poppins', 'Fraunces'].every(f => jeu.polices.includes(f)), JSON.stringify({ tenue, polices: jeu.polices }));
+      tenue.length === 0 && jeu.deborde <= 0 && ['Inter', 'Poppins'].every(   /* (v432) Fraunces reste aux versets */ f => jeu.polices.includes(f)), JSON.stringify({ tenue, polices: jeu.polices }));
 
     /* ---------- 6. les liens du site, depuis le jeu ---------- */
     await p.goto(URL_JEU);
