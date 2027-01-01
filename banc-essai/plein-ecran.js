@@ -1,4 +1,4 @@
-/* ====== ANDROID : LE JEU NE CACHE PLUS LES BARRES DU SYSTÈME (v386) ======
+/* ====== ANDROID, DANS UN ONGLET : LE JEU NE CACHE PAS LES BARRES DU SYSTÈME (v386) ======
    « Lorsqu'on ouvre le clavier, la barre native d'Android s'affiche, et ça
      fait bugger tout l'écran. » — « La barre en bas de navigation, à
      certains moments, elle saute légèrement, elle clignote. » (Taylor)
@@ -15,7 +15,8 @@
         de plein écran ;
      4. le premier toucher sur la croix d'un joueur : CE joueur part, la carte
         reste la même, sans être reconstruite ni rebondir (v311) ;
-     5. le manifeste installe le jeu en « standalone », sans plein écran ;
+     5. (v437) INSTALLÉ, lui, le jeu couvre tout l'écran (voir plein-tenu.js) :
+        le manifeste le dit, et c'est le seul chemin vers le plein écran ;
      6. aucune erreur.
    Usage : node banc-essai/plein-ecran.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -112,8 +113,8 @@ const etat = (p) => p.evaluate(() => ({ fs: !!document.fullscreenElement, demand
 
     /* ---- 5 : le manifeste ---- */
     const man = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-    dit('5. le jeu installé tient entre les barres d\'Android : « standalone », sans plein écran',
-      man.display === 'standalone' && !(man.display_override || []).includes('fullscreen'), JSON.stringify({ display: man.display, display_override: man.display_override }));
+    dit('5. le jeu installé, lui, s\'ouvre en plein écran par son manifeste, « standalone » en repli',
+      man.display === 'fullscreen' && JSON.stringify(man.display_override) === '["fullscreen","standalone"]', JSON.stringify({ display: man.display, display_override: man.display_override }));
   } catch (e) {
     console.log('  KO  le banc s\'est arrêté : ' + (e.stack || e).toString().slice(0, 400)); ko++;
   }
