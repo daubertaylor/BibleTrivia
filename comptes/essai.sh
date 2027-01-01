@@ -124,6 +124,21 @@ r=$(Q -c "begin; $(moi $A) select poser_sauvegarde('[1,2,3]'::jsonb, 3); commit;
 [ "$r" -ge 1 ] && r=refusée || r=PASSÉE
 dit "une sauvegarde qui n'est pas un objet" "$r" "refusée"
 
+# ---- 7 bis. la taille : un joueur très assidu passe, un abus non -----------
+# La plus grosse sauvegarde réelle fait 543 000 caractères ; la banque entière
+# dans le carnet et dans les questions vues, 1,2 million. On essaie 1,5 million,
+# de texte qui se compresse mal.
+Q -c "create table essai_gros as select jsonb_build_object('pts', 31, 'carnet', (select jsonb_agg(md5(i::text)||md5((i*7)::text)) from generate_series(1,22000) i)) as d; grant select on essai_gros to authenticated;" >/dev/null
+r=$(Q -c "select length(d::text) > 1400000 from essai_gros")
+dit "  (la grosse sauvegarde dépasse 1,4 million de signes)" "$r" "t"
+r=$(Q -c "begin; $(moi $A) select poser_sauvegarde((select d from essai_gros), 3)->>'ecrit'; commit;" 2>&1)
+dit "une très grosse sauvegarde PASSE" "$r" "true"
+r=$(Q -c "begin; $(moi $A) select poser_sauvegarde(jsonb_build_object('x', repeat('a', 4100000)), 4); commit;" 2>&1 | grep -ci 'trop grande')
+[ "$r" -ge 1 ] && r=refusée || r=PASSÉE
+dit "un abus de quatre millions de signes" "$r" "refusée"
+r=$(Q -c "begin; $(moi $A) select poser_sauvegarde('{\"pts\":30}'::jsonb, 4)->>'ecrit'; commit;")
+dit "  ... et la sauvegarde d'avant n'avait pas bougé" "$r" "true"
+
 # ---- 8. supprimer son compte -----------------------------------------------
 r=$(Q -c "begin; set local role anon; select supprimer_mon_compte(); commit;" 2>&1 | grep -ci 'denied\|permission')
 [ "$r" -ge 1 ] && r=refusé || r=PASSÉ

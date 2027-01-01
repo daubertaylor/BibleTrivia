@@ -19,12 +19,18 @@ create table if not exists public.sauvegardes (
   revision bigint      not null default 1,   -- voir « DEUX TÉLÉPHONES » plus bas
   maj      timestamptz not null default now(),
 
-  -- UNE SAUVEGARDE A UNE TAILLE RAISONNABLE. Mesuré : un joueur très avancé
-  -- (600 entrées de carnet, 500 questions vues, 90 jours de flamme) pèse moins
-  -- de 300 ko. Le plafond n'est donc pas dans le chemin d'un vrai joueur ; il
-  -- est là pour qu'une ligne ne puisse pas servir de dépotoir.
-  constraint sauvegarde_raisonnable check (pg_column_size(donnees) < 600000)
+  -- UNE SAUVEGARDE A UNE TAILLE RAISONNABLE. (v435) Le plafond suit la BANQUE :
+  -- le carnet et les questions vues ne peuvent pas dépasser le nombre de
+  -- questions (2 229), soit environ 1,2 million de caractères au pire, 600 ko
+  -- une fois rangés. Il y a plus de trois fois cette place. Le 1er janvier 2027,
+  -- une limite de 200 000 caractères posée à la main sur le serveur refusait
+  -- depuis vingt jours les sauvegardes des joueurs les plus assidus.
+  constraint sauvegarde_raisonnable check (pg_column_size(donnees) < 2000000)
 );
+
+-- Une table déjà posée garde son ancien plafond : on le remplace.
+alter table public.sauvegardes drop constraint if exists sauvegarde_raisonnable;
+alter table public.sauvegardes add constraint sauvegarde_raisonnable check (pg_column_size(donnees) < 2000000);
 
 -- ============================================================================
 -- QUI PEUT LIRE ET ÉCRIRE : SON PROPRE COMPTE, ET RIEN D'AUTRE
@@ -112,6 +118,11 @@ begin
   -- tard, une fois la ligne déjà écrite.
   if jsonb_typeof(p_donnees) is distinct from 'object' then
     raise exception 'sauvegarde malformée';
+  end if;
+  -- Bien au-dessus de la plus grosse sauvegarde possible (voir la table) : seul
+  -- un abus l'atteint. Ne JAMAIS baisser ce nombre sans refaire le calcul.
+  if length(p_donnees::text) > 4000000 then
+    raise exception 'sauvegarde trop grande';
   end if;
 
   insert into public.sauvegardes (id, donnees, revision, maj)

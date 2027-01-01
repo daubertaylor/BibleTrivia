@@ -8663,9 +8663,11 @@
      trait plus sombre (le relief), le reflet en haut ; touché, il s'enfonce
      comme elles. */
   .retour-lecon{ width:3.3rem; height:3.3rem;
-    box-shadow:inset 0 -0.26rem 0 rgba(60,60,67,0.12), inset 0 1px 0 rgba(255,255,255,0.75), 0 4px 12px rgba(0,0,0,0.144); }
-  .retour-lecon .rl-fleche{ margin-top:-0.13rem; }
-  .retour-lecon.vu:active{ box-shadow:inset 0 -0.1rem 0 rgba(60,60,67,0.12), inset 0 1px 0 rgba(255,255,255,0.75), 0 2px 7px rgba(0,0,0,0.126); }
+    box-shadow:var(--epais), var(--pose); }
+  .retour-lecon .rl-fleche{ margin-top:-0.25rem; }
+  /* (v435) « Il faut qu'elle s'enfonce comme les autres boutons. » Son ancien geste à elle (le rebord qui
+     s'amincit sous le doigt) cachait ce rebord au geste commun, qui le lit pour savoir de combien
+     descendre : elle restait donc sur place. Elle n'a plus rien en propre. */
   /* ===== (v391) SUR PC, LES CARTES DE L'ACCUEIL EN DEUX COLONNES =====
      (« Dis-moi si tu le veux. » — « Oui, si tu penses que c'est bien. ») Sur
      un portable (1 440 × 790, MacBook Air), cinq cartes l'une sous l'autre
@@ -10118,6 +10120,8 @@ const TEXTES = {
     "Le serveur ne répond pas. Réessaie dans un instant.":"The server isn't responding. Try again in a moment.",
     "Passe plutôt par ton adresse e-mail.":"Use your e-mail address instead.",
     "Pas de réseau. La sauvegarde reprendra toute seule.":"No connection. Saving will resume on its own.",
+    "Le serveur refuse ta sauvegarde. Ta progression reste sur cet appareil\u00a0: garde le jeu installé.":"The server is refusing your save. Your progress is still on this device: keep the game installed.",
+    "Ta progression n'est plus sauvegardée en ligne depuis plusieurs jours. Vérifie ta connexion.":"Your progress hasn't been saved online for several days. Check your connection.",
     "Sauvegardé à l'instant":"Saved just now",
     "Sauvegardé il y a {n} min":"Saved {n} min ago",
     "Sauvegardé il y a {n} h":"Saved {n}h ago",
@@ -11305,6 +11309,8 @@ const TEXTES = {
     "Le serveur ne répond pas. Réessaie dans un instant.":"El servidor no responde. Inténtalo de nuevo en un momento.",
     "Passe plutôt par ton adresse e-mail.":"Usa mejor tu correo electrónico.",
     "Pas de réseau. La sauvegarde reprendra toute seule.":"Sin conexión. El guardado se reanudará solo.",
+    "Le serveur refuse ta sauvegarde. Ta progression reste sur cet appareil\u00a0: garde le jeu installé.":"El servidor rechaza tu guardado. Tu progreso sigue en este dispositivo: no borres el juego.",
+    "Ta progression n'est plus sauvegardée en ligne depuis plusieurs jours. Vérifie ta connexion.":"Tu progreso no se guarda en línea desde hace varios días. Revisa tu conexión.",
     "Sauvegardé à l'instant":"Guardado ahora mismo",
     "Sauvegardé il y a {n} min":"Guardado hace {n} min",
     "Sauvegardé il y a {n} h":"Guardado hace {n} h",
@@ -12232,7 +12238,13 @@ document.addEventListener("pointerdown", (e)=>{
      voile s'efface. Le petit éclair pâle à la fin, celui-là même que ce bloc
      devait chasser. On fige donc la teinte par défaut, elle aussi. */
   try{
-    const teinte = getComputedStyle(b).getPropertyValue("--press-tint").trim() || "rgba(0,0,0,0.07)";
+    /* (v435) CE QUI S'ENFONCE NE SE GRISE PLUS. « Est-ce qu'on ne devrait pas retirer le fait qu'il
+       devienne gris foncé, et juste garder l'animation que le bouton s'enfonce ? » Deux signes pour un
+       seul geste : le mouvement suffit, et la couleur reste nette. Ce qui n'a pas de rebord (une ligne,
+       un onglet, une bulle) ne bouge pas : sa teinte reste son seul signe. Même règle que le mouvement
+       (voir UN BOUTON S'ENFONCE) : on lit le rebord sur le bouton. */
+    const cs = getComputedStyle(b), monte = rebordDe(cs) >= 2 && !b.matches(SANS_ENFONCER);
+    const teinte = monte ? "transparent" : cs.getPropertyValue("--press-tint").trim() || "rgba(0,0,0,0.07)";
     b.style.setProperty("--press-tint", teinte);
   }catch(e){}
   /* L'ENCRE PART DU DOIGT : sur une puce de choix, on note où il s'est posé.
@@ -30215,6 +30227,45 @@ async function deconnexion(){
    qu'on a lue : si quelqu'un est passé entre-temps (l'autre téléphone du même
    joueur), le serveur ne touche à rien et rend l'état courant. On refusionne
    dessus et on retente. Personne n'écrase personne. */
+/* ===== (v435) UNE SAUVEGARDE REFUSÉE N'EST PAS UNE PANNE DE RÉSEAU =====
+   « Rajoute-moi mes flammes, je les ai perdues juste en me connectant
+     ailleurs, et fais en sorte que cela ne se produise plus. » (Taylor)
+   La fusion n'avait rien perdu : la sauvegarde n'était plus montée depuis
+   vingt jours. Le serveur refusait tout ce qui dépassait 200 000 caractères
+   (une limite posée à la main, absente du projet), les joueurs les plus
+   assidus en font 540 000, et le jeu répondait « Pas de réseau. La sauvegarde
+   reprendra toute seule. » Elle ne reprenait jamais ; un autre appareil
+   retrouvait donc un vieux compte, et sa flamme éteinte.
+   Trois choses, pour que cela n'arrive plus :
+     1. un refus se dit, et se note dans les rapports de bug, avec sa raison ;
+     2. L'ESSENTIEL PASSE QUAND MÊME : si le tout est refusé, on repose sans
+        les deux listes lourdes (le carnet et les questions vues restent celles
+        que le serveur a déjà) — la série, les livres, les gemmes et le
+        Parcours ne sont plus otages du poids du reste ;
+     3. une progression qui ne monte plus depuis deux jours se signale, une
+        fois par jour, quelle qu'en soit la raison. */
+const CLE_SAUVE_OK = "bt_sauve_ok", CLE_SAUVE_DIT = "bt_sauve_dit", SAUVE_RETARD = 2 * 86400000;
+function lireInstant(k){ try{ return +localStorage.getItem(k) || 0; }catch(e){ return 0; } }
+function poserInstant(k, t){ try{ localStorage.setItem(k, String(t)); }catch(e){} }
+function sauvegardePassee(){ compte.message = ""; poserInstant(CLE_SAUVE_OK, Date.now()); }
+function estUnRefus(erreur){
+  const code = String((erreur && erreur.code) || "");
+  return !!code && !/^PGRST3/.test(code);          // PGRST3xx : un jeton périmé, il se renouvelle seul
+}
+function sauvegardeRatee(erreur, taille){
+  const refus = estUnRefus(erreur);
+  compte.message = refus ? T("Le serveur refuse ta sauvegarde. Ta progression reste sur cet appareil\u00a0: garde le jeu installé.")
+                         : T("Pas de réseau. La sauvegarde reprendra toute seule.");
+  /* Technique, jamais montré : en anglais, comme les autres lignes des rapports. */
+  if(refus) noterErreur("save refused: " + erreur.code + " " + String(erreur.message || "").slice(0, 120) + (taille ? " (" + taille + " chars)" : ""), "compte");
+  const ok = lireInstant(CLE_SAUVE_OK);
+  if(!ok) poserInstant(CLE_SAUVE_OK, Date.now());   // on compte à partir de la première fois
+  const retard = ok && Date.now() - ok > SAUVE_RETARD;
+  if((refus || retard) && Date.now() - lireInstant(CLE_SAUVE_DIT) > 20 * 3600000){
+    poserInstant(CLE_SAUVE_DIT, Date.now());
+    try{ showMiniToast(refus ? compte.message : T("Ta progression n'est plus sauvegardée en ligne depuis plusieurs jours. Vérifie ta connexion.")); }catch(e){}
+  }
+}
 const SYNCHRO_ESSAIS = 3;
 async function synchroniser(){
   if(compte.occupe || !compteConnecte()) return null;
@@ -30225,7 +30276,7 @@ async function synchroniser(){
   try{
     for(let essai = 0; essai < SYNCHRO_ESSAIS; essai++){
       const lu = await supa.from("sauvegardes").select("donnees,revision,maj").eq("id", moi).maybeSingle();
-      if(lu.error && lu.error.code !== "PGRST116"){ compte.message = T("Pas de réseau. La sauvegarde reprendra toute seule."); break; }
+      if(lu.error && lu.error.code !== "PGRST116"){ sauvegardeRatee(lu.error); break; }
       const distant = (lu.data && lu.data.donnees) || null;
       const revision = (lu.data && +lu.data.revision) || 0;
       /* LE SEUL POINT OÙ LE DISTANT ENTRE : par la fusion, jamais autrement. */
@@ -30243,23 +30294,31 @@ async function synchroniser(){
         fait = sur;
         const t = Date.parse((lu.data && lu.data.maj) || "");
         compte.derniere = Number.isFinite(t) ? Math.min(t, Date.now()) : (compte.derniere || Date.now());
-        compte.message = "";
+        sauvegardePassee();
         break;
       }
-      const pose = await supa.rpc("poser_sauvegarde", { p_donnees: sur, p_revision: revision });
-      if(pose.error){ compte.message = T("Pas de réseau. La sauvegarde reprendra toute seule."); break; }
+      let pose = await supa.rpc("poser_sauvegarde", { p_donnees: sur, p_revision: revision }), allegee = false;
+      if(pose.error && estUnRefus(pose.error)){
+        /* L'essentiel, sans les deux listes lourdes : celles du serveur restent telles quelles. */
+        sauvegardeRatee(pose.error, JSON.stringify(sur).length);
+        const d = distant || {};
+        pose = await supa.rpc("poser_sauvegarde", { p_donnees: Object.assign({}, sur, { carnet: d.carnet || [], vues: d.vues || [] }), p_revision: revision });
+        if(pose.error) break;
+        allegee = true;
+      }
+      if(pose.error){ sauvegardeRatee(pose.error); break; }
       const rendu = (Array.isArray(pose.data) ? pose.data[0] : pose.data) || {};
       /* LE SERVEUR DIT S'IL A ÉCRIT, ON NE LE DEVINE PAS. Comparer les
          révisions ne suffisait pas : si l'autre téléphone écrit exactement une
          fois entre notre lecture et notre repose, la révision avance d'un —
          exactement comme l'aurait fait notre propre écriture. On aurait cru
          avoir sauvegardé sans rien avoir posé. */
-      if(rendu.ecrit === true){ fait = sur; compte.derniere = Date.now(); compte.message = ""; break; }
+      if(rendu.ecrit === true){ fait = sur; compte.derniere = Date.now(); if(allegee) compte.message = ""; else sauvegardePassee(); break; }
       /* Conflit : le serveur nous rend son état AVEC ses données. On refusionne
          dessus tout de suite — c'est exactement le cas « deux téléphones ». */
       if(rendu.donnees) appliquerSauvegarde(rendu.donnees);
     }
-  }catch(e){ compte.message = T("Pas de réseau. La sauvegarde reprendra toute seule."); }
+  }catch(e){ sauvegardeRatee(null); }
   compte.occupe = false;
   majCarteCompte();
   return fait;
