@@ -17729,11 +17729,16 @@ async function relayerNiveau(menage){
      qu'il prend sur ce téléphone, appris au fil des relais). */
   const tour = mf.pcm.length / 2 / MUSIQUE_SR, p0 = a.currentTime, pts = suiteNiveau(p0, tour);
   const rode = mf.avance != null;      // ce téléphone a déjà appris à caler ses deux lecteurs (voir preparerRelais)
-  let env = null, pente = null, debutPente = Infinity;
+  let env = null, pente = null, debutPente = Infinity, souffle = 0;
   if(!(propre && niveau === mf.niveau && pts.length === 1)){
     const dernier = pts[pts.length - 1], ecartDb = Math.abs(20 * Math.log10(Math.max(0.01, niveau) / Math.max(0.01, dernier[1])));
     debutPente = Math.max(p0 + mf.prevu, dernier[0]);
-    pts.push([debutPente, dernier[1]], [debutPente + Math.min(0.6, 0.22 + 0.016 * ecartDb), niveau]);
+    /* Un vrai fondu : il part doucement et se pose doucement. Un relais qui arrive un souffle après le départ
+       ne fait donc aucune marche. Écrit en petits pas droits : une pente reprise en route se recoupe pareil. */
+    const long = Math.min(0.6, 0.26 + 0.016 * ecartDb), q0 = Math.sqrt(dernier[1]), q1 = Math.sqrt(niveau);
+    souffle = long * 0.14;
+    pts.push([debutPente, dernier[1]]);
+    for(let j = 1; j <= 12; j++){ const t = j / 12, q = q0 + (q1 - q0) * t * t * (3 - 2 * t); pts.push([debutPente + long * t, j < 12 ? q * q : niveau]); }
     env = { ref:p0, pts };
     const fin = pts[pts.length - 1][0] - p0, pas = Math.round(MUSIQUE_SR * 0.004), combien = Math.ceil(fin * MUSIQUE_SR / pas) + 2, g = new Float32Array(combien);
     for(let j = 0; j < combien; j++) g[j] = niveauPente(pts, p0 + j * pas / MUSIQUE_SR) / mf.norm;
@@ -17774,11 +17779,11 @@ async function relayerNiveau(menage){
       const m = [];
       for(let q = 0; q < 3; q++){ m.push(ecart()); await dormirSon(25); }
       m.sort((x, y)=> x - y); d = m[1];
-      if(Math.abs(d) <= 0.012) break;
+      if(Math.abs(d) <= 0.016) break;   // (v438) 16 ms, au moment le plus calme : personne ne les entend, et le curseur répond plus vite
       avance = Math.max(-0.2, Math.min(0.4, avance - d));
     }
     if(!toujours()) throw 1;
-    if(Math.abs(d) <= 0.012) mf.avance = avance;
+    if(Math.abs(d) <= 0.016) mf.avance = avance - d / 2;   // … et le relais suivant part de mieux en mieux calé
     /* Le moment le plus calme du quart de seconde qui vient. Si iOS a
        arrêté le premier en lançant le second, la voix passe tout de suite. */
     /* (v438) … et toujours avant que la pente commence. Pour le ménage, rien ne presse : le plus calme des
@@ -17791,11 +17796,11 @@ async function relayerNiveau(menage){
       if(!toujours()) throw 1;
     }
     const mis = modSon(a.currentTime - p0, tour);
-    if(env && !a.paused && p0 + mis > debutPente + 0.05 && rode && !mf.retard){   // trop lent : la pente a commencé sans nous, on la replace plus loin
+    if(env && !a.paused && p0 + mis > debutPente + souffle && rode && !mf.retard){   // trop lent : la pente a commencé sans nous, on la replace plus loin
       mf.retard = 1; mf.prevu = Math.min(1.6, mis + 0.15); mf.relaisEncore = true; throw 1;
     }
     mf.retard = 0;
-    if(env) mf.prevu = Math.max(0.35, Math.min(1.9, Math.max(mis + 0.07, mf.prevu * 0.75)));
+    if(env) mf.prevu = Math.max(0.35, Math.min(1.9, Math.max(mis + 0.1, mf.prevu * 0.8)));
     if(b.paused){ echec = true; throw 3; }
     mf.relaisJournal.push({ ecart:Math.round(ecart() * 1000), niveau }); if(mf.relaisJournal.length > 12) mf.relaisJournal.shift();
     /* LA VOIX PASSE. Le second se fait entendre ; le premier ne se tait
