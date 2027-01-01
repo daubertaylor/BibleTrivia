@@ -10079,6 +10079,8 @@ const TEXTES = {
     "Ta dernière visite":"Your last visit",
     "est notée, et seul le serveur s'en sert : après 90 jours sans toi, un groupe dont tu es propriétaire passe à quelqu'un d'autre.":"is recorded, and only the server uses it: after 90 days without you, a group you own passes to someone else.",
     "La modération":"Moderators",
+    "Le support":"Support",
+    "reçoit ta demande avec la version du jeu, ton type d'appareil et ta série. Il voit aussi la date de ta dernière sauvegarde et la série qu'elle contient, et te répond dans le jeu.":"receives your request with the game version, your type of device and your streak. It also sees the date of your last save and the streak it holds, and answers you in the game.",
     "peut lire les groupes et y écrire (signé « La modération »), pour faire respecter les règles. Elle lit aussi les messages que tu lui écris depuis le jeu, et te répond dans le jeu.":"can read groups and write in them (signed “Moderators”) to enforce the rules. They also read the messages you write to them from the game, and reply in the game.",
     "Au nom de la modération…":"On behalf of moderators…",
     "Avec {noms}":"With {noms}",
@@ -11312,6 +11314,8 @@ const TEXTES = {
     "Ta dernière visite":"Tu última visita",
     "est notée, et seul le serveur s'en sert : après 90 jours sans toi, un groupe dont tu es propriétaire passe à quelqu'un d'autre.":"queda registrada y solo la usa el servidor: tras 90 días sin ti, un grupo del que eres titular pasa a otra persona.",
     "La modération":"La moderación",
+    "Le support":"El soporte",
+    "reçoit ta demande avec la version du jeu, ton type d'appareil et ta série. Il voit aussi la date de ta dernière sauvegarde et la série qu'elle contient, et te répond dans le jeu.":"recibe tu solicitud con la versión del juego, tu tipo de dispositivo y tu racha. También ve la fecha de tu última copia guardada y la racha que contiene, y te responde en el juego.",
     "peut lire les groupes et y écrire (signé « La modération »), pour faire respecter les règles. Elle lit aussi les messages que tu lui écris depuis le jeu, et te répond dans le jeu.":"puede leer los grupos y escribir en ellos (firmado «La moderación») para hacer cumplir las reglas. También lee los mensajes que le escribes desde el juego, y te responde en el juego.",
     "Au nom de la modération…":"Como moderación…",
     "Avec {noms}":"Con {noms}",
@@ -13329,7 +13333,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v434";
+const VERSION_JEU = "v435";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -13814,7 +13818,7 @@ function reduirePartie(){
   const ecran = ecranDeDiscussion();
   const p = ecran ? Array.prototype.find.call(ecran.querySelectorAll(":scope > .grp-partie"), x => !x._part) : null;
   const h0 = p ? p.getBoundingClientRect().height : 0;
-  if(p){ clearTimeout(p._finMorph); ["height", "transition", "overflow", "margin-bottom", "opacity"].forEach(k => p.style.removeProperty(k)); }
+  if(p){ clearTimeout(p._finMorph); ["height", "transition", "overflow", "margin-bottom", "padding-top", "padding-bottom", "opacity"].forEach(k => p.style.removeProperty(k)); }
   net.filReduit = !net.filReduit;
   majPanneauPartie();
   if(p && p.isConnected && h0 > 0) morpherCarte(p, h0);
@@ -27737,10 +27741,11 @@ function montrerLeconCourante(el){
    (banc-essai/defilement-pareil.js). Un doigt posé, une molette, et il rend
    la main tout de suite, comme l'original. */
 const DEFIL_CHROME = /\bChrom(?:e|ium)\/\d/.test(navigator.userAgent);
-const courbeDefil = (()=>{                     // cubic-bezier(0.4, 0, 0, 1)
-  const X = t => 3 * (1 - t) * (1 - t) * t * 0.4 + t * t * t, Y = t => 3 * (1 - t) * t * t + t * t * t;
-  return (x)=>{ if(x <= 0) return 0; if(x >= 1) return 1; let a = 0, b = 1; for(let i = 0; i < 30; i++){ const m = (a + b) / 2; if(X(m) < x) a = m; else b = m; } return Y((a + b) / 2); };
-})();
+function faireCourbe(x1, y1, x2, y2){           // cubic-bezier(x1, y1, x2, y2), calculée ici
+  const B = (a, b, t) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+  return (x)=>{ if(x <= 0) return 0; if(x >= 1) return 1; let a = 0, b = 1; for(let i = 0; i < 30; i++){ const m = (a + b) / 2; if(B(x1, x2, m) < x) a = m; else b = m; } return B(y1, y2, (a + b) / 2); };
+}
+const courbeDefil = faireCourbe(0.4, 0, 0, 1);
 function dureeDefil(distance){ return Math.min(Math.sqrt(Math.abs(distance)) / 60, 1.5) * 1000; }
 const glisses = new WeakMap();
 function arreterGlisse(z){ const g = z && glisses.get(z); if(g) g.fin(); }
@@ -30735,22 +30740,25 @@ function replierCarte(el){
   const ms = msPli(), h0 = el.offsetHeight;
   el.style.transition = "none"; el.style.overflow = "clip"; el.style.height = h0 + "px";
   void el.offsetHeight;
-  el.style.transition = "height " + tempoPli() + ", margin-bottom " + tempoPli() + ", opacity 0.25s ease";
-  el.style.height = "0px"; el.style.marginBottom = "0px"; el.style.opacity = "0";
+  el.style.transition = ["height", "margin-bottom", "padding-top", "padding-bottom"].map(k => k + " " + tempoPli()).join(", ") + ", opacity 0.25s ease";
+  el.style.height = "0px"; el.style.marginBottom = "0px"; el.style.paddingTop = "0px"; el.style.paddingBottom = "0px"; el.style.opacity = "0";
   try{ glassSuivre(ms + 120); }catch(e){}
   setTimeout(()=>{ try{ el.remove(); glassTrack(); fitScroll(); }catch(e){} }, ms + 40);
 }
 function deplierCarte(el){
   if(!el || !el.isConnected) return;
-  const ms = msPli(), h1 = el.offsetHeight, mb = getComputedStyle(el).marginBottom;
+  /* (v435) La marge intérieure s'ouvre avec le reste : une carte de hauteur
+     nulle gardait ses 23 px de marges, posés d'un coup à la première image —
+     tout ce qui est dessous sautait d'autant avant de glisser. */
+  const cs = getComputedStyle(el), ms = msPli(), h1 = el.offsetHeight, mb = cs.marginBottom, pt = cs.paddingTop, pb = cs.paddingBottom;
   el.style.transition = "none"; el.style.overflow = "clip";
-  el.style.height = "0px"; el.style.marginBottom = "0px"; el.style.opacity = "0";
+  el.style.height = "0px"; el.style.marginBottom = "0px"; el.style.paddingTop = "0px"; el.style.paddingBottom = "0px"; el.style.opacity = "0";
   void el.offsetHeight;
-  el.style.transition = "height " + tempoPli() + ", margin-bottom " + tempoPli() + ", opacity 0.3s ease 0.08s";
-  el.style.height = h1 + "px"; el.style.marginBottom = mb; el.style.opacity = "1";
+  el.style.transition = ["height", "margin-bottom", "padding-top", "padding-bottom"].map(k => k + " " + tempoPli()).join(", ") + ", opacity 0.3s ease 0.08s";
+  el.style.height = h1 + "px"; el.style.marginBottom = mb; el.style.paddingTop = pt; el.style.paddingBottom = pb; el.style.opacity = "1";
   try{ glassTrack(); glassSuivre(ms + 120); }catch(e){}
   setTimeout(()=>{
-    ["height","transition","overflow","margin-bottom","opacity"].forEach(k => el.style.removeProperty(k));
+    ["height","transition","overflow","margin-bottom","padding-top","padding-bottom","opacity"].forEach(k => el.style.removeProperty(k));
     try{ glassTrack(); fitScroll(); }catch(e){}
   }, ms + 140);
 }
@@ -35136,10 +35144,10 @@ function renderGroupe(){
          rétréci : le lire comme un geste faisait lâcher le bas en plein
          milieu de la montée du clavier (mesuré : 243 px de fil perdus). */
       z.addEventListener("scroll", ()=>{
-        if(performance.now() - (z._redim || 0) < 200) return;
+        if(z._gagne || performance.now() - (z._redim || 0) < 200) return;
         z._enBas = z.scrollHeight - z.scrollTop - z.clientHeight < 40;
       }, { passive:true });
-      try{ new ResizeObserver(()=>{ z._redim = performance.now(); if(z._enBas) z.scrollTop = z.scrollHeight; }).observe(z); }catch(e){}
+      try{ new ResizeObserver(()=>{ z._redim = performance.now(); if(z._enBas) z.scrollTop = z.scrollHeight - z.clientHeight - retardFil(z); }).observe(z); }catch(e){}
     }
   };
   return el;
@@ -35524,8 +35532,48 @@ async function envoyerSondage(btn){
                  genre:T("Les sondages arrivent bientôt dans ce groupe."), muet:T("Tu es en sourdine.") };
   dire(mots[r.erreur] || T("Le sondage n'est pas parti. Réessaie."));
 }
+/* ===== (v435) LE FIL GAGNE LE BAS EN GLISSANT =====
+   « Quand j'ouvre le truc pour jouer directement depuis une discussion,
+     l'écran se sépare en deux : je ne veux pas que ça saute dans la partie
+     du bas, que ça apparaisse d'un coup. »
+   Filmé, image par image : la carte de la partie s'ouvrait bien en glissant,
+   mais l'invitation, elle, arrivait au bas du fil d'un bloc — et tout ce
+   qu'on lisait remontait de 107 px dans la même image. Chaque message reçu
+   faisait pareil, de la hauteur de sa bulle. Le fil part maintenant d'où il
+   était, et gagne le bas sur la courbe des plis : ce qu'on lisait monte en
+   glissant, la bulle entre par le bas. Le reste à parcourir (« retard ») est
+   le même pour tous ceux qui tiennent le fil au bas — la carte qui s'ouvre,
+   le clavier qui monte : les deux mouvements s'ajoutent, sans se battre. Un
+   doigt posé, et le fil ne bouge plus. Trop de messages d'un coup (plus d'un
+   écran) ou l'app en arrière-plan : on est au bas tout de suite. */
+const GAGNE_MS = 380;
+const courbeGain = faireCourbe(0.2579, 0.2731, 0.1056, 1);      // celle de --tr-plie
+function retardFil(z){
+  const g = z && z._gagne; if(!g) return 0;
+  const x = (performance.now() - g.t0) / GAGNE_MS;
+  return x >= 1 ? 0 : g.de * (1 - courbeGain(x));
+}
+function gagnerLeBas(z){
+  const de = z.scrollHeight - z.clientHeight - z.scrollTop;
+  arreterGlisse(z);
+  if(de < 2 || de > z.clientHeight || document.hidden){ z._gagne = null; z.scrollTop = z.scrollHeight; return; }
+  const g = z._gagne = { t0:performance.now(), de };
+  if(!z._lache){
+    z._lache = ()=>{ z._gagne = null; };
+    ["touchstart", "wheel"].forEach(n => z.addEventListener(n, z._lache, { passive:true }));
+  }
+  const pas = ()=>{
+    if(z._gagne !== g || !z.isConnected) return;
+    const r = retardFil(z);
+    z.scrollTop = z.scrollHeight - z.clientHeight - r;
+    if(r > 0){ requestAnimationFrame(pas); return; }
+    z._gagne = null; voilerFil(z);
+  };
+  requestAnimationFrame(pas);
+}
 function descendreFil(doux){
   const z = document.getElementById("fil");
+  if(z && z._gagne){ montrerFilBas(false); return; }      // il y va déjà
   if(z){ if(doux) glisserVers(z, z.scrollHeight); else { arreterGlisse(z); z.scrollTop = z.scrollHeight; } voilerFil(z); }
   montrerFilBas(false);
 }
@@ -35536,7 +35584,7 @@ function montrerFilBas(vu, nouveaux){
   else if(nouveaux) b.classList.add("nouveaux");
 }
 function surDefilementFil(z){
-  const reste = z.scrollHeight - z.scrollTop - z.clientHeight;
+  const reste = z.scrollHeight - z.scrollTop - z.clientHeight - retardFil(z);
   if(reste < 40) montrerFilBas(false);
   else if(reste > z.clientHeight * 0.8) montrerFilBas(true);
   voilerFil(z);
@@ -35544,7 +35592,7 @@ function surDefilementFil(z){
 /* Le voile suit ce qui reste à lire, en haut comme en bas. */
 function voilerFil(z){
   if(!z) return;
-  const h = z.scrollTop > 2, b = z.scrollHeight - z.scrollTop - z.clientHeight > 2;
+  const h = z.scrollTop > 2, b = z.scrollHeight - z.scrollTop - z.clientHeight - retardFil(z) > 2;
   if(z.classList.contains("voile-h") !== h) z.classList.toggle("voile-h", h);
   if(z.classList.contains("voile-b") !== b) z.classList.toggle("voile-b", b);
 }
@@ -35661,11 +35709,17 @@ function dernierMessageDuFil(z){
   return n;
 }
 function poserFil(z, html){
-  const enBas = z.scrollHeight - z.scrollTop - z.clientHeight < 90;
+  const enBas = z.scrollHeight - z.scrollTop - z.clientHeight - retardFil(z) < 90;
   const haut = z.scrollTop;
-  const avant = dernierMessageDuFil(z);
+  const avant = dernierMessageDuFil(z), vide = !z.querySelector("[data-m]");
   poserSurPlace(z, html);
-  if(enBas) descendreFil(false);
+  if(enBas && !vide){                                  // (v435) voir LE FIL GAGNE LE BAS EN GLISSANT
+    z.scrollTop = haut;
+    /* Un « Vu », une photo : rien de plus à parcourir, la glisse en cours continue. */
+    if(Math.abs(z.scrollHeight - z.clientHeight - haut - retardFil(z)) >= 2) gagnerLeBas(z);
+    montrerFilBas(false);
+  }
+  else if(enBas) descendreFil(false);
   else {
     z.scrollTop = haut;
     if(dernierMessageDuFil(z) > avant) montrerFilBas(true, true);
@@ -35736,7 +35790,12 @@ function poserSurPlace(z, html){
   /* Ce qui arrive : une bulle des autres plus récente que tout ce qui était
      là (pas un ancien message qui réapparaît, comme ceux de quelqu'un qu'on
      débloque), ou la mienne en attente du serveur (identifiant négatif). */
-  z.querySelectorAll(".b-eux [data-m], .b-moi [data-m^='-']").forEach(e => {
+  /* (v435) Et la mienne quand elle vient du serveur sans être passée par là :
+     l'invitation d'une partie, un message écrit sur un autre téléphone. Si une
+     bulle en attente vient d'être confirmée, c'est elle : elle est déjà posée. */
+  const encore = new Set(Array.from(z.querySelectorAll("[data-m]"), e => e.getAttribute("data-m")));
+  const confirmee = Array.from(connus).some(k => +k < 0 && !encore.has(k));
+  z.querySelectorAll(".b-eux [data-m], .b-sys[data-m], .b-moi " + (confirmee ? "[data-m^='-']" : "[data-m]")).forEach(e => {
     const k = e.getAttribute("data-m");
     if(!connus.has(k) && !e._arrive && (+k < 0 || +k > plusHaut)) arriver(e, performance.now());
   });
@@ -39555,6 +39614,7 @@ function ouvrirConfidentialite(){
     ["Les autres voient", "ton nom, ta couleur, ta photo et, dans tes groupes, tes messages et tes chiffres de jeu (livres maîtrisés, objectifs)."],
     ["Ta dernière visite", "est notée, et seul le serveur s'en sert : après 90 jours sans toi, un groupe dont tu es propriétaire passe à quelqu'un d'autre."],
     ["La modération", "peut lire les groupes et y écrire (signé « La modération »), pour faire respecter les règles. Elle lit aussi les messages que tu lui écris depuis le jeu, et te répond dans le jeu."],
+    ["Le support", "reçoit ta demande avec la version du jeu, ton type d'appareil et ta série. Il voit aussi la date de ta dernière sauvegarde et la série qu'elle contient, et te répond dans le jeu."],
     ["Les rapports de bug,", "s'ils sont activés, n'envoient que l'erreur, rien sur toi."],
     ["La publicité", "est actuellement désactivée : aucune annonce n'est affichée et aucun cookie publicitaire n'est déposé."],
     ["Jamais", "de revente de tes données."],
