@@ -37115,8 +37115,9 @@ function allerAuMessage(id){
     /* (v378) Juste après un appui long au doigt, un « pointerdown » de souris
        n'est pas un nouveau geste : c'est l'écho du lâcher (un téléphone ou une
        tablette qui rejoue le toucher). Il ne relance ni l'appui long, ni le
-       clic qu'on vient d'avaler. */
-    if(leve && e.pointerType !== "touch" && performance.now() - leve < 450) return;
+       clic qu'on vient d'avaler. (v433) Et il n'atteint pas le menu : sa poignée
+       répond à l'appui, pas au clic, et l'écho tombé dessus le refermait. */
+    if(leve && e.pointerType !== "touch" && performance.now() - leve < 450){ e.stopPropagation(); return; }
     leve = 0; tenu = false;
     if(e.pointerType === "mouse" && e.button !== 0) return;
     const b = e.target && e.target.closest ? e.target.closest(".b-bulle") : null;

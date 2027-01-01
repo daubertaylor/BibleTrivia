@@ -101,6 +101,21 @@ const attends = (ms) => new Promise(r => setTimeout(r, ms));
   await attends(800);
   const e5 = await etat();
   dit('toucher annulé après l\'ouverture : le clic qui suit ne referme rien et n\'ouvre pas le récap', e5.ouvert && !e5.recap, JSON.stringify(e5));
+  /* 5 bis. (v433) Le même écho, où qu'il tombe : sur la poignée du menu, puis sur sa première action. */
+  for (const [ou, sel] of [['la poignée', '#grpActionsVeil .sheet-grab'], ['une action', '#grpActionsVeil .grp-act-l']]) {
+    await fermer(); b = await carte(); await attends(250);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x, y: b.y }] });
+    await attends(900);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    const c = await p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: c.x, y: c.y, button: 'left', clickCount: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: c.x, y: c.y, button: 'left', clickCount: 1 });
+    await attends(800);
+    const e = await etat();
+    dit('… même tombé sur ' + ou + ' du menu, qui reste ouvert', e.ouvert && !e.recap, JSON.stringify(e));
+    /* Le geste suivant, lui, compte : toucher la poignée referme. */
+    if (ou === 'la poignée') { await p.touchscreen.tap(c.x, c.y); await attends(700); const f = await etat(); dit('… et le vrai toucher d\'après referme bien le menu', !f.ouvert, JSON.stringify(f)); }
+  }
   await fermer();
   /* 3 */
   await p.evaluate(() => { state.screen = 'mode'; render(); });
