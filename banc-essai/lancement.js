@@ -41,6 +41,12 @@ let ko = 0; const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK
       env('pointerdown'); await d(260); const bas = [h(b) - b0, h(x) - x0, h(y) - y0]; env('pointerup'); let pire = 0; for (let i = 0; i < 24; i++) { await d(12); pire = Math.max(pire, Math.abs((h(b) - b0) - (h(x) - x0))); } await d(200); return { bas: bas.map(v => +v.toFixed(2)), fin: [h(b) - b0, h(x) - x0].map(v => +v.toFixed(2)), pire: +pire.toFixed(2), n: P.length }; });
     dit('4. la croix descend et remonte avec son joueur', r.n === 3 && r.bas[0] >= 2 && Math.abs(r.bas[0] - r.bas[1]) < 0.2 && r.bas[2] === 0 && r.pire < 0.5 && Math.abs(r.fin[0]) < 0.1 && Math.abs(r.fin[1]) < 0.1, JSON.stringify(r));
   } catch (e) { ko++; console.log('  KO  le banc a échoué : ' + e.message.slice(0, 400)); }
+  /* Ce qu'Android montre avant la page : l'icône « any » du manifeste, posée sur la couleur du manifeste. */
+  try {
+    const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..'), man = JSON.parse(fs.readFileSync(path.join(R, 'manifest.json'), 'utf8')), any = man.icons.filter(x => x.purpose === 'any'), p = await nav.newPage();
+    const r = await p.evaluate(async (L) => { const o = []; for (const [n, u] of L) { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'), t = c.width = c.height = i.naturalWidth, g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, t, t).data; let x0 = t, x1 = 0, y0 = t, y1 = 0, bord = 0; for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) if (d[(y * t + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); if (!x || !y || x === t - 1 || y === t - 1) bord++; } o.push({ n, t, bord, large: +((x1 - x0) / t).toFixed(3), milieu: +((y0 + y1) / 2 / t).toFixed(3) }); } return o; }, any.map(x => [x.src, 'data:image/png;base64,' + fs.readFileSync(path.join(R, x.src)).toString('base64')]));
+    dit('4 bis. Android : la tête entière, sans carré, à la taille du chargement', man.background_color === '#0FA968' && r.length === 3 && r.every(x => !x.bord && Math.abs(x.large - 0.735) < 0.02 && Math.abs(x.milieu - 0.389) < 0.02), JSON.stringify(r));
+  } catch (e) { dit('4 bis. Android : la tête entière, sans carré', false, e.message.slice(0, 200)); }
   dit('5. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));
   await nav.close(); console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — le lancement est net'); process.exit(ko ? 1 : 0);
 })();
