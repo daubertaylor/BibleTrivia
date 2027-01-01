@@ -156,6 +156,9 @@ def date_page(cle, contenu):
     d = a["date"] if a and a.get("empreinte") == h and a.get("date", "9") <= DATE else DATE
     DATES_NEUVES[cle] = {"date": d, "empreinte": h}
     return d
+NOM_DESSINE = '<span class="nom-lu">Yada</span>' + open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site", "nom.svg"), encoding="utf-8").read().strip().replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg class="nom-yada"').replace(' fill="#0FA968"', ' aria-hidden="true"')
+
+
 def habille(doc):
     """(v433) Ce qui ne compte pas comme un changement de la page, ajouté APRÈS son
     empreinte (voir date_page) : l'année du bas de page, et l'écoute du toucher sans
@@ -164,7 +167,9 @@ def habille(doc):
     if an > "2026": doc = doc.replace("© 2026 Yada", "© 2026–" + an + " Yada")
     # (v435) L'image des liens partagés (contenu/icones.js) : ici, pour que les pages
     # dont rien d'autre ne change gardent leur date.
-    doc = doc.replace("site/partage.jpg", "site/apercu-yada.jpg")
+    doc = doc.replace("site/partage.jpg", "site/partage-yada.jpg")
+    # (v439) Le nom dessiné (contenu/nom.js) dans le bandeau ; le mot reste écrit, pour qui écoute la page.
+    doc = doc.replace('width="34" height="34">Yada</a>', 'width="34" height="34">' + NOM_DESSINE + "</a>")
     return doc.replace("<body>", '<body ontouchstart="">', 1)
 def titre_court(candidats):
     """(v380) Le premier titre qui tient dans ce que Google montre (60 signes)."""

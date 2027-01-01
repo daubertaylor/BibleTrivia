@@ -1,9 +1,9 @@
 /* L'ÉCRAN DE CHARGEMENT (v436) : la tête du caméléon seule, de face, refermée sous le menton, les deux yeux
-   en calques (ils bougent chacun de leur côté), et « Yada » en tracé (la Poppins 700 du jeu, sans attendre
-   la police). Le même fragment sert à la page (#depart, dans index.html), aux images de lancement de
+   en calques (ils bougent chacun de leur côté), et « Yada » en tracé (voir contenu/nom.js : aucune police à
+   attendre). Le même fragment sert à la page (#depart, dans index.html), aux images de lancement de
    l'iPhone et à l'image des liens partagés (voir contenu/icones.js).
    Usage : node contenu/depart.js   écrit le fragment et ses règles, à reporter dans index.html */
-const mot = {"d": ["M664 58 421 528V760H250V528L7 58H201L337 352L472 58Z", "M905 194Q964 194 1008 218Q1053 242 1077 281V202H1248V760H1077V681Q1052 720 1008 744Q963 768 904 768Q836 768 780 732Q724 697 692 632Q659 566 659 480Q659 394 692 329Q724 264 780 229Q836 194 905 194ZM955 343Q904 343 868 380Q833 416 833 480Q833 544 868 582Q904 619 955 619Q1006 619 1042 582Q1077 545 1077 481Q1077 417 1042 380Q1006 343 955 343Z", "M1576 194Q1631 194 1676 217Q1722 240 1748 279V20H1919V760H1748V680Q1724 720 1680 744Q1635 768 1576 768Q1507 768 1451 732Q1395 697 1362 632Q1330 566 1330 480Q1330 394 1362 329Q1395 264 1451 229Q1507 194 1576 194ZM1626 343Q1575 343 1540 380Q1504 416 1504 480Q1504 544 1540 582Q1575 619 1626 619Q1677 619 1712 582Q1748 545 1748 481Q1748 417 1712 380Q1677 343 1626 343Z", "M2247 194Q2306 194 2350 218Q2395 242 2419 281V202H2590V760H2419V681Q2394 720 2350 744Q2305 768 2246 768Q2178 768 2122 732Q2066 697 2034 632Q2001 566 2001 480Q2001 394 2034 329Q2066 264 2122 229Q2178 194 2247 194ZM2297 343Q2246 343 2210 380Q2175 416 2175 480Q2175 544 2210 582Q2246 619 2297 619Q2348 619 2384 582Q2419 545 2419 481Q2419 417 2384 380Q2348 343 2297 343Z"], "w": 2644};   // « Yada », quatre tracés, sur 800 de haut
+const { NOM } = require("./nom.js");   // (v439) le nom dessiné : des lettres taillées, la queue du caméléon au Y
 /* (v437) LES HUMEURS. Le même visage ; seuls changent la couleur (c'est un caméléon), les paupières, le
    regard et la bouche. Les réglages sont ceux de contenu/cameleon.js (HUMEURS), la règle du choix est dans
    le jeu (humeurYada). Les autres bouches attendent dans le dessin, invisibles. */
@@ -59,9 +59,9 @@ const css=`  #depart, .redem-veil{ position:fixed; inset:0; z-index:9000; backgr
   .dp-oeil > b{ position:absolute; left:-50%; right:-50%; top:${pc(-344*0.9,344)}; height:${pc(344*0.9+344*0.24+12,344)}; background:linear-gradient(0deg, var(--h4, #0B5B3C) ${pc(24,344*1.14+12)}, var(--h1, #6FE05A) 0); transform-origin:50% ${pc(344*1.14,344*1.14+12)}; translate:0 var(--pau, 0%); rotate:var(--pente, 0deg); }
   .dp-d > b{ rotate:calc(var(--pente, 0deg) * -1); }
   .dp-oeil > i{ translate:0 var(--reg, 0%); }
-  .dp-mot{ position:absolute; left:50%; bottom:8.4vh; width:calc(var(--dp-l) * 0.98); height:auto; transform:translateX(-50%); display:block; fill:#FFF9EC; }
+  .dp-mot{ position:absolute; left:50%; bottom:calc(8.4vh - var(--dp-l) * ${(0.98*NOM.sous/NOM.l).toFixed(4)}); width:calc(var(--dp-l) * 0.98); height:auto; transform:translateX(-50%); display:block; fill:#FFF9EC; }
 ${humeurs()}`;
-const html=`<span class="dp-tete">${net(tete({sansYeux:1,humeurs:1,attr:'focusable="false"'}))}<span class="dp-oeil dp-g"><i></i><b></b></span><span class="dp-oeil dp-d"><i></i><b></b></span><u></u><u></u><u></u><u></u></span><svg class="dp-mot" viewBox="0 0 ${mot.w} 800" aria-hidden="true">${mot.d.map(d=>`<path d="${d}"/>`).join('')}</svg>`;
+const html=`<span class="dp-tete">${net(tete({sansYeux:1,humeurs:1,attr:'focusable="false"'}))}<span class="dp-oeil dp-g"><i></i><b></b></span><span class="dp-oeil dp-d"><i></i><b></b></span><u></u><u></u><u></u><u></u></span><svg class="dp-mot" viewBox="${NOM.vb}" aria-hidden="true"><path d="${NOM.d}"/></svg>`;
 const TAILLES = [[320, 568, 2], [375, 667, 2], [414, 736, 3], [375, 812, 3], [414, 896, 2], [414, 896, 3], [390, 844, 3], [428, 926, 3], [393, 852, 3], [430, 932, 3], [402, 874, 3], [440, 956, 3], [420, 912, 3], [744, 1133, 2], [768, 1024, 2], [810, 1080, 2], [820, 1180, 2], [834, 1112, 2], [834, 1194, 2], [834, 1210, 2], [1024, 1366, 2], [1032, 1376, 2]];   // les iPhone et iPad : largeur, hauteur, densité
 module.exports = { css, html, tete, TAILLES };
 if(require.main === module) console.log(css + "\n\n" + html);

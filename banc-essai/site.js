@@ -64,8 +64,8 @@ function existe(rel){
     const liensBruts = ((brut.match(/<nav id="liens-site"[^>]*>([\s\S]*?)<\/nav>/) || [])[1] || '').match(/href="([^"]+)"/g) || [];
     const rl = /<div id="rotate-lock" data-nosnippet>/.test(brut);
     dit('1. la page du jeu se présente : description, adresse de référence, image de partage, données structurées, liens du site écrits dans la page, verrou paysage hors des extraits',
-      desc.length >= 110 && desc.length <= 260 && /quiz biblique/i.test(desc) && canon === 'https://yadaquiz.app/' && ogi === 'https://yadaquiz.app/site/apercu-yada.jpg'
-      && fs.existsSync(path.join(RACINE, 'site/apercu-yada.jpg')) && Array.isArray(ld) && ld.some(x => x['@type'] === 'WebApplication') && liensBruts.length >= 5
+      desc.length >= 110 && desc.length <= 260 && /quiz biblique/i.test(desc) && canon === 'https://yadaquiz.app/' && ogi === 'https://yadaquiz.app/site/partage-yada.jpg'
+      && fs.existsSync(path.join(RACINE, 'site/partage-yada.jpg')) && Array.isArray(ld) && ld.some(x => x['@type'] === 'WebApplication') && liensBruts.length >= 5
       && liensBruts.every(h => existe(h.slice(6, -1))) && rl,
       JSON.stringify({ desc: desc.length, canon, ogi, ld: ld && ld.map(x => x['@type']), liens: liensBruts, rl }));
 
