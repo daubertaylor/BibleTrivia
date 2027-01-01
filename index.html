@@ -27568,16 +27568,19 @@ function glisserVers(z, cible, cote){
   const depart = z[k], distance = cible - depart;
   if(Math.abs(distance) < 1) return;
   const duree = dureeDefil(distance);
-  let t0 = 0, raf = 0;
+  let t0 = 0, raf = 0, pose = depart;
   const fin = ()=>{ cancelAnimationFrame(raf); glisses.delete(z); GESTES.forEach(n => hote.removeEventListener(n, fin)); };
   const GESTES = ["touchstart", "wheel", "pointerdown"];
   /* Le défileur d'une page de site (un cadre) reçoit ses gestes sur sa fenêtre. */
   const hote = z === z.ownerDocument.scrollingElement ? z.ownerDocument.defaultView : z;
   const pas = (t)=>{
-    if(!z.isConnected){ fin(); return; }
+    /* (v436) La page a été posée ailleurs entre-temps (un autre geste du jeu) : la course lui laisse la
+       place, comme le défilement du navigateur sur Android, au lieu de la ramener. */
+    if(!z.isConnected || Math.abs(z[k] - pose) > 2){ fin(); return; }
     if(!t0) t0 = t;
     const x = (t - t0) / duree;
     z[k] = x >= 1 ? cible : depart + distance * courbeDefil(x);
+    pose = z[k];
     if(x >= 1) fin(); else raf = requestAnimationFrame(pas);
   };
   GESTES.forEach(n => hote.addEventListener(n, fin, { passive:true }));
