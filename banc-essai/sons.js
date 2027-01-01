@@ -11,6 +11,7 @@
      7. une bonne, une mauvaise réponse : leur son, et lui seul ;
      8. les effets éteints, plus rien ;
      9. « Velours » : 24 mesures de trois secondes, et la boucle revient au même accord ;
+        demander une mesure ne tient pas la page (9 bis) ;
     10. aucune erreur.
    Usage : node banc-essai/sons.js [url] */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
@@ -63,6 +64,10 @@ for (const juste of [true, false]) { await p.evaluate(j => { const q = currentQ(
     /* 9 : « Velours » */
     const m = await p.evaluate(async () => { const rms = async (s) => { const b = await rendreMesure(s), d = b.getChannelData(0); let q = 0, pic = 0; for (let i = 0; i < d.length; i++) { q += d[i] * d[i]; pic = Math.max(pic, Math.abs(d[i])); } return [+Math.sqrt(q / d.length).toFixed(4), +pic.toFixed(3)]; }; return { mes: MF_MESURES, bar: MUSIC_BAR, accords: VELOURS_ACCORDS.length, chant: VELOURS_CHANT.length, un: await rms(1), onze: await rms(11), vingt: await rms(20), deuxTours: await rms(25) }; });
     dit('9. « Velours » : 24 mesures de trois secondes, qui sonnent sans saturer et reviennent au même accord', m.mes === 24 && m.bar === 3 && m.accords === 8 && m.chant === 8 && [m.un, m.onze, m.vingt, m.deuxTours].every(x => x[0] > 0.008 && x[1] < 0.5) && Math.abs(m.un[0] / m.deuxTours[0] - 1) < 0.15, JSON.stringify(m));
+    /* La première mesure se demande DANS le toucher qui ouvre le son : elle ne doit rien y coûter (une
+       mesure écrite d'un trait tenait la page 50 ms, et le premier bouton marquait un arrêt). */
+    const trait = await p.evaluate(async () => { const l = []; for (const s of [3, 11, 20]) { const t = performance.now(), q = rendreMesure(s); l.push(+(performance.now() - t).toFixed(2)); await q; } return l; });
+    dit('9 bis. demander une mesure ne tient pas la page : elle s\'écrit ensuite, par petits bouts', Math.min(...trait) < 3 && Math.max(...trait) < 12, trait.join(' · ') + ' ms');
   } catch (e) { dit('le banc s\'est arrêté : ' + String(e && e.message).split('\n')[0], false); }
   dit('10. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));
   await nav.close().catch(() => {}); console.log(ko ? '\n  ' + ko + ' défaut(s)' : '\n  OK — chaque geste a son son, et un seul'); process.exit(ko ? 1 : 0);

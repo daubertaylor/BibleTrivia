@@ -16994,18 +16994,25 @@ function musicBus(){
 }
 /* Une mesure, écrite dans le contexte qu'on lui donne. Le premier passage est toujours la prise que Taylor a
    choisie ; les suivants changent seulement d'un souffle la main qui joue. */
-function composerMesure(M, step, t0){
+function* partition(M, step, t0){
   const d16 = MUSIC_BAR / 16, mes = step % 24, k = mes % 8, tour = Math.floor(mes / 8), [bas, acc] = VELOURS_ACCORDS[k], b = bas - (bas > 45 ? 12 : 0);
   const main = ()=> (M.alea() - 0.5) * 0.014, w = ()=> 0.86 + M.alea() * 0.28, quand = (p)=> Math.max(t0 - 0.02, t0 + p * d16 + (p % 2 ? d16 * 0.28 : 0) + main());
-  acc.forEach((n, i) => M.velours(noteHz(n), quand(0) + i * 0.014, 0.135 * w(), { dur:d16 * 9, pan:-0.3 + i * 0.2, rev:0.35, tau:1.1 }));
-  acc.slice(1).forEach((n, i) => M.velours(noteHz(n), quand(11) + i * 0.01, 0.1 * w(), { dur:d16 * 4, pan:-0.2 + i * 0.2, rev:0.35 }));
-  M.basse(noteHz(b), quand(0), 0.3 * w(), d16 * 6.5); M.basse(noteHz(b + (k % 2 ? 7 : 12)), quand(k % 2 ? 10 : 11), 0.17 * w(), d16 * 3);
+  for(const [i, n] of acc.entries()){ M.velours(noteHz(n), quand(0) + i * 0.014, 0.135 * w(), { dur:d16 * 9, pan:-0.3 + i * 0.2, rev:0.35, tau:1.1 }); yield; }
+  for(const [i, n] of acc.slice(1).entries()){ M.velours(noteHz(n), quand(11) + i * 0.01, 0.1 * w(), { dur:d16 * 4, pan:-0.2 + i * 0.2, rev:0.35 }); yield; }
+  M.basse(noteHz(b), quand(0), 0.3 * w(), d16 * 6.5); yield;
+  M.basse(noteHz(b + (k % 2 ? 7 : 12)), quand(k % 2 ? 10 : 11), 0.17 * w(), d16 * 3); yield;
   /* La toute première mesure laisse le piano entrer seul. */
-  if(step >= 1){ M.pas(quand(0), 0.34 * w()); M.pas(quand(10), 0.24 * w()); [4, 12].forEach(p => M.bord(quand(p), 0.15 * w())); for(let p = 0; p < 16; p += 2) M.graine(quand(p), (p % 4 ? 0.05 : 0.025) * w(), 0.014); }
-  if(tour !== 1 || k % 2 === 0) VELOURS_CHANT[k].forEach(([p, n, d]) => M.lame(noteHz(n), quand(p), 0.2 * w(), { pan:0.15, rev:0.5, long:0.9 + d * 0.05 }));
-  if(tour === 1) [[3, 12], [7, 16], [13, 19]].forEach(([p, i], j) => M.lame(noteHz(acc[0] + i), quand(p), 0.09 * w(), { pan:-0.5 + j * 0.5, rev:0.6 }));
+  if(step >= 1){
+    M.pas(quand(0), 0.34 * w()); M.pas(quand(10), 0.24 * w()); yield;
+    for(const p of [4, 12]) M.bord(quand(p), 0.15 * w());
+    yield;
+    for(let p = 0; p < 16; p += 2){ M.graine(quand(p), (p % 4 ? 0.05 : 0.025) * w(), 0.014); if(p % 4) yield; }
+  }
+  if(tour !== 1 || k % 2 === 0) for(const [p, n, d] of VELOURS_CHANT[k]){ M.lame(noteHz(n), quand(p), 0.2 * w(), { pan:0.15, rev:0.5, long:0.9 + d * 0.05 }); yield; }
+  if(tour === 1) for(const [j, [p, i]] of [[3, 12], [7, 16], [13, 19]].entries()){ M.lame(noteHz(acc[0] + i), quand(p), 0.09 * w(), { pan:-0.5 + j * 0.5, rev:0.6 }); yield; }
   if(tour === 2) M.nappe(acc.slice(1).map(noteHz), t0, 0.016, MUSIC_BAR);
 }
+function composerMesure(M, step, t0){ for(const _ of partition(M, step, t0)); }
 /* La musique calculée en direct, mesure par mesure : le filet, pour un
    navigateur qui ne sait pas rendre d'avance (voir LA MUSIQUE RENDUE
    D'AVANCE). */
@@ -17055,11 +17062,20 @@ function oublierRendu(attente){
   const finir = () => { R.sources.forEach(src => { try{ src.stop(); }catch(e){} try{ src.disconnect(); }catch(e){} }); R.sources.clear(); };
   if(attente) setTimeout(finir, attente); else finir();
 }
-function rendreMesure(step){
+/* ===== (v436) UNE MESURE S'ÉCRIT PAR PETITS BOUTS =====
+   Une mesure de « Velours », c'est une centaine de petites voix : les poser d'un trait tenait le fil de la
+   page 50 ms (trois à quatre fois plus sur un téléphone), et la première s'écrivait dans le toucher qui
+   ouvre le son — le premier bouton touché du jeu marquait un temps d'arrêt. Elle s'écrit donc une fois le
+   toucher fini, par tranches de 4 ms, entre deux images, jamais pendant un changement d'écran. L'ordre des
+   notes et du hasard ne change pas : c'est, à l'échantillon près, la même musique. */
+async function rendreMesure(step){
+  await horsPassage();
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const off = new OAC(2, Math.ceil((MUSIQUE_AVANT + MUSIC_BAR + MUSIQUE_QUEUE) * MUSIQUE_SR), MUSIQUE_SR);
   const M = moteurSon(off, off.destination, 2301 + step);
-  M.k = MUSIQUE_NIVEAU; composerMesure(M, step, MUSIQUE_AVANT);
+  M.k = MUSIQUE_NIVEAU;
+  let t = performance.now();
+  for(const _ of partition(M, step, MUSIQUE_AVANT)) if(performance.now() - t > 4){ await horsPassage(); t = performance.now(); }
   return new Promise((ok, ko) => {
     off.oncomplete = (e) => ok(e.renderedBuffer);
     try{ const p = off.startRendering(); if(p && p.then) p.then(ok, ko); }catch(e){ ko(e); }

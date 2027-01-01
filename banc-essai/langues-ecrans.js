@@ -240,7 +240,8 @@ const MEME_DANS_LES_DEUX = [
   { quoi:/^Code [A-Z0-9]{4,8}$/,               car:'le mot « code » et un code de salon' },
   /* (v423) L'identifiant du joueur, dans « Mon compte » : huit signes, les
      mêmes dans toutes les langues. */
-  { quoi:/^[0-9A-F]{4}-[0-9A-F]{4}$/, ou:/mc-id/, car:"(v423) l'identifiant du joueur, le même dans toutes les langues" },
+  { quoi:/^[0-9A-F]{4}-[0-9A-F]{4}$/, ou:/mc-id|mod-de-t/, car:"(v423) l'identifiant du joueur, le même dans toutes les langues ; (v436) et sous son nom, dans une demande d'aide" },
+  { quoi:/^v\d+ · [\w ]+ · (fr|en|es)$/, ou:/mod-etat/, car:"(v436) la version du jeu, l'appareil et la langue du joueur, dans une demande d'aide : des données, pas une phrase" },
   /* (v424) « 1 vote », au pied d'un sondage : le même mot en anglais
      (l'espagnol dit « 1 voto »). Ici, et seulement ici. */
   { lg:'en', quoi:/^(· )?1 vote$/, ou:/bs-pied/, car:"(v424) « 1 vote » au pied d'un sondage, le même mot en anglais" },

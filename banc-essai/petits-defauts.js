@@ -8,7 +8,7 @@
         plus un seul, nulle part ;
      2. « Continuer » sans prénom le dit : un message sous le champ, le
         champ qui dit non ; et le message part dès qu'on écrit ;
-     3. l'ombre de l'icône de l'accueil s'efface quand le verset s'ouvre
+     3. rien de l'icône de l'accueil ne reste derrière le verset ouvert
         (l'animation de respiration réécrivait son opacité à chaque image) ;
      4. « Nouveaux messages » ne paraît que pour un message nouveau : pas
         quand le fil se redessine pour autre chose (un « Vu », une photo,
@@ -95,19 +95,19 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
     await p.evaluate(() => { profile.name = 'Taylor'; state.screen = 'mode'; render(); });
     await p.waitForTimeout(900);
 
-    /* 3 */
+    /* 3 : (v436) le caméléon n'a plus d'ombre au sol, donc plus d'ombre oubliée sous le verset. */
     const r3 = await p.evaluate(async () => {
-      const z = document.getElementById('heroZone');
-      const avant = getComputedStyle(z, '::after').filter;
-      showHeroVerse();
-      await new Promise(res => setTimeout(res, 900));
-      const ouvert = z.classList.contains('show-verse'), apres = getComputedStyle(z, '::after').filter;
+      const z = document.getElementById('heroZone'), rien = () => ['::before', '::after'].every(q => { const c = getComputedStyle(z, q); return c.content === 'none' || +c.opacity === 0 || c.display === 'none'; });
+      const l = [rien()];
+      showHeroVerse(); await new Promise(res => setTimeout(res, 900));
+      const ouvert = z.classList.contains('show-verse'); l.push(rien());
+      const tete = +getComputedStyle(z.querySelector('.hero-icon-wrap')).opacity;
       try { hideHeroVerse(); } catch (e) {}
-      await new Promise(res => setTimeout(res, 900));
-      return { avant, ouvert, apres, ferme: getComputedStyle(z, '::after').filter };
+      await new Promise(res => setTimeout(res, 900)); l.push(rien());
+      return { ouvert, tete, sansOmbre: l, revenue: +getComputedStyle(z.querySelector('.hero-icon-wrap')).opacity };
     });
-    dit('3. l\'ombre de l\'icône s\'efface quand le verset s\'ouvre, et revient quand il se ferme',
-      r3.ouvert && /opacity\(0\)/.test(r3.apres) && !/opacity\(0\)/.test(r3.ferme), JSON.stringify(r3));
+    dit('3. le verset ouvert, rien de l\'icône ne reste derrière lui, pas même une ombre ; fermé, elle revient',
+      r3.ouvert && r3.sansOmbre.every(Boolean) && r3.tete < 0.05 && r3.revenue > 0.95, JSON.stringify(r3));
 
     /* 4 */
     const r4 = await p.evaluate(() => {
