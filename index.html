@@ -27666,11 +27666,13 @@ function glisserVers(z, cible, cote){
   const GESTES = ["touchstart", "wheel", "pointerdown"];
   /* Le défileur d'une page de site (un cadre) reçoit ses gestes sur sa fenêtre. */
   const hote = z === z.ownerDocument.scrollingElement ? z.ownerDocument.defaultView : z;
+  /* (v438) Lancée juste après un élan qu'on vient d'arrêter : Safari peut encore pousser une image ou deux. */
+  const sortElan = performance.now() - (elansArretes.get(z) || -1e9) < 400;
   const pas = (t)=>{
     /* (v436) La page a été posée ailleurs entre-temps (un autre geste du jeu) : la course lui laisse la
        place, comme le défilement du navigateur sur Android, au lieu de la ramener. */
-    if(!z.isConnected || Math.abs(z[k] - pose) > 2){ fin(); return; }
     if(!t0) t0 = t;
+    if(!z.isConnected || (Math.abs(z[k] - pose) > 2 && !(sortElan && t - t0 < 250))){ fin(); return; }
     const x = (t - t0) / duree;
     z[k] = x >= 1 ? cible : depart + distance * courbeDefil(x);
     pose = z[k];
@@ -27680,6 +27682,49 @@ function glisserVers(z, cible, cote){
   glisses.set(z, { fin });
   raf = requestAnimationFrame(pas);
 }
+/* ===== (v438) UN BOUTON OBÉIT TOUT DE SUITE, MÊME QUAND LA PAGE FILE ENCORE =====
+   « La flèche qui sert à remonter ou descendre dans le Parcours : il faut vraiment que lorsque je clique
+     ça me fasse remonter, et pas attendre que l'écran soit stabilisé. »
+   Une page lancée au doigt garde son élan. Le toucher suivant, où qu'il tombe, sert d'abord à l'arrêter :
+   Chrome et Safari gardent alors le « clic » pour eux, et le bouton ne reçoit rien ; il fallait toucher une
+   deuxième fois, la page arrêtée. Sur iPhone, l'élan continue même par-dessus ce que le jeu écrit.
+   Un bouton posé HORS de la page qui file (la flèche, la barre du bas, « revenir en bas » d'une discussion)
+   répond donc au relâchement du doigt, sans attendre ce clic : l'élan s'arrête au contact, le bouton agit
+   quand le doigt se lève au même endroit, et le clic du navigateur, s'il vient quand même, est ignoré. Un
+   doigt qui glisse ne touche rien. Dans la page elle-même, un toucher l'arrête, sans rien ouvrir, comme
+   partout sur le téléphone ; et la page au repos, rien ne change. */
+const elansArretes = new WeakMap();
+function arreterElan(z){
+  arreterGlisse(z); elansArretes.set(z, performance.now());
+  if(DEFIL_CHROME) return;                       // Chrome arrête l'élan au contact
+  /* Safari : une page qui ne défile plus perd son élan. Trois images, puis elle redevient comme avant. */
+  const avant = z.style.overflowY; z.style.overflowY = "hidden"; void z.offsetHeight;
+  setTimeout(()=>{ if(z.style.overflowY === "hidden") z.style.overflowY = avant === "hidden" ? "" : avant; try{ fitScroll(); }catch(e){} }, 60);
+}
+(function(){
+  let bouge = null, appui = null, fait = null;
+  const ici = ()=> performance.now(), loin = (a, e)=> Math.hypot(e.clientX - a.x, e.clientY - a.y);
+  document.addEventListener("scroll", (e)=>{ const z = e.target; if(z && z.nodeType === 1) bouge = { z, t:ici() }; }, { capture:true, passive:true });
+  window.addEventListener("pointerdown", (e)=>{
+    appui = null;
+    if(e.pointerType !== "touch" || !e.isPrimary || !bouge || ici() - bouge.t > 120) return;
+    const b = e.target && e.target.closest ? e.target.closest("button, a[href], [role=button]") : null;
+    if(!b || b.disabled || bouge.z.contains(b) || !bouge.z.isConnected) return;
+    appui = { b, x:e.clientX, y:e.clientY, id:e.pointerId };
+    arreterElan(bouge.z);
+  }, { capture:true, passive:true });
+  window.addEventListener("pointercancel", ()=>{ appui = null; }, { capture:true, passive:true });
+  window.addEventListener("pointerup", (e)=>{
+    const a = appui; appui = null;
+    if(!a || e.pointerId !== a.id || loin(a, e) > 10 || !a.b.isConnected || a.b.disabled) return;
+    fait = { x:a.x, y:a.y, t:ici() };
+    setTimeout(()=>{ if(a.b.isConnected) a.b.click(); }, 0);
+  }, { capture:true, passive:true });
+  window.addEventListener("click", (e)=>{
+    if(!fait || !e.isTrusted || ici() - fait.t > 700 || loin(fait, e) > 12) return;
+    fait = null; e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
 /* ===== (v381) LA FLÈCHE QUI RAMÈNE À SA LEÇON =====
    « Dans le Parcours, je voudrais une flèche pour monter et une flèche pour
      descendre, pour revenir à l'endroit où on était à la base. Fais ça
