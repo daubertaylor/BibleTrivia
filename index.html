@@ -1949,16 +1949,23 @@
      apporteraient, et la feuille en porte déjà une. Elles se distinguent donc
      par leur pastille — la MÊME que celle de la bande des sept jours, pour
      qu'un jour joué se reconnaisse d'un écran à l'autre. */
-  .flam-tete{ display:flex; align-items:center; gap:0.7rem; margin:0.15rem 0 0.7rem; }
-  .flam-tete .ft-txt{ display:flex; flex-direction:column; gap:0.1rem; min-width:0; }
-  .flam-tete .ft-n{ font-family:'Poppins',sans-serif; font-weight:700; font-size:1rem; color:var(--ink); }
-  /* CE QU'IL RESTE À FAIRE AUJOURD'HUI, juste sous le compte de la série.
-     Elle passe avant la réserve de gels et avant la règle : on répond d'abord
-     à « qu'est-ce que je dois faire, et quand ». */
-  .flam-tete .flam-jour{ font-size:0.86rem; font-weight:600; color:var(--ink); line-height:1.4; margin-top:0.15rem; }
-  .flam-tete .ft-g{ font-size:0.83rem; color:var(--ink-soft); display:inline-flex; align-items:center; gap:0.3rem; }
-  /* La flamme gelée porte ses propres couleurs : rien à hériter ici. */
-  .flam-tete .ft-g svg{ width:1.05rem; height:1.05rem; flex-shrink:0; }
+  /* (v433) La page de la série, en plus court : la flamme, le compte, ce qu'il
+     reste à faire aujourd'hui. Les gels ont leur carte, avec leurs pions. */
+  .flam-tete{ display:flex; flex-direction:column; align-items:center; text-align:center; margin:0.15rem 0 0.75rem; }
+  .flam-tete .ft-feu{ width:4.6rem; height:4.6rem; margin-bottom:0.35rem; }
+  .flam-tete .ft-feu svg{ width:100%; height:100%; display:block; }
+  .flam-tete.eteinte .ft-feu svg path:nth-of-type(1){ fill:#AEAEB6; }
+  .flam-tete.eteinte .ft-feu svg path:nth-of-type(2){ fill:#DADAE0; }
+  .flam-tete.eteinte .ft-feu svg path:nth-of-type(3){ fill:#F2F2F7; }
+  .flam-tete .ft-n{ font-family:'Poppins',sans-serif; font-weight:700; font-size:1.45rem; line-height:1.2; color:var(--ink); }
+  .flam-tete .flam-jour{ font-size:0.92rem; color:var(--ink-soft); line-height:1.4; margin-top:0.25rem; max-width:19rem; text-wrap:balance; }
+  .flam-gels .fgl-tete{ display:flex; align-items:center; justify-content:space-between; gap:0.6rem; margin-bottom:0.25rem; }
+  .flam-gels .ft-g{ font-family:'Poppins',sans-serif; font-weight:700; font-size:1rem; line-height:1.35; color:var(--ink); }
+  .flam-gels .fgl-pions{ display:flex; gap:0.1rem; flex-shrink:0; }
+  .flam-gels .fgl-pion{ display:inline-flex; width:1.8rem; height:1.8rem; opacity:0.24; filter:grayscale(1); }
+  .flam-gels .fgl-pion.plein{ opacity:1; filter:none; }
+  .flam-gels .fgl-pion svg{ width:100%; height:100%; }
+  .flam-gels .flam-regle{ margin:0.2rem 0 0; }
   /* ===== UNE CASE PAR JOUR, PAS UNE LIGNE PAR JOUR =====
      La première version listait les jours, un par ligne, avec la date en
      toutes lettres et l'état à droite. Ça se lit, mais ligne par ligne : trente
@@ -1981,7 +1988,7 @@
      même taille au premier jour et au trois centième.
      LES DEUX NOMBRES DE LA GRILLE VIVENT ICI, ET NULLE PART AILLEURS : la
      hauteur de la fenêtre est calculée à partir d'eux, pas recopiée. */
-  :root{ --fj-cote:2.4rem; --fj-gap:0.3rem; }
+  :root{ --fj-cote:3rem; --fj-gap:0.36rem; }
   .flam-list{ height:calc(4 * var(--fj-cote) + 3 * var(--fj-gap)); overflow-y:auto; overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch; scrollbar-width:none; margin:0 0 0.2rem; }
   .flam-list::-webkit-scrollbar{ display:none; }
@@ -1999,10 +2006,11 @@
      à 2,4 rem et la flamme à 88 % de la case : 34 px au lieu de 22, une fois
      et demie plus grande, et sept semaines restent à l'écran. */
   .fg-sem, .fg-cases{ display:grid; grid-template-columns:repeat(7, minmax(0, var(--fj-cote))); gap:var(--fj-gap);
-    justify-content:center; }
+    justify-content:space-between; }
   .fg-sem{ margin-bottom:0.3rem; }
-  .fg-sem span{ text-align:center; font-family:'Poppins',sans-serif; font-size:0.62rem; font-weight:700;
-    letter-spacing:0.06em; color:var(--ink-soft); }
+  .fg-sem span{ text-align:center; font-family:'Poppins',sans-serif; font-size:0.72rem; font-weight:700;
+    color:var(--ink-soft); }
+  .fg-sem span.auj{ color:var(--ref-verset); }   /* la colonne d'aujourd'hui */
   /* ===== UNE CASE PORTE SA FLAMME =====
      Les cases n'étaient que des carrés de couleur : « en fait là ils sont
      vides, on ne comprend pas bien ». Un carré or et un carré bleu ne disent
@@ -2014,17 +2022,26 @@
      fond une fois par ouverture (--fj-feu, --fj-glace, voir ouvrirFlamme).
      Quatre-vingt-dix SVG dans le document auraient coûté quatre-vingt-dix
      copies du même dégradé, et autant d'identifiants en double. */
-  .fj{ aspect-ratio:1; border-radius:var(--r-s); background-color:rgba(29,29,31,0.09);
-    background-repeat:no-repeat; background-position:center; background-size:88% 88%; }
-  .fj.fait{ background-color:rgba(240,154,24,0.18); background-image:var(--fj-feu); }
-  .fj.gele{ background-color:rgba(79,166,220,0.28); background-image:var(--fj-glace); }
-  .fj.horschamp{ background-color:transparent; background-image:none; }
-  /* Aujourd'hui : plus clair, jamais cerné. */
-  .fj.auj{ box-shadow:inset 0 0 0 2px rgba(255,255,255,0.75), 0 1px 3px rgba(29,29,31,0.16); }
-  .flam-leg{ display:flex; align-items:center; gap:0.45rem; margin-top:0.6rem; font-size:0.78rem; color:var(--ink-soft); }
-  .flam-leg .fj{ width:1.35rem; aspect-ratio:1; flex-shrink:0; }
-  .flam-leg b{ font-weight:600; margin-right:0.55rem; }
-  .flam-regle{ font-size:0.78rem; color:var(--ink-soft); line-height:1.4; margin-top:0.15rem; }
+  /* ===== (v433) LES FLAMMES DANS LA MATIÈRE DU JEU =====
+     « L'endroit où on a toutes les flammes qui s'affichent, c'est pas au jour
+       de la nouvelle DA. » Des carrés pâles et plats, sans épaisseur, avec une
+     flamme en couleur par-dessus ; et au-dessus, un pavé de texte. Chaque jour
+     est maintenant la case de la semaine (accueil, page de la série) : or et
+     son rebord, la flamme blanche de la pastille ; bleue si un gel l'a gardée ;
+     grise et son numéro si le jour a été manqué. Le mois remplit sa carte
+     d'un bord à l'autre. Deux images de flamme pour toute la page, pas un
+     dessin par jour (voir LES CASES DE LA FLAMME, EN IMAGES TOUTES FAITES). */
+  .fj{ aspect-ratio:1; border-radius:0.82rem; background-color:var(--case); background-repeat:no-repeat; background-position:center calc(50% - 1.5px), center; background-size:70% 70%, 100% 100%;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,0.075); padding-bottom:3px; box-sizing:border-box; }
+  .fj.fait, .fj.gele{ box-shadow:inset 0 -3px 0 rgba(0,0,0,0.16); }
+  .fj.fait{ background-color:var(--pal-or-b); background-image:var(--fj-feu), linear-gradient(160deg, var(--pal-or-a), var(--pal-or-b)); }
+  .fj.gele{ background-color:#5E98D6; background-image:var(--fj-glace), linear-gradient(160deg, #8FC3F2, #5E98D6); }
+  .fj.horschamp{ background:none; box-shadow:none; }
+  .fj.auj:not(.fait):not(.gele){ background-color:#DCDCE2; }
+  .flam-leg{ display:flex; align-items:center; gap:0.5rem; margin-top:0.6rem; font-size:0.82rem; color:var(--ink-soft); }
+  .flam-leg .fj{ width:1.7rem; border-radius:0.52rem; flex-shrink:0; }
+  .flam-leg b{ font-weight:600; margin-right:0.6rem; }
+  .flam-regle{ font-size:0.8rem; color:var(--ink-soft); line-height:1.42; margin-top:0.2rem; }
   /* ===== LA FEUILLE « QUE VEUX-TU REVOIR ? » =====
      Elle emprunte les rangées du mode en ligne (.online-action) : même objet,
      même geste — une icône, un titre, une phrase, et on part. Rien de neuf
@@ -2223,7 +2240,6 @@
      réviser. Les 66 livres de la Progression, eux, n'ont pas bougé.) */
   .rvl-regle{ margin:0.8rem 0.2rem 0; color:rgba(255,255,255,0.82); text-shadow:0 1px 8px rgba(0,0,0,0.5); text-align:center; }
   .flam-sheet .sheet-title{ display:flex; align-items:baseline; }
-  .flam-sheet .sheet-title small{ margin-left:auto; font-family:'Poppins',sans-serif; font-size:0.85rem; font-weight:700; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
   .rev-q{ font-weight:700; color:var(--ink); font-size:0.92rem; margin-bottom:0.5rem; line-height:1.35; }
   .rev-a{ display:flex; align-items:center; gap:0.45rem; font-size:0.88rem; font-weight:600; margin-top:0.18rem; }
   .rev-a .ico{ width:1rem; height:1rem; flex-shrink:0; }
@@ -8524,12 +8540,13 @@
   /* Les listes d'une page (actions, membres, règles, confidentialité, compte,
      tête de la flamme) deviennent des cartes blanches : sur le crème, une
      rangée nue avait l'air de flotter. */
-  .sheet-veil.page :is(.grp-liste-act, .grp-defile, .regles, .conf-liste, .mc-qui, .flam-tete){
+  .sheet-veil.page :is(.grp-liste-act, .grp-defile, .regles, .conf-liste, .mc-qui, .flam-tete, .flam-gels){
     background:var(--page-carte); border-radius:var(--r-l); box-shadow:var(--ombre-pose); }
   .sheet-veil.page :is(.grp-liste-act, .grp-defile){ padding:0.3rem 0.35rem; }
   .sheet-veil.page :is(.regles, .conf-liste){ padding:0.95rem 1rem; }
   .sheet-veil.page .mc-qui{ padding:1rem; }
-  .sheet-veil.page .flam-tete{ padding:0.9rem 1rem; }
+  .sheet-veil.page .flam-tete{ padding:1.05rem 1rem 1.2rem; }
+  .sheet-veil.page .flam-gels{ padding:0.95rem 1rem 1.1rem; }
   /* ===== (v335) UNE LIGNE DE LISTE S'ÉCLAIRE EN GRIS, D'UN BORD À L'AUTRE =====
      « La lueur rose qui sélectionne les groupes… je sais pas trop, mais fais
        mieux que ça » ; et dans les Réglages : « vérifie la sélection pour
@@ -8585,16 +8602,16 @@
   /* LA FLAMME, MOIS PAR MOIS : une carte blanche par mois, le titre et le
      compte au-dessus, les sept colonnes dessous. Les cases sans flamme
      portent leur numéro. */
-  .flam-list .flam-mois{ background:var(--page-carte); border-radius:var(--r-l); box-shadow:var(--ombre-pose); padding:0.85rem 0.8rem 0.95rem; }
+  .flam-list .flam-mois{ background:var(--page-carte); border-radius:var(--r-l); box-shadow:var(--ombre-pose); padding:0.95rem 0.95rem 1.15rem; }
   .flam-list .flam-mois + .flam-mois{ margin-top:0.85rem; }
-  .fm-tete{ display:flex; align-items:baseline; justify-content:space-between; gap:0.6rem; margin:0 0.2rem 0.6rem; }
+  .fm-tete{ display:flex; align-items:baseline; justify-content:space-between; gap:0.6rem; margin:0 0 0.6rem; }
   .fm-tete b{ display:inline-block; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.98rem; color:var(--ink); }
   .fm-tete b::first-letter{ text-transform:uppercase; }
   .fm-tete small{ font-size:0.8rem; font-weight:600; color:var(--ink-soft); }
   .flam-mois .fj{ display:flex; align-items:center; justify-content:center; }
-  .flam-mois .fj i{ font-style:normal; font-family:'Poppins',sans-serif; font-size:0.74rem; font-weight:600; color:var(--ink-soft); }
+  .flam-mois .fj i{ font-style:normal; font-family:'Poppins',sans-serif; font-size:0.8rem; font-weight:600; color:var(--ink-soft); }
   .flam-mois .fj.horschamp i{ color:rgba(110,110,115,0.55); }
-  .flam-mois .fj.auj i{ color:var(--primary); font-weight:700; }
+  .flam-mois .fj.auj i{ color:var(--ink); font-weight:700; }
   .sheet-veil.page .flam-leg{ margin:0.85rem 0.2rem 0.85rem; }
   /* La puce choisie garde son corail : sa teinte venait du verre. */
   .sheet-veil .len-chip.sel{ background-image:linear-gradient(150deg, #F44E2C, #DE3616); color:#fff; }
@@ -28150,10 +28167,17 @@ function pxFondCase(){
   try{
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
-    return Math.round(2.4 * 0.88 * rem * dpr);   // --fj-cote × background-size (88 %)
+    return Math.round(3 * 0.70 * rem * dpr);   // --fj-cote × background-size (70 %)
   }catch(e){ return 0; }
 }
 function fondsCasesPrets(){ return fondsCases && fondsCases.px === pxFondCase() ? fondsCases : null; }
+/* (v433) La flamme blanche de la pastille (accueil, Parcours), son cœur teinté
+   de la case : or pour un jour joué, bleu pour un jour gelé. */
+function flammeDeCase(coeur){
+  const teintes = ["#FFFFFF", coeur, "#FFFFFF"]; let k = 0;
+  return ICONS.flame.replace(/<defs>[\s\S]*?<\/defs>/, "").replace(/<path fill="[^"]*"/g, () => '<path fill="' + (teintes[k++] || "#FFFFFF") + '"');
+}
+const FLAMME_JOUEE = flammeDeCase("#FFC977"), FLAMME_GARDEE = flammeDeCase("#A9CFF3");
 function preparerFondsCases(){
   if(fondsCasesPrets()) return Promise.resolve(fondsCases);
   if(fondsCasesEnCours) return fondsCasesEnCours;
@@ -28176,7 +28200,7 @@ function preparerFondsCases(){
       img.src = iconeEnFond(svg.replace("<svg ", '<svg width="' + px + '" height="' + px + '" ')).slice(5, -2);
     }catch(e){ res(null); }
   });
-  fondsCasesEnCours = Promise.all([enImage(ICONS.flame), enImage(ICONS.flammeGelee)]).then(([feu, glace])=>{
+  fondsCasesEnCours = Promise.all([enImage(FLAMME_JOUEE), enImage(FLAMME_GARDEE)]).then(([feu, glace])=>{
     fondsCasesEnCours = null;
     if(feu && glace) fondsCases = { px, feu, glace };
     return fondsCasesPrets();
@@ -28215,7 +28239,7 @@ function ouvrirFlamme(){
      lundi au dimanche ; en anglais, elle garde son dimanche en tête. */
   const lundi = LANGUE !== "en";
   const ordreSem = lundi ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
-  const lettres = `<div class="fg-sem">${ordreSem.map(i=>`<span>${SEM_LETTRES[i]}</span>`).join("")}</div>`;
+  const lettres = (enCours) => `<div class="fg-sem">${ordreSem.map(i=>`<span${enCours && i === tAuj.getDay() ? ' class="auj"' : ""}>${SEM_LETTRES[i]}</span>`).join("")}</div>`;
   const mois = [];
   for(let y = tAuj.getFullYear(), m = tAuj.getMonth(), n = 0; n < 36; n++){
     mois.push([y, m]);
@@ -28242,7 +28266,7 @@ function ouvrirFlamme(){
     const compte = joues === 0 ? "" : (joues === 1 ? T("1 jour joué") : Tf("{n} jours joués", { n:joues }));
     return `<div class="flam-mois">
         <div class="fm-tete"><b>${escapeHtml(T(MOIS_FR[m]))} ${y}</b>${compte ? `<small>${escapeHtml(compte)}</small>` : ""}</div>
-        ${lettres}
+        ${lettres(y === tAuj.getFullYear() && m === tAuj.getMonth())}
         <div class="fg-cases" role="img" aria-label="${escapeHtml(T(MOIS_FR[m]) + " " + y)}">${cases.join("")}</div>
       </div>`;
   };
@@ -28252,15 +28276,16 @@ function ouvrirFlamme(){
   veil.className = "sheet-veil page"; veil.id = "flammeVeil";
   veil.innerHTML = `
     <div class="settings-sheet flam-sheet" role="dialog" aria-label="${T("Ta flamme")}">
-      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeFlamme()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.flame}</span>${T("Ta flamme")}<small>${serie}</small></div></div>
-      <div class="flam-tete">
-        <span class="ft-txt">
+      <div class="page-tete"><button class="sheet-grab" aria-label="${T("Retour")}" onclick="closeFlamme()"><span class="pt-retour">${ICONS.chevronLeft}</span></button><div class="sheet-title"><span class="st-ico">${ICONS.flame}</span>${T("Ta flamme")}</div></div>
+      <div class="flam-tete${serie ? "" : " eteinte"}">
+          <span class="ft-feu" aria-hidden="true">${ICONS.flame}</span>
           <span class="ft-n">${serie === 0 ? T("Aucune série en cours") : (serie === 1 ? T("1 jour d'affilée") : Tf("{n} jours d'affilée", {n:serie}))}</span>
           <span class="flam-jour">${phraseDuJour()}</span>
-          <span class="ft-g">${ICONS.flammeGelee}${escapeHtml(reserve)}</span>
-          <span class="flam-regle">${Tf("Un gel tous les {p} jours d'affilée ou toutes les {g} parties, {m} en réserve au maximum. Il couvre un seul jour manqué : deux jours de suite et la flamme s'éteint.", {p:GEL_PALIER, g:GEL_PARTIES, m:GEL_MAX})}</span>
-          <span class="flam-regle">${Tf("Ou à la boutique du Parcours, pour {prix} gemmes.", { prix:PRIX_GEL })}</span>
-        </span>
+      </div>
+      <div class="flam-gels">
+        <div class="fgl-tete"><span class="ft-g">${escapeHtml(reserve)}</span><span class="fgl-pions" aria-hidden="true">${Array.from({ length:GEL_MAX }, (_, i) => `<span class="fgl-pion${i < d.gels ? " plein" : ""}">${ICONS.flammeGelee}</span>`).join("")}</span></div>
+        <p class="flam-regle">${Tf("Un gel tous les {p} jours d'affilée ou toutes les {g} parties, {m} en réserve au maximum. Il couvre un seul jour manqué : deux jours de suite et la flamme s'éteint.", {p:GEL_PALIER, g:GEL_PARTIES, m:GEL_MAX})}</p>
+        <p class="flam-regle">${Tf("Ou à la boutique du Parcours, pour {prix} gemmes.", { prix:PRIX_GEL })}</p>
       </div>
       <div class="flam-leg"><span class="fj fait"></span><b>${T("joué")}</b><span class="fj gele"></span><b>${T("gelé")}</b></div>
       <div class="flam-list">${mois.map(carteMois).join("")}</div>
@@ -28271,8 +28296,8 @@ function ouvrirFlamme(){
   try{
     const f = veil.querySelector(".settings-sheet");
     const prets = fondsCasesPrets();
-    f.style.setProperty("--fj-feu", prets ? prets.feu : iconeEnFond(ICONS.flame));
-    f.style.setProperty("--fj-glace", prets ? prets.glace : iconeEnFond(ICONS.flammeGelee));
+    f.style.setProperty("--fj-feu", prets ? prets.feu : iconeEnFond(FLAMME_JOUEE));
+    f.style.setProperty("--fj-glace", prets ? prets.glace : iconeEnFond(FLAMME_GARDEE));
     if(!prets) preparerFondsCases().then((p)=>{
       if(!p || !f.isConnected) return;
       f.style.setProperty("--fj-feu", p.feu);

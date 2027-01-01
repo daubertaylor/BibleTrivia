@@ -81,6 +81,10 @@ const CIBLES = [
     localStorage.setItem('bt_profile', JSON.stringify({ name:'Taylor', color:'#4C86E8' }));
     localStorage.setItem('bt_fs_hint', '1');
     localStorage.setItem('bt_progress', JSON.stringify({ books:{'Genèse':12}, correct:126 }));
+    /* (v433) Le bouton s'enfonce de nouveau, par une animation de « translate »
+       (voir UN BOUTON S'ENFONCE) : on la neutralise comme l'ancienne, pour ne
+       mesurer que la teinte. enfoncement.js juge le mouvement. */
+    { const d = Element.prototype.animate; Element.prototype.animate = function(im, o){ return d.call(this, Array.isArray(im) && im.some(k => k && 'translate' in k) ? [] : im, o); }; }
     /* La sonde du compte, déjà connue (voir jumeaux.js) : sinon la carte du
        compte arrive pendant la mesure du Profil, pousse les pastilles de
        couleur, et l'appui tombe à côté (« onde invisible »). */
