@@ -8534,7 +8534,13 @@
   .page-tete .sheet-grab:active{ transform:scale(0.92); }
   .page-tete .pt-retour{ position:relative; z-index:1; width:1.25rem; height:1.25rem; display:inline-flex; }
   .page-tete .pt-retour svg{ width:100%; height:100%; }
-  .page-tete .lang-btn{ position:absolute; right:max(0.75rem, calc(var(--page-marge) - 0.35rem)); bottom:0.6rem; margin:0; }
+  /* (v438) LE DRAPEAU EST UN BOUTON COMME LES AUTRES. « Vérifie si ce petit bouton-là a besoin d'être
+     enfonçable. » Il l'était : seul bouton plat de la page, il était posé plus bas que la flèche d'en face
+     et se grisait sous le doigt. Même hauteur qu'elle, même rebord, même ombre : il s'enfonce donc aussi. */
+  .page-tete .lang-btn{ position:absolute; right:max(0.75rem, calc(var(--page-marge) - 0.35rem)); bottom:0.6rem; margin:0;
+    height:2.5rem; padding:0 0.78rem; gap:0.42rem; border-radius:var(--r-full); background:var(--page-carte); box-shadow:var(--ombre-pose); }
+  .page-tete .lang-btn .lang-dr{ width:1.42rem; height:0.95rem; border-radius:3px; }
+  .page-tete .lang-btn .lang-cd{ font-size:0.8rem; letter-spacing:0.02em; color:var(--ink); }
   /* CE QUE LA PAGE PORTE : du plein. Le moteur de verre ne prend plus rien
      dans une page (voir GLASS_VIVANT) ; on retire donc aussi la photo
      floutée que la règle commune peint au fond de chaque surface, et tout
@@ -9249,7 +9255,7 @@
     .compo-jeu, .compo-envoi, .sd-bonne, .gi-ico, .gp-ico, .compo-mod, .share-ico, .pl-ico, .rv-grand,
     .mode-card, .parcours-card, .daily-card, .bible-item, .share-btn, .tst-head, .app-header, .bq-solde,
     .solo-score-bar, .pl-btn, .option-btn.jx-bout, .option-btn.jx-livre, .chip.puce-livre, .dc-streak,
-    .score-pane, .bk, .question-card, .set-groupe, .compo, .btn-review, .sheet-grab, .aide-btn,
+    .score-pane, .bk, .question-card, .set-groupe, .compo, .btn-review, .sheet-grab, .lang-btn, .aide-btn,
     .icon-btn:not(.hero-profile):not(.grp-profil), .bb-onglet, .bb-cel, .fact-card) > :not(.ch-num):not(.ch-score):not(.tst-tag){ translate:0 -2px; }
   html :is(.grp-av.a-logo, .avatar.a-mod) > svg{ translate:0 -1.5px; }
   html .sem-flamme > *{ translate:0 -1.5px; }
@@ -12257,17 +12263,23 @@ function ondeRanger(){
   b.removeEventListener("animationend", ondeFinie);
   b.classList.remove("onde");
   b.classList.add("onde-part");
-  const rendreLaTeinte = ()=>{ try{ b.style.removeProperty("--press-tint"); }catch(e){} };
-  const partie = (e)=>{
-    if(e.animationName !== "ondeOut") return;
+  /* (v438) LE MÉNAGE D'UN TOUCHER NE TOUCHE PAS AU SUIVANT. « Des fois, lorsque je sélectionne un bouton
+     d'une certaine manière, l'effet grisé réapparaît. » Deux touchers de suite, ou un toucher puis un appui
+     qui dure : le filet du premier (900 ms plus tard) retirait la teinte figée par le second, et le voile
+     gris par défaut revenait sous le doigt. Chaque toucher porte son numéro ; repris entre-temps, le bouton
+     n'appartient plus au ménage d'avant. */
+  const tour = b._ondeTour;
+  const fin = ()=>{
     b.removeEventListener("animationend", partie);
+    if(b._ondeTour !== tour) return;
     b.classList.remove("onde-part");
-    rendreLaTeinte();
+    try{ b.style.removeProperty("--press-tint"); }catch(e){}
   };
+  const partie = (e)=>{ if(e.animationName === "ondeOut") fin(); };
   b.addEventListener("animationend", partie);
   /* Filet : si l'animation ne rend jamais la main (onglet endormi, écran
      éteint), la classe part quand même — sinon l'onde resterait allumée. */
-  setTimeout(()=>{ b.removeEventListener("animationend", partie); b.classList.remove("onde-part"); rendreLaTeinte(); }, 900);
+  setTimeout(fin, 900);
   ondeCourante = null; ondePleine = false; ondeTenue = false;
 }
 /* (v329) LES LIENS TEXTE N'ONT PAS D'ONDE. « Le petit halo rose sur le texte
@@ -12330,6 +12342,7 @@ document.addEventListener("pointerdown", (e)=>{
   if(appuiPose && appuiPose.cible && b !== appuiPose.cible && !b.contains(appuiPose.cible) && !(appuiPose.cible.closest && appuiPose.cible.closest("label"))) return;
   if(ondeCourante && ondeCourante !== b) ondeRanger();
   b.classList.remove("onde-part");        // il repart plein, pas en train de s'effacer
+  b._ondeTour = (b._ondeTour || 0) + 1;   // (v438) le ménage du toucher d'avant ne le regarde plus
   /* Ré-appuyer sur le même bouton doit relancer l'onde depuis le début. */
   if(ondeCourante === b){ b.classList.remove("onde"); void b.offsetWidth; }
   /* ===== LA TEINTE SE FIGE AU CONTACT =====
@@ -17001,8 +17014,15 @@ function veillerLeSon(){
   }, VEILLE_SON_MS);
 }
 try{ veillerLeSon(); }catch(e){}
+let musiqueFondu = 0;             // (v438) la fin du fondu d'arrivée, à l'heure du son
 function applyVolume(){
-  if(musicBusNode && actx){ musicBusNode.gain.setTargetAtTime(musicPlaying ? musicLevel() : 0.0001, actx.currentTime, 0.06); }
+  if(musicBusNode && actx){
+    const g = musicBusNode.gain, t = actx.currentTime;
+    /* (v438) La musique arrive en fondu, 2,4 s. Le curseur bougé pendant ce temps posait bien son niveau,
+       puis le fondu, toujours inscrit, la ramenait à l'ancien : elle remontait toute seule. Il s'efface. */
+    if(t < musiqueFondu){ musiqueFondu = 0; const v = g.value; g.cancelScheduledValues(t); g.setValueAtTime(v, t); }
+    g.setTargetAtTime(musicPlaying ? musicLevel() : 0.0001, t, 0.06);
+  }
   if(musiqueFichier()) planifierVolumeFichier();   // (v387)
 }
 
@@ -17185,7 +17205,7 @@ function startMusic(){
   const g = musicBus().gain;
   g.cancelScheduledValues(ctx.currentTime);
   g.setValueAtTime(Math.max(g.value, 0.0001), ctx.currentTime);
-  g.linearRampToValueAtTime(musicLevel(), ctx.currentTime + 2.4);
+  g.linearRampToValueAtTime(musicLevel(), musiqueFondu = ctx.currentTime + 2.4);
   musicTick();
   musicTimer = setInterval(musicTick, 500);
 }
@@ -17286,7 +17306,7 @@ if(MUSIQUE_FICHIER) sonAmbiance();
 function niveauVoulu(){ return Math.round(volCurve(settings.volume) * 1000) / 1000; }
 /* Le WAV : stéréo, 16 bits, à la fréquence du rendu, au gain demandé (par
    rapport au morceau gardé, à pleine échelle). */
-function wavMusique(pcm, gain){
+function wavMusique(pcm, gain, pente){
   const n = pcm.length, octets = n * 2;
   const buf = new ArrayBuffer(44 + octets), v = new DataView(buf);
   const ecrire = (o, t) => { for(let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
@@ -17304,6 +17324,11 @@ function wavMusique(pcm, gain){
       const x = Math.round(pcm[i] * gain + d1 - d2);
       out[i] = x > 32767 ? 32767 : (x < -32768 ? -32768 : x);
     }
+  }
+  /* (v438) La pente d'un niveau à l'autre, écrite dans le fichier (voir LE VOLUME EN PENTE). */
+  if(pente) for(let j = 0, total = n / 2; j < pente.n; j++){
+    const x = j / pente.pas, e = Math.min(pente.g.length - 2, Math.floor(x)), g = pente.g[e] + (pente.g[e + 1] - pente.g[e]) * (x - e), k = ((pente.i0 + j) % total) * 2;
+    out[k] = Math.round(pcm[k] * g + Math.random() - 0.5); out[k + 1] = Math.round(pcm[k + 1] * g + Math.random() - 0.5);
   }
   return new Blob([buf], { type:"audio/wav" });
 }
@@ -17457,7 +17482,7 @@ function deverrouillerFichier(){
 function poserNiveauFichier(){
   if(!mf.pcm) return;
   const niveau = niveauVoulu();
-  if(mf.url && niveau === mf.niveau) return;
+  if(mf.url && niveau === mf.niveau && !mf.env) return;
   /* (v423) Le fichier d'abord, la position ensuite : lue avant le calcul,
      elle faisait reculer le morceau de la durée du calcul. */
   const url = URL.createObjectURL(wavMusique(mf.pcm, niveau / mf.norm));
@@ -17467,7 +17492,7 @@ function poserNiveauFichier(){
   const pos = surMorceau ? a.currentTime : (mf.position || 0);
   const ancien = mf.url;
   mf.url = url;
-  mf.niveau = niveau;
+  mf.niveau = niveau; mf.env = null; clearTimeout(mf.menageT);
   mf.position = pos;
   if(jouait || mf.voulu){
     poserA(a, mf.url, pos);
@@ -17568,7 +17593,7 @@ function atelierWav(){
   try{
     const code = "const MUSIQUE_SR = " + MUSIQUE_SR + ";\n" + wavMusique.toString()
       + "\nlet P = null;\nonmessage = (e)=>{ const d = e.data; if(d.pcm){ P = d.pcm; return; }"
-      + " try{ postMessage({ id:d.id, blob:wavMusique(P, d.gain) }); }catch(err){ postMessage({ id:d.id, blob:null }); } };";
+      + " try{ postMessage({ id:d.id, blob:wavMusique(P, d.gain, d.pente) }); }catch(err){ postMessage({ id:d.id, blob:null }); } };";
     const url = URL.createObjectURL(new Blob([code], { type:"text/javascript" }));
     const w = new Worker(url);
     w.onmessage = (e)=>{ const f = mfAtelier.attente[e.data.id]; if(f){ delete mfAtelier.attente[e.data.id]; f(e.data.blob || null); } };
@@ -17581,9 +17606,9 @@ function atelierWav(){
     return w;
   }catch(e){ mfAtelier.panne = true; return null; }
 }
-function wavNiveau(gain){
+function wavNiveau(gain, pente){
   return new Promise((ok)=>{
-    const ici = ()=> ok(wavMusique(mf.pcm, gain));
+    const ici = ()=> ok(wavMusique(mf.pcm, gain, pente));
     const w = atelierWav();
     if(!w){ ici(); return; }
     const id = ++mfAtelier.n;
@@ -17591,7 +17616,7 @@ function wavNiveau(gain){
     mfAtelier.attente[id] = (blob)=>{ clearTimeout(t); if(blob) ok(blob); else ici(); };
     try{
       if(mfAtelier.pcm !== mf.pcm){ w.postMessage({ pcm:mf.pcm }); mfAtelier.pcm = mf.pcm; }
-      w.postMessage({ id, gain });
+      w.postMessage({ id, gain, pente });
     }catch(e){ delete mfAtelier.attente[id]; clearTimeout(t); ici(); }
   });
 }
@@ -17605,12 +17630,75 @@ function attendreLecteur(el, nom, ms){
   });
 }
 const dormirSon = (ms)=> new Promise(ok => setTimeout(ok, ms));
+/* ===================== (v438) LE VOLUME EN PENTE =====================
+   « Lorsque je monte ou je baisse le son, que le son se baisse naturellement, et que ça fasse pas de
+     gribouillis. » Le relais ne coupait plus, mais chaque fichier étant à UN niveau, le son passait de
+   l'un à l'autre d'un coup : des marches, jusqu'à 20 dB en un instant. iOS ne laisse toujours pas régler
+   un son qu'il lit ; c'est donc le fichier qui porte la pente. Le nouveau commence EXACTEMENT au niveau
+   qu'on entend, le garde le temps que le relais se fasse (les deux lecteurs disent alors la même chose au
+   même niveau : le passage ne s'entend pas), puis glisse jusqu'au niveau voulu. Au doigt, les pentes
+   s'enchaînent, chacune repartant d'où en est la précédente. Le curseur posé, le fichier est refait au
+   même niveau d'un bout à l'autre : au tour suivant du morceau, il n'en reste rien.
+   env : { ref, pts:[[seconde, niveau], …] }, en secondes du morceau déroulées à partir de ref. */
+mf.env = null; mf.menageT = 0; mf.prevu = 0.8;
+const modSon = (x, n)=> ((x % n) + n) % n;
+function niveauPente(pts, u){
+  if(u <= pts[0][0]) return pts[0][1];
+  for(let i = 1; i < pts.length; i++) if(u < pts[i][0]){ const [a, x] = pts[i - 1], [b, y] = pts[i], q = Math.sqrt(x) + (Math.sqrt(y) - Math.sqrt(x)) * (u - a) / (b - a); return q * q; }
+  return pts[pts.length - 1][1];
+}
+/* La suite de ce qui s'entend à partir de la seconde « p », et l'instant où la dernière pente finit. */
+function suiteNiveau(p, duree){
+  if(!mf.env) return [[p, mf.niveau]];
+  const u = mf.env.ref + modSon(p - mf.env.ref, duree), d = p - u;
+  return [[p, niveauPente(mf.env.pts, u)]].concat(mf.env.pts.filter(x => x[0] > u).map(x => [x[0] + d, x[1]]));
+}
+/* LE PREMIER RÉGLAGE AUSSI VITE QUE LES SUIVANTS. Caler deux lecteurs demande d'abord d'apprendre combien
+   de temps celui-ci met à partir. On l'apprend en silence quand les Réglages s'ouvrent, avec le fichier déjà
+   là : rien ne change de voix, rien ne s'entend, et le curseur répond ensuite du premier coup. */
+async function preparerRelais(){
+  const a = mf.audio;
+  if(mf.avance != null || mf.relais || !musiqueFichier() || !mf.pcm || mf.relaisPanne >= 2 || !(a && mf.url && a.src === mf.url && !a.paused && mf.voulu && audioActive())) return;
+  mf.relais = true;
+  const jeton = ++mf.relaisJeton, b = lecteurReserve(), duree = mf.pcm.length / 2 / MUSIQUE_SR, t0 = performance.now();
+  const encore = ()=> jeton === mf.relaisJeton && mf.audio === a && !a.paused && !!mf.voulu && audioActive();
+  try{
+    taireLecteur(b, true); b.src = mf.url;
+    if(await attendreLecteur(b, "loadedmetadata", 2500)){
+      let avance = 0.03, mieux = 1;
+      for(let k = 0; k < 6 && encore(); k++){
+        try{ b.pause(); }catch(e){}
+        const depart = performance.now();
+        b.currentTime = modSon(a.currentTime + avance, duree);
+        const p = b.play(); if(p && p.then) await p;
+        await dormirSon(220); if(b.paused || !encore()) break;
+        const m = []; for(let q = 0; q < 3; q++){ let d = modSon(b.currentTime - a.currentTime, duree); if(d > duree / 2) d -= duree; m.push(d); await dormirSon(25); }
+        m.sort((x, y)=> x - y);
+        /* Le meilleur essai est gardé, même s'il n'est pas parfait : le relais affinera en partant de là. */
+        if(Math.abs(m[1]) < mieux){ mieux = Math.abs(m[1]); mf.avance = avance; mf.prevu = Math.max(0.4, Math.min(1.2, (performance.now() - depart) / 1000 + (mieux <= 0.012 ? 0.3 : 0.6))); }
+        if(mieux <= 0.012) break;
+        avance = Math.max(-0.2, Math.min(0.4, avance - m[1]));
+      }
+    }
+  }catch(e){}
+  if(mf.reserve === b){ try{ b.pause(); }catch(e){} }
+  mf.relais = false;
+  if(jeton === mf.relaisJeton && niveauVoulu() !== mf.niveau){ mf.relaisEncore = false; setTimeout(relayerNiveau, 0); }
+}
+function planifierMenage(ms){ clearTimeout(mf.menageT); if(mf.env) mf.menageT = setTimeout(faireMenage, ms || 1500); }
+function faireMenage(){
+  if(!mf.env || !mf.pcm) return;
+  if(mf.relais || mf.glisse){ planifierMenage(600); return; }
+  if(mf.relaisPanne >= 2){ poserNiveauFichier(); return; }
+  relayerNiveau(true);
+}
 /* (Les raisons d'abandon sont des chiffres : 1 annulé, 2 refusé, 3 arrêté, 4 trop lent.) */
-async function relayerNiveau(){
-  if(mf.relais){ mf.relaisEncore = true; return; }
+async function relayerNiveau(menage){
+  const propre = menage === true;
+  if(mf.relais){ if(!propre) mf.relaisEncore = true; return; }
   if(!mf.pcm || !musiqueFichier()) return;
   const niveau = niveauVoulu();
-  if(mf.url && niveau === mf.niveau) return;
+  if(mf.url && niveau === mf.niveau && !(propre && mf.env)){ planifierMenage(); return; }
   const a = mf.audio;
   const joue = !!(a && mf.url && a.src === mf.url && !a.paused && mf.voulu && audioActive());
   /* Rien ne sonne : le fichier change tout simplement, personne ne l'entend. */
@@ -17618,15 +17706,29 @@ async function relayerNiveau(){
   mf.relais = true; mf.relaisEncore = false;
   const jeton = ++mf.relaisJeton;
   const b = lecteurReserve();
-  const ancien = mf.url, ancienNiveau = mf.niveau;
+  const ancien = mf.url, ancienNiveau = mf.niveau, ancienEnv = mf.env;
   let url = null, passe = false, echec = false;
+  /* (v438) La pente : d'où l'on en est, jusqu'au niveau voulu, une fois le relais fait (mf.prevu : le temps
+     qu'il prend sur ce téléphone, appris au fil des relais). */
+  const tour = mf.pcm.length / 2 / MUSIQUE_SR, p0 = a.currentTime, pts = suiteNiveau(p0, tour);
+  const rode = mf.avance != null;      // ce téléphone a déjà appris à caler ses deux lecteurs (voir preparerRelais)
+  let env = null, pente = null, debutPente = Infinity;
+  if(!(propre && niveau === mf.niveau && pts.length === 1)){
+    const dernier = pts[pts.length - 1], ecartDb = Math.abs(20 * Math.log10(Math.max(0.01, niveau) / Math.max(0.01, dernier[1])));
+    debutPente = Math.max(p0 + mf.prevu, dernier[0]);
+    pts.push([debutPente, dernier[1]], [debutPente + Math.min(0.6, 0.22 + 0.016 * ecartDb), niveau]);
+    env = { ref:p0, pts };
+    const fin = pts[pts.length - 1][0] - p0, pas = Math.round(MUSIQUE_SR * 0.004), combien = Math.ceil(fin * MUSIQUE_SR / pas) + 2, g = new Float32Array(combien);
+    for(let j = 0; j < combien; j++) g[j] = niveauPente(pts, p0 + j * pas / MUSIQUE_SR) / mf.norm;
+    pente = { i0:Math.round(p0 * MUSIQUE_SR), n:Math.round(fin * MUSIQUE_SR), pas, g };
+  }
   /* Un relais dépassé (le curseur lâché ailleurs, ou un réglage d'un coup)
      s'efface avant d'avoir passé la voix : le dernier niveau part aussitôt.
      Au doigt, chaque relais va au bout — c'est lui qui fait entendre le
      niveau suivre le geste. */
   const toujours = ()=> jeton === mf.relaisJeton && mf.audio === a && !!mf.voulu && audioActive() && (!!mf.glisse || niveauVoulu() === niveau);
   try{
-    const blob = await wavNiveau(niveau / mf.norm);
+    const blob = await wavNiveau(niveau / mf.norm, pente);
     if(!toujours()) throw 1;
     url = URL.createObjectURL(blob);
     taireLecteur(b, true);
@@ -17662,7 +17764,21 @@ async function relayerNiveau(){
     if(Math.abs(d) <= 0.012) mf.avance = avance;
     /* Le moment le plus calme du quart de seconde qui vient. Si iOS a
        arrêté le premier en lançant le second, la voix passe tout de suite. */
-    if(!a.paused){ await dormirSon(momentCalme(a, 0.04, 0.25, 8)); if(!toujours()) throw 1; }
+    /* (v438) … et toujours avant que la pente commence. Pour le ménage, rien ne presse : le plus calme des
+       deux secondes qui viennent, et le doigt qui revient sur le curseur passe devant. */
+    if(!a.paused){
+      const reste = env ? p0 + modSon(a.currentTime - p0, tour) : 0;
+      let ms = momentCalme(a, 0.04, env ? Math.max(0.07, Math.min(0.14, debutPente - reste - 0.03)) : 2, 8);
+      if(env) await dormirSon(ms);
+      else for(; ms > 0; ms -= 50){ await dormirSon(Math.min(50, ms)); if(mf.glisse || mf.relaisEncore) throw 1; }
+      if(!toujours()) throw 1;
+    }
+    const mis = modSon(a.currentTime - p0, tour);
+    if(env && !a.paused && p0 + mis > debutPente + 0.05 && rode && !mf.retard){   // trop lent : la pente a commencé sans nous, on la replace plus loin
+      mf.retard = 1; mf.prevu = Math.min(1.6, mis + 0.15); mf.relaisEncore = true; throw 1;
+    }
+    mf.retard = 0;
+    if(env) mf.prevu = Math.max(0.35, Math.min(1.9, Math.max(mis + 0.07, mf.prevu * 0.75)));
     if(b.paused){ echec = true; throw 3; }
     mf.relaisJournal.push({ ecart:Math.round(ecart() * 1000), niveau }); if(mf.relaisJournal.length > 12) mf.relaisJournal.shift();
     /* LA VOIX PASSE. Le second se fait entendre ; le premier ne se tait
@@ -17675,12 +17791,12 @@ async function relayerNiveau(){
       while(performance.now() - t0 < 150 && !b.paused && !a.paused){ await dormirSon(6); let v = b.currentTime - p0; if(v < 0) v += duree; if(v >= 0.016) break; } }
     try{ a.pause(); }catch(e){}
     passe = true;
-    mf.audio = b; mf.reserve = a; mf.url = url; mf.niveau = niveau;
+    mf.audio = b; mf.reserve = a; mf.url = url; mf.niveau = niveau; mf.env = env;
     /* Le second lecteur parle-t-il vraiment ? S'il s'est tu en prenant la
        voix, le premier reprend là où il était, au niveau d'avant. */
     await dormirSon(160);
     if(jeton === mf.relaisJeton && mf.audio === b && mf.voulu && audioActive() && b.paused){
-      mf.audio = a; mf.reserve = b; mf.url = ancien; mf.niveau = ancienNiveau;
+      mf.audio = a; mf.reserve = b; mf.url = ancien; mf.niveau = ancienNiveau; mf.env = ancienEnv;
       taireLecteur(b, true);
       lecture(a);
       mf.relaisPanne++;
@@ -17706,7 +17822,7 @@ async function relayerNiveau(){
   if(jeton === mf.relaisJeton && (mf.relaisEncore || niveauVoulu() !== mf.niveau)){
     mf.relaisEncore = false;
     setTimeout(relayerNiveau, 0);
-  }
+  } else planifierMenage();
 }
 function lancerFichier(){
   const a = mf.audio;
@@ -17720,7 +17836,7 @@ function jouerFichier(){
   rendreFichier().then(()=>{
     if(!mf.voulu || !musicPlaying || !musiqueFichier()) return;
     if(!mf.url || mf.niveau !== niveauVoulu()) poserNiveauFichier();
-    lancerFichier();
+    lancerFichier(); planifierMenage();   // (v438) une pente restée dans le fichier s'efface ensuite, sans rien arrêter
   }, basculerCalcul);
 }
 function arreterFichier(){
@@ -18180,6 +18296,7 @@ function reglagesHtml(){
 function openSettings(){
   if(!pageLibre("settingsVeil")) return;
   reglagesChauds = true;          // la vraie ouverture chauffe tout autant
+  setTimeout(()=>{ preparerRelais().catch(()=>{}); }, 500);   // (v438) la page posée : voir LE PREMIER RÉGLAGE AUSSI VITE QUE LES SUIVANTS
   const veil = document.createElement("div");
   veil.className = "sheet-veil page"; veil.id = "settingsVeil";
   veil.innerHTML = reglagesHtml();

@@ -131,7 +131,9 @@ const lireWav = (p, url) => p.evaluate(async (url) => {
     await p.waitForTimeout(2500);   // (v430) le relais : le second lecteur s'installe, se cale, puis prend la voix
     const v6 = await p.evaluate(() => ({ niveau: mf.niveau, attendu: Math.round(volCurve(0.2) * 1000) / 1000, src: mf.audio.src, url: mf.url, joue: !mf.audio.paused, t: mf.audio.currentTime,
       rapport: volCurve(0.2) / volCurve(0.6) }));
-    const wav6 = await lireWav(p, v6.url);
+    /* (v438) Le fichier du relais porte une pente ; une seconde et demie après, il est refait au même niveau. */
+    await p.waitForFunction(() => !mf.env && !mf.relais, null, { timeout: 9000 }).catch(() => {});
+    const wav6 = await lireWav(p, await p.evaluate(() => mf.url));
     const rapport6 = wav6.rms / wav.rms;
     dit('6. le volume : le fichier est refait au niveau du curseur, et reprend au même endroit',
       v6.niveau === v6.attendu && v6.src === v6.url && v6.src !== apres.src && v6.joue && v6.t >= t6 - 0.3 && v6.t < t6 + 3 && Math.abs(rapport6 / v6.rapport - 1) < 0.03,
