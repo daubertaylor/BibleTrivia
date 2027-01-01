@@ -1,12 +1,12 @@
-# ====== LE PETIT PICTOGRAMME DES NOTIFICATIONS (v335) ======
+# ====== LE PETIT PICTOGRAMME DES NOTIFICATIONS (v335, v432) ======
 # Android ne garde que la FORME de cette image : Chrome la peint en blanc
 # (NotificationBuilderBase.applyWhiteOverlay) et la pose dans la barre d'état
-# et, sur la plupart des Android, dans le rond de la notification. On lui
-# donnait l'icône du jeu, un carré plein : un carré blanc. C'est maintenant la
-# silhouette de l'icône — l'enfant qui lit, agenouillé —, découpée dans
-# icon-512.png (ses pixels sombres), arrêtée aux genoux (dessous, le sol
-# s'élargit), en blanc sur transparent, sur 20 dp des 24 du pictogramme
-# (les deux dp de marge d'Android), centrée.
+# et, sur la plupart des Android, dans le rond de la notification. C'est la
+# silhouette de l'icône, découpée dans icon-512.png : (v432) le caméléon,
+# tout ce qui est plus clair que le bleu nuit du fond (le corps vert, le blanc
+# des yeux, les deux traits jaunes) ; les pupilles et le sourire, sombres,
+# restent des trous, pour qu'on le reconnaisse. En blanc sur transparent, sur
+# 20 dp des 24 du pictogramme (les deux dp de marge d'Android), centrée.
 # Usage : python3 notifications/icones/badge.py
 import os
 from PIL import Image
@@ -19,8 +19,7 @@ COTE = 96                      # 24 dp sur l'écran le plus dense (4x)
 
 a = np.asarray(Image.open(SRC).convert("RGB")).astype(float)
 L = 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
-m = L < 40                     # la silhouette est presque noire, le ciel jamais sous 45
-m[465:, :] = False             # le sol commence à s'élargir sous les genoux
+m = L > 70                     # le fond bleu nuit reste sous 40, les pupilles et le sourire aussi
 ys, xs = np.nonzero(m)
 x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
 masque = Image.fromarray((m[y0:y1, x0:x1] * 255).astype(np.uint8), "L")
