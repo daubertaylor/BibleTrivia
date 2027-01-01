@@ -20,7 +20,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
 let ko = 0;
 const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  ') + q + (d !== undefined && d !== '' ? '   (' + String(d).slice(0, 640) + ')' : '')); };
 const errs = [];
-const ILLUSTRATIONS = ['flame', 'flammeGelee', 'diamant', 'target', 'crown'];
+const ILLUSTRATIONS = ['flame', 'flammeGelee', 'diamant', 'diamantUni', 'target', 'crown'];   // (v432) diamantUni : le saphir, dessiné pour les petites tailles
 const SIGNES = ['chevronLeft', 'chevronRight', 'close', 'plus', 'coche', 'envoyer', 'poignee'];
 
 (async () => {
