@@ -100,8 +100,13 @@ const TRESOR = { v: 1, gains: { 'lecon:u1-l1': { n: 10, t: '2026-11-20' }, 'parf
     dit('2. partout où une gemme se montre, c\'est la pierre taillée — plus aucun ancien diamant',
       tous.every(([, v]) => v.n > 0 && v.pierres === v.n && v.vieux === 0) && !source,
       tous.map(([k, v]) => k + ' ' + v.pierres + '/' + v.n).join(' · ') + (source ? ' · ANCIEN DESSIN ENCORE DANS LE CODE' : ''));
+    /* (v434) La tuile a pris le rebord de la DA : une ombre est permise si elle est NEUTRE (rouge =
+       vert = bleu, dans chacune de ses couches) ; la tuile, elle, doit rester claire et pleine. */
+    const teintes = (c) => [...String(c).matchAll(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/g)].map(m => [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]]);
+    const neutre = (o) => o === 'none' || teintes(o).every(([r, v, b]) => r === v && v === b);
+    const claire = (f) => teintes(f).length === 1 && Math.min(...teintes(f)[0].slice(0, 3)) >= 225 && teintes(f)[0][3] === 1;
     dit('3. la Boutique montre un tas de trois gemmes (trois bleus voisins), sur une tuile claire, sans ombre colorée',
-      !!tas && tas.pierres === 3 && new Set(tas.svgs).size === 3 && !tas.vieux && tas.ombre === 'none' && /rgba\(39, 125, 196, 0\.1\)/.test(tas.fond), JSON.stringify(tas));
+      !!tas && tas.pierres === 3 && new Set(tas.svgs).size === 3 && !tas.vieux && neutre(tas.ombre) && claire(tas.fond), JSON.stringify(tas));
     const couleurs = new Set(jaillit.map(j => j.couleur));
     const dessin = await p.evaluate(async () => { const t = (await (await fetch(COFFRE_IMG.ouvert)).text()).toUpperCase(); return SAPHIRS.every(s => s.slice(0, 8).every(c => t.includes(c))); });
     dit('4. ce qui jaillit du coffre : la pierre taillée, dans les trois bleus du trésor — ceux du coffre dessiné', jaillit.length >= 5 && jaillit.every(j => j.pierre) && couleurs.size === 3 && dessin,
