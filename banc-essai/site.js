@@ -22,7 +22,7 @@
         yadaquiz.app, un seul titre h1, en français — (v390) ou dans sa langue
         sous en/ et es/ — ; (v367) à la française :
         aucune espace ordinaire devant « : ; ? ! » », après « « », ni dans un
-        nombre (1 796) — ; aucun lien mort (tous
+        nombre (2 229) — ; aucun lien mort (tous
         les liens internes mènent à un fichier du dépôt) ; le plan du site
         (sitemap.xml) les liste toutes, et robots.txt l'annonce ;
      4. on joue sur une page : toucher la bonne réponse l'allume en vert,

@@ -294,6 +294,12 @@ const deco = (t) => String(t || '').replace(/&#x27;/g, "'").replace(/&#39;/g, "'
       adresses.length >= 74 && trop.length === 0 && r8.fermes.length === 0 && !r8.essai && /^Allow: \/$/m.test(robots) && !/^Disallow: \/\s*$/m.test(robots)
       && /^Sitemap: https:\/\/yadaquiz\.app\/sitemap\.xml$/m.test(robots) && r8.plan.mentions && r8.plan.contact && r8.plan.confid && !r8.plan.q404, JSON.stringify(r8));
 
+    /* (v436) Le jeu annonçait encore 1 796 questions à Google quand la banque en
+       comptait 2 229 : le titre est écrit à la main, le site est compté. */
+    const nombres = (s) => [...s.matchAll(/(\d[\d\s\u00a0\u202f.,]*\d)[\s\u00a0]questions sur (?:la Bible|les 66 livres)/g)].map(m => +m[1].replace(/\D/g, ''));
+    const auJeu = nombres(fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8').slice(0, 60000)), auSite = nombres(fs.readFileSync(path.join(RACINE, 'llms.txt'), 'utf8'))[0];
+    dit('8 bis. le nombre de questions annoncé par le jeu (titre, description, partage) est celui du site, compté dans la banque', auJeu.length >= 4 && auSite > 2000 && auJeu.every(n => n === auSite), JSON.stringify({ auJeu, auSite }));
+
     /* ---------- 9. la 404 et l'ancienne page d'essai ---------- */
     const p404 = fs.readFileSync(path.join(RACINE, '404.html'), 'utf8');
     const liens404 = [...p404.matchAll(/<a [^>]*href="([^"]+)"/g)].map(x => x[1]).filter(h => !/^(mailto:|tel:|#)/.test(h));

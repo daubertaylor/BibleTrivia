@@ -20,7 +20,7 @@
      3. plus aucune notification ne porte l'icône de l'app, ni à droite ni
         en petit ;
      4. le petit pictogramme : blanc sur transparent, pas un carré plein, la
-        silhouette de l'icône (le caméléon, v432) sur 20 dp des 24, centrée ;
+        tête du caméléon de face (v436) sur 20 dp des 24, centrée ;
      5. les vignettes : 168 px, coins transparents, la pastille du jeu (ses
         deux couleurs, lues dans index.html) avec un pictogramme blanc ;
         toutes différentes ;
@@ -29,6 +29,7 @@
    carré blanc à gauche, et la même icône une seconde fois à droite.
    Usage : node banc-essai/notifs-android.js [url] */
 const vm = require('vm');
+const { tete } = require('../contenu/depart.js');
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const URL_JEU = process.argv[2] || 'http://127.0.0.1:8099/index.html';
 const BASE = new URL('.', URL_JEU).href;
@@ -169,8 +170,7 @@ const v = (nom) => ICONES + nom + '.png';
 
     /* ===== 4. LE PETIT PICTOGRAMME ===== */
     const bd = await lire(BASE + BADGE.slice(2));
-    const ic = await lire(BASE + 'icon-512.png');
-    if (bd.d && ic.d) {
+    if (bd.d) {
       const W = bd.w, px = (i) => bd.d.slice(i * 4, i * 4 + 4);
       let transp = 0, pasBlanc = 0, x0 = W, y0 = W, x1 = -1, y1 = -1;
       for (let i = 0; i < W * W; i++) {
@@ -180,26 +180,28 @@ const v = (nom) => ICONES + nom + '.png';
         if (a > 128) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       }
       const haut = y1 - y0 + 1, larg = x1 - x0 + 1;
-      /* La silhouette de l'icône : (v432) le caméléon, tout ce qui est plus
-         clair que le bleu nuit du fond (voir badge.py), ramené au cadre du
-         pictogramme et comparé point par point. */
-      const IW = ic.w, sombre = (x, y) => { const k = (y * IW + x) * 4; return 0.2126 * ic.d[k] + 0.7152 * ic.d[k + 1] + 0.0722 * ic.d[k + 2] > 70; };
-      const lim = IW;
-      let sx0 = IW, sy0 = IW, sx1 = -1, sy1 = -1;
-      for (let y = 0; y < lim; y++) for (let x = 0; x < IW; x++) if (sombre(x, y)) { sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
-      let inter = 0, union = 0;
+      /* (v436) La tête du caméléon de face : l'icône remplit tout son carré,
+         il n'y a plus de silhouette à y découper. On compare donc au dessin de
+         l'écran de chargement (contenu/depart.js), dont le pictogramme garde
+         le contour. Les trous des yeux et de la bouche doivent exister : sans
+         eux, il ne resterait qu'une tache. */
+      const contour = await lire('data:image/svg+xml;base64,' + Buffer.from(tete({ sansYeux: 1, attr: 'width="532" height="500"' })).toString('base64'));
+      const IW = contour.w, IH = contour.h, plein = (x, y) => !!contour.d && contour.d[(y * IW + x) * 4 + 3] > 128;
+      let sx0 = IW, sy0 = IH, sx1 = -1, sy1 = -1;
+      for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) if (plein(x, y)) { sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
+      let dehors = 0, dedans = 0, trous = 0;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const a = px(y * W + x)[3] > 128;
-        const s = sombre(Math.min(sx1, Math.round(sx0 + (x - x0 + 0.5) * (sx1 - sx0 + 1) / larg - 0.5)), Math.min(sy1, Math.round(sy0 + (y - y0 + 0.5) * (sy1 - sy0 + 1) / haut - 0.5)));
-        if (a && s) inter++; if (a || s) union++;
+        const s = plein(Math.min(sx1, Math.round(sx0 + (x - x0 + 0.5) * (sx1 - sx0 + 1) / larg - 0.5)), Math.min(sy1, Math.round(sy0 + (y - y0 + 0.5) * (sy1 - sy0 + 1) / haut - 0.5)));
+        if (a && !s) dehors++; if (s) { dedans++; if (!a) trous++; }
       }
-      const iou = union ? inter / union : 0;
+      const creux = dedans ? trous / dedans : 0;
       const centre = Math.abs(y0 - (W - 1 - y1)) <= 2 && Math.abs(x0 - (W - 1 - x1)) <= 2;
-      dit('4. le petit pictogramme : blanc sur transparent, la silhouette de l\'icône sur 20 dp des 24, centrée',
-        bd.type === 'image/png' && W === 96 && bd.h === 96 && pasBlanc === 0 && transp / (W * W) > 0.4 && Math.abs(haut - 80) <= 2 && centre && iou > 0.9,
+      dit('4. le petit pictogramme : blanc sur transparent, la tête du caméléon sur 20 dp des 24, centrée, yeux et bouche ouverts',
+        bd.type === 'image/png' && W === 96 && bd.h === 96 && pasBlanc === 0 && transp / (W * W) > 0.4 && Math.abs(larg - 80) <= 2 && centre && dedans > 3000 && dehors / dedans < 0.02 && creux > 0.15 && creux < 0.45,
         W + '×' + bd.h + ' · ' + Math.round(100 * transp / (W * W)) + ' % transparent · ' + pasBlanc + ' pixel(s) pas blancs · silhouette ' + larg + '×' + haut
-          + ' à (' + x0 + ',' + y0 + ') · ressemblance à l\'icône ' + iou.toFixed(3));
-    } else dit('4. le petit pictogramme : blanc sur transparent', false, 'badge ' + bd.statut + ' · icône ' + ic.statut);
+          + ' à (' + x0 + ',' + y0 + ') · ' + dehors + ' point(s) hors de la tête · ' + Math.round(100 * creux) + ' % de trous');
+    } else dit('4. le petit pictogramme : blanc sur transparent', false, 'badge ' + bd.statut);
 
     /* ===== 5. LES VIGNETTES ===== */
     const fab = await (await fetch(BASE + 'notifications/icones/fabriquer.js')).text().catch(() => '');

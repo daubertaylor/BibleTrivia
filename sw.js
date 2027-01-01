@@ -471,9 +471,8 @@ function remplir(t, val){
    — LA PETITE (badge). Android n'en garde que la forme : Chrome la peint
      en blanc. On lui donnait l'icône du jeu, un carré plein — un carré
      blanc dans la barre d'état, et dans le rond de la notification sur la
-     plupart des Android. C'est maintenant la silhouette de l'icône,
-     l'enfant qui lit, en blanc sur transparent (notifications/icones/
-     badge.py).
+     plupart des Android. C'est maintenant la tête du caméléon de face,
+     en blanc sur transparent (notifications/icones/badge.js).
    — LA GRANDE (icon), à droite : la même icône une seconde fois, à côté de
      celle qu'Android pose déjà à gauche. On ne peut pas l'enlever : sans
      image, Chrome en dessine une, une pastille grise avec la première

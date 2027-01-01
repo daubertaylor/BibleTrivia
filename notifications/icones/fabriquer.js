@@ -15,8 +15,7 @@
        ni sur tout écran plus dense ;
      — la pastille occupe 64 % de l'image : à côté du rond de l'app, à
        gauche, elle a la même présence, pas celle d'une photo.
-   Le petit pictogramme (badge.png) se fait à part : node ne sait pas lire
-   un PNG, voir badge.py.
+   Le petit pictogramme (badge.png) se fait à part, voir badge.js.
    Usage : node notifications/icones/fabriquer.js http://127.0.0.1:8099/index.html */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
