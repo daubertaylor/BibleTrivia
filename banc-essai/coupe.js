@@ -107,6 +107,8 @@ const SONDE = (temoin) => {
     return null; };
   document.querySelectorAll('#app *, .settings-sheet *, .modal-card *, .bible-sheet *, .barre-bas *, .temoin-coupe').forEach(e=>{
     if(e.closest('.gs, .glass-rim')) return;
+    /* Le nom du jeu est un dessin : son texte, gardé pour les lecteurs d'écran, tient dans un point invisible. */
+    if(e.closest('.nom-lu')) return;
     const cs=getComputedStyle(e);
     if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0) return;
     /* UN PARENT INVISIBLE CACHE AUSSI SES ENFANTS. Le conseil « Touche un livre

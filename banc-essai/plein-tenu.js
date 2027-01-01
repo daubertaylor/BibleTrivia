@@ -11,6 +11,12 @@
      2. au repos, les boutons reviennent puis repartent (une fenêtre du
         téléphone) : RIEN ne bouge, relevé à chaque image (en-tête, verset,
         cartes, barre du bas, taille des lettres) ;
+     2 bis. (v444) « Lorsque j'accède au volet pour monter la luminosité et que
+        je retourne sur le jeu, la barre en bas fait remonter un petit peu le
+        jeu. » Les boutons restent trois secondes (le délai de Chrome), puis
+        treize : l'écran regardé ne bouge pas d'un pixel. S'ils ne s'en vont
+        pas, c'est l'écran SUIVANT qui se pose au-dessus d'eux, et tout
+        revient en entier quand ils partent ;
      3. le nom du Profil, puis la barre d'une discussion : le clavier monte avec
         les boutons. L'en-tête et la barre du bas ne bougent pas, la barre
         d'écriture se pose juste au-dessus du clavier, sans dépasser sa place
@@ -77,6 +83,24 @@ const FAUX = () => {
       await p.boutons(facon, true); await p.waitForTimeout(700); await p.boutons(facon, false); await p.waitForTimeout(500);
       const r2 = await p.evaluate(() => __finir());
       dit('2. au repos, les boutons reviennent et repartent : rien ne bouge (' + nom + ')', arme && max(r2) <= 0.2, 'armé ' + arme + ' · écarts ' + JSON.stringify(r2));
+      /* 2 bis. le retour du volet */
+      if (brut) {
+        const SELS = ['.app-header', '.hero-verse-card', '.mode-card', '#barreBas', '#app'];
+        await p.evaluate((s) => __suivre(s), SELS);
+        await p.boutons(facon, true); await p.waitForTimeout(3300); await p.evaluate(() => dispatchEvent(new Event('focus'))); await p.waitForTimeout(3300); await p.boutons(facon, false); await p.waitForTimeout(300);
+        const r3s = await p.evaluate(() => __finir());
+        dit('2 bis. au retour du volet, les boutons restent quelques secondes : rien ne bouge (' + nom + ')', max(r3s) <= 0.2, 'écarts ' + JSON.stringify(r3s));
+        await p.evaluate((s) => __suivre(s), SELS);
+        await p.boutons(facon, true); await p.waitForTimeout(12800);
+        const r13 = await p.evaluate(() => __finir());
+        const bas = () => p.evaluate(() => Math.round(document.getElementById('barreBas').getBoundingClientRect().bottom));
+        const avantB = await bas();
+        await p.tap('.bb-onglet[data-o="jeux"]'); await p.waitForTimeout(1300);
+        const suivant = await bas();
+        await p.boutons(facon, false); await p.waitForTimeout(300); const rendu = await bas();
+        await p.evaluate(() => { state.screen = 'mode'; render(); }); await p.waitForTimeout(900);
+        dit('2 bis. s\'ils ne partent pas : l\'écran regardé ne bouge toujours pas, le suivant se pose au-dessus d\'eux, puis tout revient (' + nom + ')', max(r13) <= 0.2 && avantB > H - BOUTONS && suivant <= H - BOUTONS && rendu === avantB, JSON.stringify({ ecarts: r13, avant: avantB, suivant, rendu, boutons: H - BOUTONS }));
+      }
       /* 3. la discussion */
       await p.evaluate(() => {
         grp.etat = { participe: 'ok' }; grp.liste = [{ id: 'g1', nom: 'Les amis', teinte: 2, nb_membres: 3, notifs: 'tout', non_lus: 0, mentions: 0 }]; grp.membres.g1 = []; grp.profils.u2 = { nom: 'Benoît', couleur: '#E8734C' };

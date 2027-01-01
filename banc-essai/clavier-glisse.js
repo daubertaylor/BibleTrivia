@@ -83,7 +83,7 @@ const FAUX = ([glisse]) => {
         const dv = visualViewport.offsetTop || 0;
         const v = document.getElementById(voile), corps = v.querySelector('.settings-sheet'), tete = v.querySelector('.page-tete'), c = document.getElementById(champ);
         const ecran = (r) => ({ haut: Math.round(r.top - dv), bas: Math.round(r.bottom - dv) });
-        return { dv, voile: ecran(v.getBoundingClientRect()), corps: ecran(corps.getBoundingClientRect()), tete: ecran(tete.getBoundingClientRect()), champ: ecran(c.getBoundingClientRect()),
+        return { dv, voile: ecran(v.getBoundingClientRect()), corps: ecran((() => { const r = corps.getBoundingClientRect(), dessous = document.documentElement.classList.contains('kb') ? 3 * parseFloat(getComputedStyle(document.documentElement).fontSize) : 0; return new DOMRect(r.x, r.y, r.width, r.height - dessous); })()),   /* (v444) 3 rem passent sous le clavier */ tete: ecran(tete.getBoundingClientRect()), champ: ecran(c.getBoundingClientRect()),
           clavier: H - KB, focus: document.activeElement && document.activeElement.id };
       }, [champ, voile, H, KB]);
       dit(nom + ' : l\'en-tête entier sur l\'écran', m.tete.haut >= 0, 'en-tête à ' + m.tete.haut + ', zone visible glissée de ' + m.dv);

@@ -18925,10 +18925,18 @@ function ouvreUnClavier(el){
      Plus grand (ou moins de marge) : c'est mieux, on le prend aussitôt — les barres qui finissent de se
      ranger au lancement. Plus petit : une barre du système, un clavier, une fenêtre du téléphone ; on ne
      suit pas. On ne l'admet que si cela dure deux secondes et demie sans clavier, sans fenêtre du
-     système devant le jeu (document.hasFocus) : un écran partagé en deux, un téléphone qui ne range
-     jamais ses boutons. L'écran tourné (une autre largeur) se prend aussitôt. */
+     système devant le jeu (document.hasFocus) : un écran partagé en deux. L'écran tourné (une autre
+     largeur) se prend aussitôt.
+     (v444) « Lorsque j'accède au volet pour monter la luminosité et que je retourne sur le jeu, la barre
+     en bas fait remonter un petit peu le jeu. » Chrome laisse ses boutons jusqu'à TROIS secondes avant de
+     les ranger (ImmersiveModeController, RESTORE_IMMERSIVE_MODE_DELAY_MILLIS) : à deux secondes et demie,
+     le jeu cédait la place, puis la reprenait. Une perte de la taille des barres du système ne fait donc
+     plus jamais bouger l'écran qu'on regarde : les boutons passent par-dessus. Si le téléphone ne les
+     range vraiment pas (douze secondes, le jeu devant), l'écran SUIVANT se pose au-dessus d'eux. */
   const surPlein = ()=>{ try{ return ANDROID && !!(window.matchMedia && matchMedia("(display-mode: fullscreen)").matches); }catch(e){ return false; } };
-  let pleinL = 0, pleinT = 0;
+  const BARRES_MAX = 120, BARRES_PATIENCE = 12000;
+  let pleinL = 0, pleinT = 0, pleinDu = false;
+  const barresSeules = ()=> innerWidth === pleinL && pleinH - innerHeight <= BARRES_MAX && sabVif() - pleinSab <= BARRES_MAX;
   /* Les paliers de hauteur de la feuille de style (« @media (max-height:700px) ») lisent la fenêtre, pas
      la page : sur un écran de 740, les boutons qui reviennent faisaient passer le jeu sous le palier de
      700, et l'accueil se resserrait de 4 px. Un palier que les barres du système peuvent franchir (120 px
@@ -18946,7 +18954,7 @@ function ouvreUnClavier(el){
     });
   };
   const prendrePlein = (h, l, m)=>{
-    clearTimeout(pleinT); pleinT = 0;
+    clearTimeout(pleinT); pleinT = 0; pleinDu = false;
     if(h === pleinH && l === pleinL && m === pleinSab) return;
     pleinH = h; pleinL = l; pleinSab = m;
     de.style.setProperty("--plein-h", h + "px"); de.style.setProperty("--plein-sab", m + "px");
@@ -18956,21 +18964,26 @@ function ouvreUnClavier(el){
     try{ figerColonne(); reparerHauteurApp(); mesurerHauteurUtile(); fitScroll(); }catch(e){}
   };
   window.hauteurPlein = ()=> pleinH;
+  /* Appelé par render() quand l'écran change : voir BARRES_PATIENCE. */
+  window.cederPlein = ()=>{ if(pleinDu && pleinH && surPlein() && !isField()) prendrePlein(innerHeight, innerWidth, sabVif()); };
   const tenirPlein = ()=>{
     if(!surPlein()){
-      if(pleinH){ clearTimeout(pleinT); pleinT = 0; pleinH = 0; de.classList.remove("plein-fige"); tenirPaliers(0); }
+      if(pleinH){ clearTimeout(pleinT); pleinT = 0; pleinDu = false; pleinH = 0; de.classList.remove("plein-fige"); tenirPaliers(0); }
       return;
     }
     const h = innerHeight, l = innerWidth, m = sabVif();
     if(!pleinH || l !== pleinL || (h >= pleinH && m <= pleinSab)) return prendrePlein(h, l, m);
-    if(h === pleinH && m === pleinSab){ clearTimeout(pleinT); pleinT = 0; return; }
-    if(pleinT) return;
+    if(h === pleinH && m === pleinSab){ clearTimeout(pleinT); pleinT = 0; pleinDu = false; return; }
+    const barres = barresSeules();
+    if(pleinDu && barres) return;
+    clearTimeout(pleinT); pleinDu = false;   // chaque changement, et chaque retour au jeu, recompte depuis zéro
     pleinT = setTimeout(()=>{
       pleinT = 0;
       if(!surPlein()) return tenirPlein();
       if(isField() || document.hidden || !document.hasFocus()){ tenirPlein(); return; }
-      prendrePlein(innerHeight, innerWidth, sabVif());
-    }, 2500);
+      if(barresSeules()) pleinDu = true;
+      else prendrePlein(innerHeight, innerWidth, sabVif());
+    }, barres ? BARRES_PATIENCE : 2500);
   };
   const hauteurMesuree = ()=>{
     compense = 0;
@@ -19885,15 +19898,30 @@ function ouvreUnClavier(el){
      l'autre : elle part vite (comme le clavier d'iPhone), ne revient jamais
      en arrière, et se pose en douceur (95 % du chemin en 0,4 s). L'iPhone,
      qui annonce son clavier d'un coup, garde sa transition. */
-  const TAU_CLAVIER = 0.13, TAU_PREVU = 0.095;   // (v444) partie avec le clavier d'Android, la barre va à son pas
-  let vvhVise = 0, vvhVu = 0, vvhRaf = 0, vvhAvant = 0;
+  /* ===== (v444) LA BARRE MONTE COMME SUR iPHONE =====
+     « Il tombe parfaitement, mais le truc écrire un message, il remonte trop vite, trop brusque. J'aimerais
+     que ça soit plus comme sur iOS. » La poursuite d'avant (v362) partait à pleine vitesse dès la première
+     image. Quand la place d'arrivée est connue (voir LA BARRE PART AVEC LE CLAVIER), elle suit maintenant la
+     courbe même de l'iPhone, --tr-clavier : 0,52 s, (0,33 ; 1 ; 0,68 ; 1). Quand elle ne l'est pas (la toute
+     première ouverture, un clavier qui change de taille), un ressort sans rebond : il démarre doucement,
+     garde son élan d'une annonce à l'autre et ne revient jamais en arrière. */
+  const COURBE_CLAVIER = faireCourbe(0.33, 1, 0.68, 1), CLAVIER_MS = 520, RESSORT_CLAVIER = 13;
+  let vvhVise = 0, vvhVu = 0, vvhRaf = 0, vvhAvant = 0, vvhElan = 0, vvhCourse = null;
   const ecrireVvh = (v)=> de.style.setProperty("--vvh", (Math.round(v * 10) / 10) + "px");
   const pasVvh = (t)=>{
     vvhRaf = 0;
-    if(!de.classList.contains("kb")){ de.classList.remove("kb-suivi"); vvhVu = 0; return; }
-    const dt = Math.min(0.05, Math.max(0.001, (t - vvhAvant) / 1000)); vvhAvant = t;
-    vvhVu += (vvhVise - vvhVu) * (1 - Math.exp(-dt / (prevu ? TAU_PREVU : TAU_CLAVIER)));
-    if(Math.abs(vvhVise - vvhVu) < 0.4) vvhVu = vvhVise;
+    if(!de.classList.contains("kb")){ de.classList.remove("kb-suivi"); vvhVu = 0; vvhElan = 0; vvhCourse = null; return; }
+    const dt = Math.min(0.05, Math.max(0.001, (t - vvhAvant) / 1000)), avant = vvhVu; vvhAvant = t;
+    if(vvhCourse && vvhCourse.a === vvhVise){
+      const k = (t - vvhCourse.t0) / CLAVIER_MS;
+      vvhVu = k >= 1 ? vvhVise : vvhCourse.de + (vvhCourse.a - vvhCourse.de) * COURBE_CLAVIER(k);
+      vvhElan = (vvhVu - avant) / dt;
+    } else {
+      vvhCourse = null;
+      const w = RESSORT_CLAVIER, d = vvhVu - vvhVise, B = vvhElan + w * d, e = Math.exp(-w * dt);
+      vvhVu = vvhVise + (d + B * dt) * e; vvhElan = (vvhElan - w * B * dt) * e;
+      if(Math.abs(vvhVise - vvhVu) < 0.4 && Math.abs(vvhElan) < 12){ vvhVu = vvhVise; vvhElan = 0; }
+    }
     ecrireVvh(vvhVu);
     if(vvhVu !== vvhVise) vvhRaf = requestAnimationFrame(pasVvh);
   };
@@ -19918,7 +19946,8 @@ function ouvreUnClavier(el){
           rendu = Math.max(0, pb - fin);
         }
       }catch(e){}
-      vvhVu = h - rendu;
+      vvhVu = h - rendu; vvhElan = 0;
+      vvhCourse = prevu ? { de:vvhVu, a:v, t0:performance.now() } : null;
       ecrireVvh(vvhVu);
     }
     vvhVise = v;
@@ -43662,6 +43691,7 @@ function render(){
   if(depuisSplash) lastScreen = state.screen;
   const sameScreen = (state.screen === lastScreen);
   if(!sameScreen) cacherRetourLecon();   // (v381) voir LA FLÈCHE QUI RAMÈNE À SA LEÇON
+  if(!sameScreen && window.cederPlein) window.cederPlein();   // (v444) voir TENIR LE PLEIN ÉCRAN
   const prevScroll = sameScreen ? (CUSTOM_SCROLL ? customScrollY : app.scrollTop) : 0;
   /* La réponse s'affiche : on note où sont la question et les réponses AVANT
      de redessiner, pour les faire glisser au lieu de les faire sauter (voir
