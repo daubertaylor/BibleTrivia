@@ -11,8 +11,8 @@
      1. que l'image lourde tombe PENDANT que le chargement couvre encore tout
         (le voile plein) : on ne voit rien s'arrêter ;
      2. que le fondu qui suit soit fluide : aucune image de plus de 50 ms ;
-     3. que la colombe et le titre ne repartent pas de zéro en changeant de
-        calque (leurs animations reprennent au même instant) ;
+     3. (v436) que l'écran de chargement ne change pas de place ni de calque en
+        partant : c'est le même élément, du premier octet de la page au fondu ;
      4. que l'accueil soit posé sur place, sans glisser sous le voile ;
      5. que le voile s'en aille, et qu'il ne reste que l'accueil, prêt ;
      6. aucune erreur.
@@ -38,12 +38,10 @@ const dit = (q, b, d) => { console.log('  ' + (b ? 'OK  ' : 'KO  ') + q + (d ? '
         localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1');
         window.__f = [];
         const boucle = (t) => {
-          const r = { t, e: '', v: -1, colombe: null, lettres: null, monte: null, glisse: null };
+          const r = { t, e: '', v: -1, meme: null, large: null, glisse: null };
           try {
             r.e = state.screen;
-            const o = document.querySelector('.ouverture-voile'); if (o) r.v = +getComputedStyle(o).opacity;
-            const w = document.querySelector('.splash-dove-wrap'); if (w) { r.colombe = +getComputedStyle(w).opacity; const a = w.getAnimations().find(x => x.animationName === 'splashRiseBig'); r.monte = a ? a.currentTime : null; }
-            const l = document.querySelectorAll('.splash-l'); if (l.length) r.lettres = Math.min(...[...l].map(x => +getComputedStyle(x).opacity));
+            const o = document.getElementById('depart'); if (o) { if (!window.__dep) window.__dep = o; r.v = +getComputedStyle(o).opacity; r.meme = o === window.__dep; const q = o.getBoundingClientRect(); r.large = q.width === innerWidth && q.height === innerHeight && q.top === 0; }
             const ac = document.querySelector('#app > .screen'); if (ac && r.e === 'mode') r.glisse = ac.classList.contains('screen-enter') || getComputedStyle(ac).transform !== 'none';
           } catch (x) {}
           window.__f.push(r); if (t < 9500) requestAnimationFrame(boucle);
@@ -59,20 +57,19 @@ const dit = (q, b, d) => { console.log('  ' + (b ? 'OK  ' : 'KO  ') + q + (d ? '
       /* 1. l'image lourde, et le voile à ce moment-là */
       let lourde = 0, k0 = i0;
       for (let k = Math.max(1, i0 - 2); k < Math.min(f.length, i0 + 6); k++) { const d = f[k].t - f[k - 1].t; if (d > lourde) { lourde = d; k0 = k; } }
-      dit(nom + ' : l\'image lourde (' + Math.round(lourde) + ' ms) tombe sous le voile plein', f[k0].v === 1 || (f[k0].v === -1 && f[k0].e === 'splash'), JSON.stringify(f[k0]));
+      dit(nom + ' : l\'image lourde (' + Math.round(lourde) + ' ms) tombe sous le voile plein', f[k0].v === 1 || false, JSON.stringify(f[k0]));
       /* 2. le fondu */
       const fondu = f.filter(x => x.v >= 0 && x.v < 0.999);
       const d = []; for (let k = 1; k < fondu.length; k++) d.push(fondu[k].t - fondu[k - 1].t);
       dit(nom + ' : le fondu est fluide (aucune image de plus de 50 ms)', fondu.length >= 8 && d.every(x => x <= 50), fondu.length + ' images, max ' + (d.length ? Math.round(Math.max(...d)) : 0) + ' ms');
-      /* 3. la colombe et le titre ne repartent pas de zéro */
+      /* 3. un seul et même élément, plein écran, jusqu'au bout */
       const sous = f.filter(x => x.v >= 0);
-      dit(nom + ' : la colombe et le titre restent posés en changeant de calque', sous.length > 0 && sous.every(x => x.colombe === null || (x.colombe >= 0.99 && x.lettres >= 0.99 && (x.monte === null || x.monte >= 1100))),
-        JSON.stringify(sous.slice(0, 2)));
+      dit(nom + ' : le chargement reste le même élément, plein écran, du début à la fin', sous.length > 10 && sous.every(x => x.meme && x.large), sous.length + ' images');
       /* 4. l'accueil posé sur place */
       const pose = f.slice(i0, i0 + 4).filter(x => x.glisse !== null);
       dit(nom + ' : l\'accueil est posé sur place, sans glisser sous le voile', pose.length > 0 && pose.every(x => x.glisse === false), JSON.stringify(pose.map(x => x.glisse)));
       /* 5. à la fin */
-      const fin = await p.evaluate(() => ({ voile: !!document.querySelector('.ouverture-voile'), splash: !!document.querySelector('.splash-screen'), ecran: state.screen, cartes: document.querySelectorAll('#app .mode-card').length }));
+      const fin = await p.evaluate(() => ({ voile: !!document.getElementById('depart'), splash: !!document.querySelector('.splash-screen'), ecran: state.screen, cartes: document.querySelectorAll('#app .mode-card').length }));
       dit(nom + ' : le voile s\'en va, l\'accueil reste seul', !fin.voile && !fin.splash && fin.ecran === 'mode' && fin.cartes >= 3, JSON.stringify(fin));
       dit(nom + ' : aucune erreur', errs.length === 0, errs.slice(0, 2).join(' | '));
       await ctx.close();

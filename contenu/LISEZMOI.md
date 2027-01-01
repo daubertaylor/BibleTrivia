@@ -90,7 +90,8 @@ passages mot pour mot, les comptes, les trois questions, les liens, les dates
 de chaque page, l'onglet dans le jeu.
 
 Les images ne sont pas générées par `genere.py` : `site/decor.jpg` est le
-décor du jeu (SCENE_LARGE), `site/apercu.jpg` l'image des aperçus de liens (v435 : l'icône du jeu au centre, fabriquée par
-`contenu/partage.py` ; `site/partage.jpg`, l'ancienne, reste servie aux liens déjà envoyés)
-(1200 × 630), `site/captures/*.webp` de vraies captures du jeu (un joueur qui a
+décor du jeu (SCENE_LARGE), `site/apercu-yada.jpg` l'image des aperçus de liens (v436 : la tête du caméléon, entière
+dans le carré du milieu ; `site/partage.jpg` et `site/apercu.jpg`, les anciennes, restent servies aux liens déjà envoyés)
+(1200 × 630, `contenu/icones.js`, qui fabrique aussi les icônes et les images de lancement de l'iPhone),
+`site/captures/*.webp` de vraies captures du jeu (un joueur qui a
 un peu joué : profil « Élise », quelques livres maîtrisés).
