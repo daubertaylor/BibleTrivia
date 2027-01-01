@@ -100,7 +100,8 @@ const PLUS = [
 /* (v431) Ce qu'on CHOISIT (une puce, une version, une couleur) n'a plus de voile : le rouge qui
    glisse jusqu'à lui dit déjà « c'est pris » (voir L'APPUI, index.html). « Un livre » ouvre une
    page : lui s'assombrit, comme une carte. */
-const SANS = /^button\.(chip(?!\.puce-livre)|len-chip|color-dot|bible-item|grp-teinte|bk\.bk-choix|switch|bb-onglet|ach|hero-verse-card|grp-tete|avatar-tap|lien-conf|grp-lien|sheet-grab|icon-btn\.hero-profile|icon-btn\.grp-profil)\b/;
+/* (v433) « Les règles de la communauté » est un vrai bouton : il s'assombrit comme les autres. */
+const SANS = /^button\.(chip(?!\.puce-livre)|len-chip|color-dot|bible-item|grp-teinte|bk\.bk-choix|switch|bb-onglet|ach|hero-verse-card|grp-tete|avatar-tap|lien-conf|grp-lien\.pv-signaler|sheet-grab|icon-btn\.hero-profile|icon-btn\.grp-profil)\b/;
 const IGNORE = /^button\.hero-icon-btn\b/;
 const VISAGE = /^button\.(avatar-tap|icon-btn\.hero-profile|icon-btn\.grp-profil)\b/;
 const BULLE = /^button\.b-bulle\b/;
@@ -116,6 +117,9 @@ const LIGNE = /^button\.(grp-ligne|grp-act-l|set-row\.set-lien)\b/;
       const p = await ctx.newPage(); p.on('pageerror', e => errs.push(tel + ' : ' + e.message));
       await p.route('**/supabase-js@2*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
       await p.addInitScript(() => {
+        /* (v433) Le bouton s'enfonce (voir UN BOUTON S'ENFONCE) : on fige ce mouvement, qui
+           déplace l'image et fausserait la mesure de la teinte ; enfoncement.js le juge. */
+        { const d = Element.prototype.animate; Element.prototype.animate = function(im, o){ return d.call(this, Array.isArray(im) && im.some(k => k && ('translate' in k || 'boxShadow' in k)) ? [] : im, o); }; }
         localStorage.setItem('bt_profile', JSON.stringify({ name: 'Taylor', color: '#4C86E8' })); localStorage.setItem('bt_fs_hint', '1');
         localStorage.setItem('bt_progress', JSON.stringify({ books: { 'Genèse': 12 }, correct: 126 }));
         localStorage.setItem('bt_compte_ok', JSON.stringify({ ok: true, quand: Date.now() }));
