@@ -38,6 +38,7 @@ const dit = (ok, ...r) => { if(!ok) f++; console.log((ok?'  ok  ':'FAUTE '), ...
         nextQuestion();
         tours++;
       }
+      { const b = document.querySelector('.fete-page:not(.closing) #modalOk'); if (b) b.click(); } /* (v445) la flamme du jour passe d'abord, les résultats sont dessous */
       let d = {}; try{ d = JSON.parse(localStorage.getItem('bt_daily')||'{}'); }catch(e){}
       const eyebrow = document.querySelector('.end-eyebrow');
       return { ecran:state.screen, tours, jour:d.last, serie:d.streak,

@@ -118,6 +118,9 @@ const jouerPartie = async (p, id, juste) => {
     if (r.i >= r.total - 1) break;
     await p.waitForFunction((i) => jeu && jeu.i === i && !jeu.revele, r.i + 1, { timeout: 5000 });
   }
+  /* (v445) La flamme du jour arrive AVANT les résultats : on la referme, ils sont dessous. */
+  await p.waitForFunction(() => document.querySelector('.fete-page:not(.closing) #modalOk') || document.querySelector('.jeu-fin .jx-bilan'), null, { timeout: 8000 });
+  await p.evaluate(() => { const b = document.querySelector('.fete-page:not(.closing) #modalOk'); if (b) b.click(); });
   await p.waitForSelector('.jeu-fin .jx-bilan', { timeout: 8000 });
   await pose(p);
   /* LA FÊTE DE LA FLAMME. La première partie du jour la fait monter : une

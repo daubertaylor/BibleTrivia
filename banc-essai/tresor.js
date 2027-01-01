@@ -129,6 +129,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
       await p.evaluate(() => { if (state.screen === 'play') nextQuestion(); });
       await p.waitForTimeout(260);
     }
+    await p.evaluate(() => { const b = document.querySelector('.fete-page:not(.closing) #modalOk'); if (b) b.click(); }); /* (v445) la flamme du jour passe d'abord, les résultats sont dessous */
     await p.waitForTimeout(700);
   };
 
