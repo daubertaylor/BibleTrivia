@@ -82,6 +82,10 @@ function verifier(nom, bon, detail){
     n.port.onmessage = (e) => { for(const b of e.data) __paquets.push(b); };
     masterGain.connect(n); window.__prise = n;
   });
+  /* (v436) Les nouveaux sons ont de vraies attaques (le bois, la graine) : un seuil fixe les prendrait pour des
+     clics. On écoute donc d'abord la musique seule, au repos, deux mesures entières : un clic, c'est ce qui
+     dépasse nettement la plus vive de ses attaques. Les effets sont éteints : on juge la musique. */
+  const plusVif = await p.evaluate(async () => { settings.sfx = false; __paquets.length = 0; await new Promise(r => setTimeout(r, 6300)); let n = 0; for(const b of __paquets) n += b.length; const a = new Float32Array(n); let o = 0; for(const b of __paquets){ a.set(b, o); o += b.length; } __paquets.length = 0; let m = 0; for(let k = 2; k < a.length; k++) m = Math.max(m, Math.abs(a[k] - 2*a[k-1] + a[k-2])); return m; });
   const centre = (sel) => p.evaluate((s) => {
     const e = Array.from(document.querySelectorAll(s)).find(x => { const q = x.getBoundingClientRect(); return q.width > 0 && q.height > 0 && !x.closest('.screen-exit'); });
     if(!e) return null; const q = e.getBoundingClientRect(); return { x:q.left + q.width/2, y:q.top + q.height/2 };
@@ -100,7 +104,7 @@ function verifier(nom, bon, detail){
     await p.waitForTimeout(1300);
   }
   verifier("huit changements de page au vrai toucher", faits === parcours.length, faits + '/' + parcours.length);
-  const res = await p.evaluate(() => {
+  const res = await p.evaluate((plusVif) => {
     masterGain.disconnect(__prise);
     const sr = actx.sampleRate;
     let n = 0; for(const b of __paquets) n += b.length;
@@ -114,12 +118,12 @@ function verifier(nom, bon, detail){
       d2.push(m); rms.push(Math.sqrt(s / W));
     }
     const tri = d2.slice().sort((x, y) => x - y), med = tri[Math.floor(tri.length / 2)] || 0;
-    const sauts = d2.filter(v => v > Math.max(12 * med, 0.004)).length;
+    const sauts = d2.filter(v => v > Math.max(1.6 * plusVif, 0.004)).length;
     const trous = rms.filter(v => v < 1e-5).length;
-    return { secondes: n / sr, sauts, trous, appels: __appels.slice() };
-  });
+    return { secondes: n / sr, sauts, trous, appels: __appels.slice(), vif: Math.max(...d2) };
+  }, plusVif);
   verifier("la prise a bien écouté tout le parcours", res.secondes > 9, res.secondes.toFixed(1) + ' s');
-  verifier("aucun clic dans le signal", res.sauts === 0, res.sauts + ' saut(s)');
+  verifier("aucun clic dans le signal", res.sauts === 0, res.sauts + ' saut(s) ; au repos ' + plusVif.toFixed(4) + ', pendant les pages ' + res.vif.toFixed(4));
   verifier("aucun trou de silence", res.trous === 0, res.trous + ' fenêtre(s) muette(s)');
   verifier("rien ne coupe ni ne refait la musique en changeant de page", res.appels.length === 0, res.appels.join(', ') || 'aucun appel');
   verifier("aucune erreur", errs.length === 0, errs.slice(0, 2).join(' | '));

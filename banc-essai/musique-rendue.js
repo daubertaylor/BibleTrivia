@@ -60,8 +60,8 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
     const m1 = await p.evaluate(() => { const R = musiqueRendue, b = [...R.prets.values()][0];
       return { direct: __osc.direct, rendu: __osc.rendu, joues: R.joues, sources: R.sources.size, prets: R.prets.size, echecs: R.echecs,
         sr: b ? b.sampleRate : null, long: b ? b.length : null, attendu: Math.ceil((MUSIQUE_AVANT + MUSIC_BAR + MUSIQUE_QUEUE) * MUSIQUE_SR) }; });
-    dit('1. la musique joue des mesures rendues d\'avance (22 050 Hz, mesure et queue), et le son du jeu ne crée aucun oscillateur pour elle',
-      m1.direct === avant.direct && m1.rendu > 0 && m1.joues - avant.joues >= 2 && m1.echecs === 0 && m1.sr === 22050 && m1.long === m1.attendu && m1.sources <= 5,
+    dit('1. la musique joue des mesures rendues d\'avance (32 000 Hz, mesure et queue), et le son du jeu ne crée aucun oscillateur pour elle',
+      m1.direct === avant.direct && m1.rendu > 0 && m1.joues - avant.joues >= 2 && m1.echecs === 0 && m1.sr === 32000 && m1.long === m1.attendu && m1.sources <= 5,
       JSON.stringify({ avant, m1 }));
     /* 2 : une mesure rendue sonne */
     const m2 = await p.evaluate(async () => { const b = await rendreMesure(9); const d = b.getChannelData(0); let pic = 0, s = 0;
@@ -81,6 +81,10 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
       n.port.onmessage = (e) => { for (const b of e.data) __paquets.push(b); };
       masterGain.connect(n); window.__prise = n;
     });
+    /* (v436) Les nouveaux sons ont de vraies attaques (le bois, la graine) : un seuil fixe les prendrait pour des
+       clics. On écoute donc d'abord la musique seule, au repos, deux mesures entières : un clic, c'est ce qui
+       dépasse nettement la plus vive de ses attaques. Les effets sont éteints : on juge la musique. */
+    const plusVif = await p.evaluate(async () => { settings.sfx = false; __paquets.length = 0; await new Promise(r => setTimeout(r, 6300)); let n = 0; for(const b of __paquets) n += b.length; const a = new Float32Array(n); let o = 0; for(const b of __paquets){ a.set(b, o); o += b.length; } __paquets.length = 0; let m = 0; for(let k = 2; k < a.length; k++) m = Math.max(m, Math.abs(a[k] - 2*a[k-1] + a[k-2])); return m; });
     const centre = (sel) => p.evaluate((s) => {
       const e = Array.from(document.querySelectorAll(s)).find(x => { const q = x.getBoundingClientRect(); return q.width > 0 && q.height > 0 && !x.closest('.screen-exit'); });
       if (!e) return null; const q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
@@ -89,7 +93,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
       '.parcours-card', '.icon-btn[aria-label="Retour"]', '#barreBas .bb-onglet[data-o="parcours"]', '#barreBas .bb-onglet[data-o="accueil"]'];
     let faits = 0;
     for (const sel of pages) { const c = await centre(sel); if (!c) { console.log('    (introuvable : ' + sel + ')'); continue; } await toucher(c.x, c.y); faits++; await p.waitForTimeout(1300); }
-    const res = await p.evaluate(() => {
+    const res = await p.evaluate((plusVif) => {
       masterGain.disconnect(__prise);
       const sr = actx.sampleRate;
       let n = 0; for (const b of __paquets) n += b.length;
@@ -101,10 +105,10 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
         d2.push(m); rms.push(Math.sqrt(s / W));
       }
       const tri = d2.slice().sort((x, y) => x - y), med = tri[Math.floor(tri.length / 2)] || 0;
-      return { secondes: n / sr, sauts: d2.filter(v => v > Math.max(12 * med, 0.004)).length, trous: rms.filter(v => v < 1e-5).length, joues: musiqueRendue ? musiqueRendue.joues : -1 };
-    });
+      return { secondes: n / sr, sauts: d2.filter(v => v > Math.max(1.6 * plusVif, 0.004)).length, trous: rms.filter(v => v < 1e-5).length, joues: musiqueRendue ? musiqueRendue.joues : -1, vif: Math.max(...d2) };
+    }, plusVif);
     dit('3. huit changements de page, la musique continue d\'une mesure à l\'autre : aucun clic, aucun trou', faits === pages.length && res.secondes > 9 && res.sauts === 0 && res.trous === 0,
-      JSON.stringify({ faits, ...res, secondes: res.secondes.toFixed(1) }));
+      JSON.stringify({ faits, plusVif, ...res, secondes: res.secondes.toFixed(1) }));
     /* 4 : couper la musique, puis la rallumer */
     await p.evaluate(() => { settings.music = false; stopMusic(); });
     await p.waitForTimeout(1200);

@@ -10,7 +10,7 @@
      1. Chromium seul garde la musique calculée (le mode n'y est pas actif) ;
      2. le premier toucher déverrouille le lecteur ; le morceau rendu joue,
         en boucle, et plus rien ne se calcule en direct ;
-     3. le fichier est un vrai WAV (stéréo, 16 bits, 22 050 Hz, 32 mesures
+     3. le fichier est un vrai WAV (stéréo, 16 bits, 32 000 Hz, 24 mesures
         exactement), qui sonne, sans saturer ;
      4. la boucle se referme sans clic : le morceau s'éteint et repart en
         douceur à ses bords (Safari marque un court blanc en bouclant) ;
@@ -73,11 +73,11 @@ const lireWav = (p, url) => p.evaluate(async (url) => {
   for (let i = 0; i < n; i++) { const x = Math.abs(s[i]); if (x > max) max = x; somme += s[i] * s[i]; }
   for (let i = 2; i < n; i += 2) pas.push(Math.abs(s[i] - s[i - 2]));
   const tri = pas.slice().sort((a, b) => a - b);
-  const B = Math.round(0.02 * 22050);
+  const B = Math.round(0.02 * 32000);
   let bordPas = 0;
   for (let i = 0; i < B; i++) bordPas = Math.max(bordPas, pas[i], pas[pas.length - 1 - i]);
   return { riff: tag(0), wave: tag(8), canaux: v.getUint16(22, true), sr: v.getUint32(24, true), bits: v.getUint16(34, true),
-           trames: n / 2, attendu: Math.round(32 * MUSIC_BAR * MUSIQUE_SR), max, rms: Math.sqrt(somme / n),
+           trames: n / 2, attendu: Math.round(MF_MESURES * MUSIC_BAR * MUSIQUE_SR), max, rms: Math.sqrt(somme / n),
            bords: [s[0], s[1], s[n - 2], s[n - 1]], bordPas, p999: tri[Math.floor(tri.length * 0.999)] };
 }, url);
 
@@ -103,12 +103,12 @@ const lireWav = (p, url) => p.evaluate(async (url) => {
     await p.waitForTimeout(600);
     l = await lecteur(p);
     dit('2. le premier toucher déverrouille ; le morceau rendu joue en boucle, rien ne se calcule en direct',
-      pret && l.joue && l.boucle && !l.minuteur && l.rendus === 32 && l.musique && !l.bus && !l.rendu, JSON.stringify(l));
+      pret && l.joue && l.boucle && !l.minuteur && l.rendus === 24 && l.musique && !l.bus && !l.rendu, JSON.stringify(l));
 
     /* ---- 3 et 4 ---- */
     const wav = await lireWav(p, l.url);
-    dit('3. un vrai WAV : stéréo, 16 bits, 22 050 Hz, 32 mesures exactement, qui sonne sans saturer',
-      wav.riff === 'RIFF' && wav.wave === 'WAVE' && wav.canaux === 2 && wav.sr === 22050 && wav.bits === 16 && wav.trames === wav.attendu && wav.rms > 20 && wav.max < 32000,
+    dit('3. un vrai WAV : stéréo, 16 bits, 32 000 Hz, 24 mesures exactement, qui sonne sans saturer',
+      wav.riff === 'RIFF' && wav.wave === 'WAVE' && wav.canaux === 2 && wav.sr === 32000 && wav.bits === 16 && wav.trames === wav.attendu && wav.rms > 20 && wav.max < 32000,
       JSON.stringify(wav));
     dit('4. la boucle se referme sans clic : le morceau s\'éteint et repart en douceur à ses bords',
       wav.bords.every(x => Math.abs(x) <= 2) && wav.bordPas <= Math.max(8, wav.p999),

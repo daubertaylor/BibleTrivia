@@ -23,7 +23,7 @@ function tete(o){
 const net=s=>s.replace(/\n\s*/g,'').replace(/\s*xmlns="[^"]*"/,'');
 const X0=-20,Y0=20,W=1064,H=1000,pc=(v,t)=>+(v/t*100).toFixed(3)+'%';
 const css=`  #depart, .redem-veil{ position:fixed; inset:0; z-index:9000; background:#0FA968; overflow:hidden; --dp-l:min(46vw, 25vh); contain:strict; -webkit-user-select:none; user-select:none; }
-  .dp-tete{ position:absolute; left:50%; top:47%; width:var(--dp-l); aspect-ratio:${W}/${H}; margin:calc(var(--dp-l) * -${(H/W/2).toFixed(4)}) 0 0 calc(var(--dp-l) * -0.5); }
+  .dp-tete{ display:block; position:absolute; left:50%; top:47%; width:var(--dp-l); aspect-ratio:${W}/${H}; margin:calc(var(--dp-l) * -${(H/W/2).toFixed(4)}) 0 0 calc(var(--dp-l) * -0.5); }
   .dp-tete > svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   .dp-oeil{ position:absolute; top:${pc(520-172-Y0,H)}; width:${pc(344,W)}; height:${pc(344,H)}; border-radius:50%; overflow:hidden; background:#FFF9EC; }
   .dp-g{ left:${pc(270-172-X0,W)}; } .dp-d{ left:${pc(754-172-X0,W)}; }
@@ -32,7 +32,7 @@ const css=`  #depart, .redem-veil{ position:fixed; inset:0; z-index:9000; backgr
   .dp-oeil > i::after{ content:""; position:absolute; left:50%; top:${pc(106-38-34,212)}; width:34%; height:${pc(68,212)}; border-radius:50%; background:#FFF9EC; }
   .dp-oeil > b{ position:absolute; left:-4%; right:-4%; top:${pc(-344*0.9,344)}; height:${pc(344*0.9+344*0.24+12,344)}; background:linear-gradient(0deg, #0B5B3C ${pc(24,344*1.14+12)}, #6FE05A 0); }
   .dp-mot{ position:absolute; left:50%; bottom:8.4vh; width:calc(var(--dp-l) * 0.98); height:auto; transform:translateX(-50%); display:block; fill:#FFF9EC; }`;
-const html=`<div class="dp-tete">${net(tete({sansYeux:1,attr:'focusable="false"'}))}<span class="dp-oeil dp-g"><i></i><b></b></span><span class="dp-oeil dp-d"><i></i><b></b></span></div><svg class="dp-mot" viewBox="0 0 ${mot.w} 800" aria-hidden="true">${mot.d.map(d=>`<path d="${d}"/>`).join('')}</svg>`;
+const html=`<span class="dp-tete">${net(tete({sansYeux:1,attr:'focusable="false"'}))}<span class="dp-oeil dp-g"><i></i><b></b></span><span class="dp-oeil dp-d"><i></i><b></b></span></span><svg class="dp-mot" viewBox="0 0 ${mot.w} 800" aria-hidden="true">${mot.d.map(d=>`<path d="${d}"/>`).join('')}</svg>`;
 const TAILLES = [[320, 568, 2], [375, 667, 2], [414, 736, 3], [375, 812, 3], [414, 896, 2], [414, 896, 3], [390, 844, 3], [428, 926, 3], [393, 852, 3], [430, 932, 3], [402, 874, 3], [440, 956, 3], [420, 912, 3], [744, 1133, 2], [768, 1024, 2], [810, 1080, 2], [820, 1180, 2], [834, 1112, 2], [834, 1194, 2], [834, 1210, 2], [1024, 1366, 2], [1032, 1376, 2]];   // les iPhone et iPad : largeur, hauteur, densité
 module.exports = { css, html, tete, TAILLES };
 if(require.main === module) console.log(css + "\n\n" + html);
