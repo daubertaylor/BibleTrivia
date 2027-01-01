@@ -16472,10 +16472,17 @@ function sonVent(de, vers){
     fin.connect(masterGain); src.start(t); src.onended = ()=>{ try{ fin.disconnect(); }catch(e){} };
   }catch(e){}
 }
+/* Le vent tombe net : la barre se replace d'un coup (« pose-nette ») ou un second toucher l'emmène
+   ailleurs. Sans cela, le rouge gardait l'étirement du départ une fois posé, 12 px à côté de sa case. */
+function ventTombe(b){
+  b.querySelectorAll(".bb-vent").forEach(e => e.remove());
+  const cur = b.querySelector(".bb-curseur"); if(!cur || !cur._vent) return;
+  const a = cur._vent; cur._vent = null; a.onfinish = null; try{ a.cancel(); }catch(e){} cur.style.removeProperty("transform-origin");
+}
 function ventBarre(b, de, vers){
   const cur = b.querySelector(".bb-curseur"); if(!cur || !cur.animate || de === vers) return;
   const h = horlogeGlisse(), c = courbePastille(), s = vers > de ? 1 : -1, loin = Math.abs(vers - de), L = cur.offsetWidth; if(!L) return;
-  b.querySelectorAll(".bb-vent").forEach(e => e.remove());
+  ventTombe(b);
   const air = document.createElement("span"); air.className = "bb-vent"; air.setAttribute("aria-hidden", "true"); air.style.width = L + "px";
   let mx = 0; for(let i = 0; i <= 20; i++) mx = Math.max(mx, surCourbe(i / 20, c).vite);
   [[0.27, 0.62], [0.47, 0.95], [0.67, 0.5]].forEach(([y, l])=>{
@@ -16487,7 +16494,7 @@ function ventBarre(b, de, vers){
   b.insertBefore(air, b.firstChild);
   air.animate([{ transform:"translateX(" + de * 100 + "%)" }, { transform:"translateX(" + vers * 100 + "%)" }], { duration:h.ms, easing:h.courbe, fill:"both" }).onfinish = ()=> air.remove();
   /* Le rouge s'allonge quand il va vite, et se ramasse en arrivant (« scale », à part de sa glissade). */
-  try{ cur.style.transformOrigin = s > 0 ? "0% 50%" : "100% 50%"; cur.animate([{ scale:"1 1" }, { scale:(1.07 + 0.03 * loin).toFixed(2) + " 0.93", offset:0.2 }, { scale:"1.02 0.985", offset:0.46 }, { scale:"0.985 1.015", offset:0.68 }, { scale:"1 1" }], { duration:h.ms, easing:"linear" }).onfinish = ()=> cur.style.removeProperty("transform-origin"); }catch(e){}
+  try{ cur.style.transformOrigin = s > 0 ? "0% 50%" : "100% 50%"; cur._vent = cur.animate([{ scale:"1 1" }, { scale:(1.07 + 0.03 * loin).toFixed(2) + " 0.93", offset:0.2 }, { scale:"1.02 0.985", offset:0.46 }, { scale:"0.985 1.015", offset:0.68 }, { scale:"1 1" }], { duration:h.ms, easing:"linear" }); cur._vent.onfinish = ()=>{ cur._vent = null; cur.style.removeProperty("transform-origin"); }; }catch(e){}
 }
 function playCorrect(){ sonGeste("bonne"); }
 function playIncorrect(){ sonGeste("mauvaise"); }
@@ -30990,6 +30997,7 @@ function gesteIcone(b, o, de){
 function poserPastille(b, o){
   if(!b) return;
   const de = b.dataset.o;
+  if(b.classList.contains("pose-nette")) ventTombe(b);
   if(de && de !== o){
     try{ gesteIcone(b, o, de); }catch(e){}
     /* (v436) Le vent qui la pousse, seulement quand elle glisse sous les yeux. */
