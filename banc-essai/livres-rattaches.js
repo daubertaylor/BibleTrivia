@@ -69,7 +69,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
     const copieDiffere = tout.filter(q => bookOf(Object.assign({}, q)) !== bookOf(q)).length;
     return { n: tout.length, sans: sans.length, nonDeclarees, declareesMaisRattachees, changees, avant,
              apres: tout.length - sans.length, ciblesBougees, theme,
-             cana: cana ? { livre: bookOf(cana), theme: qTestament(cana), pastille: testamentTag(cana).indexOf(">NT<") >= 0 } : null,
+             cana: cana ? { livre: bookOf(cana), theme: qTestament(cana), pastille: testamentTag(cana).indexOf(">Nouveau Testament<") >= 0 } : null,
              copieDiffere };
   });
   v('toute question a un livre, ou est déclarée sans livre', r.nonDeclarees.length === 0,
@@ -78,7 +78,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8099/index.html';
   v('aucune question déjà rattachée ne change de livre', r.changees.length === 0, r.changees.slice(0, 3).join(' | '));
   v('aucune cible ne bouge (barres des joueurs intactes)', r.ciblesBougees.length === 0, r.ciblesBougees.join(', '));
   v('le thème AT/NT suit le livre, partout', r.theme.length === 0, r.theme.length ? r.theme.length + ' en désaccord : ' + r.theme.slice(0, 2).join(' | ') : '');
-  v('« l\'eau en vin » : Jean, Nouveau Testament, pastille NT', !!r.cana && r.cana.livre === 'Jean' && r.cana.theme === 'nt' && r.cana.pastille, JSON.stringify(r.cana));
+  v('« l\'eau en vin » : Jean, Nouveau Testament, pastille « Nouveau Testament »', !!r.cana && r.cana.livre === 'Jean' && r.cana.theme === 'nt' && r.cana.pastille, JSON.stringify(r.cana));
   v('une copie de question se lit comme l\'original', r.copieDiffere === 0, r.copieDiffere + ' différence(s)');
 
   /* 5 : une bonne réponse à une ancienne orpheline crédite son livre. */
