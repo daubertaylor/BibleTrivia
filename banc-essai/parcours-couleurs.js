@@ -3,8 +3,8 @@
      partout ? » — « Oui, la couleur du Parcours. » (Taylor)
      1. dans chaque unité commencée, les leçons faites ont le fond de son
         bandeau ; aucune n'est dorée, aucune n'est grise ;
-     2. la leçon à faire reste corail, les verrouillées blanches, les quêtes
-        ouvertes dorées ;
+     2. (v449) la leçon à faire a aussi la couleur de son unité, dans son halo blanc ; les verrouillées sont
+        blanches, les quêtes ouvertes dorées ;
      3. deux unités voisines n'ont jamais la même teinte, ni deux trop proches ;
      4. changer de couleur n'a rien changé à ce qui est fait ;
      5. aucune erreur.
@@ -24,9 +24,9 @@ let ko = 0; const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK
     const fond = (e) => getComputedStyle(e).backgroundImage, l = [];
     document.querySelectorAll('.ch-unite').forEach(u => { const b = u.querySelector('.ch-bandeau'), f = [...u.querySelectorAll('.ch-noeud.faite .ch-pierre')]; l.push({ n: f.length, meme: f.every(x => fond(x) === fond(b)), or: f.some(x => /255, 201, 79|242, 161, 20/.test(fond(x))), gris: f.some(x => /142, 142, 147/.test(fond(x))) }); });
     const c = document.querySelector('.ch-noeud.courante .ch-pierre'), v = document.querySelector('.ch-noeud.fermee .ch-pierre');
-    return { l, courante: c && fond(c), fermee: v && getComputedStyle(v).backgroundColor, teintes: PARCOURS.map(u => u.teinte), reste: avant === JSON.stringify(Object.keys(loadParcours().faites).sort()) }; });
+    const halo = c && getComputedStyle(c.closest('.ch-noeud'), '::before').backgroundColor; return { l, halo, courante: c && fond(c), unite: c && fond(c.closest('.ch-unite').querySelector('.ch-bandeau')), fermee: v && getComputedStyle(v).backgroundColor, teintes: PARCOURS.map(u => u.teinte), reste: avant === JSON.stringify(Object.keys(loadParcours().faites).sort()) }; });
   const faites = r.l.filter(x => x.n); dit('1. les leçons faites ont la couleur du bandeau de leur unité, ni dorées ni grises', faites.length >= 10 && faites.every(x => x.meme && !x.or && !x.gris), faites.length + ' unités · ' + JSON.stringify(faites.find(x => !x.meme || x.or || x.gris) || faites[0]));
-  dit('2. la leçon à faire reste corail, la verrouillée blanche', /248, 106, 69/.test(r.courante || '') && r.fermee === 'rgb(255, 255, 255)', r.courante + ' · ' + r.fermee);
+  dit('2. la leçon à faire a la couleur de son unité, dans son halo blanc ; la verrouillée est blanche', !!r.courante && r.courante === r.unite && /255, 255, 255/.test(r.halo || '') && r.fermee === 'rgb(255, 255, 255)', r.courante + ' · ' + r.halo + ' · ' + r.fermee);
   const P = ['pourpre indigo', 'indigo pourpre', 'vert jade', 'jade vert', 'ciel indigo', 'indigo ciel'], mal = r.teintes.map((t, i) => [t, r.teintes[i + 1], i]).filter(([a, b]) => b && (a === b || P.includes(a + ' ' + b)));
   dit('3. deux unités voisines se distinguent toujours, aucune grise', !mal.length && !r.teintes.includes('ardoise'), mal.length ? JSON.stringify(mal) : r.teintes.length + ' unités');
   dit('4. ce qui est fait le reste', r.reste); dit('5. aucune erreur', !errs.length, errs.slice(0, 2).join(' | '));

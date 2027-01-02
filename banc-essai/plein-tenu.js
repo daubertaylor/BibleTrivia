@@ -17,6 +17,10 @@
         treize : l'écran regardé ne bouge pas d'un pixel. S'ils ne s'en vont
         pas, c'est l'écran SUIVANT qui se pose au-dessus d'eux, et tout
         revient en entier quand ils partent ;
+     2 ter. (v449) « J'ai toujours l'écran qui descend un petit peu. » La barre du HAUT revient avec celle du bas
+        et pousse la page de sa hauteur : à l'œil, le jeu ne bouge pas (sa place dans la page remonte d'autant),
+        que la page ait une marge en haut ou non. Un doigt posé pendant ce temps donne la mesure exacte, et le
+        téléphone s'en souvient ;
      3. le nom du Profil, puis la barre d'une discussion : le clavier monte avec
         les boutons. L'en-tête et la barre du bas ne bougent pas, la barre
         d'écriture se pose juste au-dessus du clavier, sans dépasser sa place
@@ -150,6 +154,21 @@ const FAUX = () => {
         const grand = await p.evaluate(() => [Math.round(document.body.getBoundingClientRect().height), Math.round(document.getElementById('barreBas').getBoundingClientRect().bottom)]);
         dit('5. un écran partagé finit par être pris, puis l\'écran revient entier aussitôt', petit[0] === 560 && petit[1] <= 560 && grand[0] === H, JSON.stringify({ petit, grand }));
       }
+      await ctx.close();
+    }));
+    /* 2 ter. la barre du haut */
+    await Promise.all([[0, 37, 48], [30, 37, 48], [0, 41, 44]].map(async ([marge, haut, bas]) => {
+      const { ctx, p } = await ouvrir(412, 915, true), cdp = await ctx.newCDPSession(p), insets = (t) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: t, left: 0, right: 0, bottom: 0 } });
+      await p.evaluate(() => { window.__haut = 0; const v = Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'clientY'); Object.defineProperty(MouseEvent.prototype, 'screenY', { configurable: true, get() { return v.get.call(this) + window.__haut; } }); });
+      if (marge) { await insets(marge); await p.setViewportSize({ width: 412, height: 914 }); await p.waitForTimeout(60); await p.setViewportSize({ width: 412, height: 915 }); await p.waitForTimeout(400); }
+      const SELS = ['.app-header', '.hero-verse-card', '.mode-card', '#barreBas'], lieux = () => p.evaluate(s => s.map(x => { const e = document.querySelector(x); return e ? +e.getBoundingClientRect().top.toFixed(1) : null; }), SELS);
+      await p.touchscreen.tap(206, 300); await p.waitForTimeout(600); await p.evaluate(() => { document.querySelectorAll('.show-verse').forEach(e => e.classList.remove('show-verse')); }); await p.waitForTimeout(500); const avant = await lieux();
+      const barres = async (b) => { if (marge) await insets(b ? 0 : marge); await p.evaluate(h => { window.__haut = h; }, b ? haut : 0); await p.setViewportSize({ width: 412, height: 915 - (b ? haut + bas : 0) }); await p.waitForTimeout(350); };
+      const oeil = (l, d) => Math.max(...l.map((v, i) => v === null ? 0 : Math.abs(v + d - avant[i])));
+      await barres(true); const e1 = oeil(await lieux(), haut); let e2 = 0, e3 = 0, memoire = null;
+      if (bas !== 48) { await p.touchscreen.tap(4, 400); await p.waitForTimeout(250); e2 = oeil(await lieux(), haut); memoire = await p.evaluate(() => localStorage.getItem('bt_barres')); }
+      await barres(false); const e4 = oeil(await lieux(), 0); if (bas !== 48) { await barres(true); e3 = oeil(await lieux(), haut); await barres(false); }
+      dit('2 ter. la barre du haut revient aussi : à l\'œil, rien ne bouge (marge ' + marge + ', barres ' + haut + ' et ' + bas + ')', e1 <= (bas === 48 ? 0.6 : 4.6) && e2 <= 0.6 && e3 <= 0.6 && e4 <= 0.6, JSON.stringify({ retour: e1, doigt: e2, ensuite: e3, reparties: e4, memoire }));
       await ctx.close();
     }));
     /* 6. hors plein écran */

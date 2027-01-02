@@ -5,7 +5,7 @@
    De retour au Parcours, image par image, d'une leçon à l'autre, d'une leçon à
    un jeu, d'un jeu à une leçon :
      1. à l'arrivée, le chemin est tel qu'on l'a quitté : la pierre finie encore
-        corail, la suivante encore sous son cadenas, sans son bouton ;
+        une étoile, la suivante encore sous son cadenas, sans son bouton ;
      2. la pierre finie change d'abord, et ne redevient jamais petite ;
      3. la suivante ne s'ouvre qu'ensuite, grandit, puis son bouton se pose ;
      4. à la fin, rien ne reste des voiles, et un simple retour au Parcours ne

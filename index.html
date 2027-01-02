@@ -722,7 +722,7 @@
      LES BOUTONS D'ANDROID QUI ARRIVENT AVEC LE CLAVIER), elle reste celle
      d'avant le clavier : en plein écran, Android fait revenir ses boutons
      avec le clavier et la marge grandissait d'un coup — l'écran sautait. */
-  :root{ --sab:env(safe-area-inset-bottom, 0px); }
+  :root{ --sab:env(safe-area-inset-bottom, 0px); --sat:env(safe-area-inset-top, 0px); }
   html.sab-fige{ --sab:var(--sab-repos, env(safe-area-inset-bottom, 0px)); }
   /* ===== (v437) ANDROID EN PLEIN ÉCRAN : LA PAGE NE SUIT PLUS LES BARRES DU SYSTÈME =====
      « Je veux que le jeu soit en plein écran dès qu'on le lance. » Installé, le jeu couvre tout l'écran
@@ -731,10 +731,11 @@
      garde la hauteur de l'écran ENTIER (--plein-h), et tout ce qui est « fixé » au bas de l'écran se
      fixe à elle, plus à la fenêtre (contain). Les barres passent par-dessus ; rien ne bouge dessous.
      Seul ce qui doit se dégager du clavier bouge encore (--vvh). Voir TENIR LE PLEIN ÉCRAN. */
-  html.plein-fige{ --sab:var(--plein-sab, 0px); }
+  html.plein-fige{ --sab:var(--plein-sab, 0px); --sat:var(--plein-sat, 0px); }
   html.plein-fige body{ height:var(--plein-h); min-height:0; bottom:auto; contain:layout; }
   html.plein-fige:not(.kb) #app{ height:var(--plein-h); }
-  #app{ position:relative; z-index:1; width:100%; max-width:430px; margin:0 auto; height:100%; overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top) + 0.35rem) calc(env(safe-area-inset-right) + 0.7rem) max(calc(var(--sab) + 0.35rem), var(--air-bas)) calc(env(safe-area-inset-left) + 0.7rem); }
+  html.plein-leve body{ translate:0 calc(-1 * var(--plein-haut)); }   /* (v449) voir LA BARRE DU HAUT POUSSE LA PAGE */
+  #app{ position:relative; z-index:1; width:100%; max-width:430px; margin:0 auto; height:100%; overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; display:flex; flex-direction:column; padding:calc(var(--sat) + 0.35rem) calc(env(safe-area-inset-right) + 0.7rem) max(calc(var(--sab) + 0.35rem), var(--air-bas)) calc(env(safe-area-inset-left) + 0.7rem); }
   /* GRANDS ÉCRANS (tablette, iPad, PC) : l'app GRANDIT pour exploiter l'espace
      au lieu d'une colonne téléphone perdue dans un vide noir. Le décor Canyon
      remplit désormais TOUT l'écran autour (plus de bande noire / « bandes
@@ -852,8 +853,8 @@
      avec le verre. Le défilement PROGRAMMATIQUE (scrollTop, mise au point d'un
      champ) reste possible. Absent sur iOS/desktop. */
   html.js-scroll #app{ touch-action:none; overflow:hidden; overflow-anchor:none; }
-  html.is-fs #app{ padding-top:max(calc(env(safe-area-inset-top) + 0.35rem), 3.4rem); padding-bottom:max(calc(var(--sab) + 0.2rem), var(--air-bas)); }
-  html.is-standalone #app{ padding-top:max(calc(env(safe-area-inset-top) + 0.4rem), 0.7rem); padding-bottom:max(calc(var(--sab) + 0.35rem), var(--air-bas)); }
+  html.is-fs #app{ padding-top:max(calc(var(--sat) + 0.35rem), 3.4rem); padding-bottom:max(calc(var(--sab) + 0.2rem), var(--air-bas)); }
+  html.is-standalone #app{ padding-top:max(calc(var(--sat) + 0.4rem), 0.7rem); padding-bottom:max(calc(var(--sab) + 0.35rem), var(--air-bas)); }
   /* LE CLAVIER SE POSE PAR-DESSUS. IL NE REFAIT PAS LA PAGE.
      Avant, on rétrécissait #app à la hauteur restante : toute la colonne se
      recomposait dans un espace deux fois plus petit — les cartes se
@@ -4539,7 +4540,7 @@
   html .modal-veil.fete-page.closing{ animation:pageOut var(--tr-ferme) forwards; }
   .modal-veil.fete-page{ display:block; padding:0; background:var(--page-fond); box-shadow:-18px 0 42px rgba(0,0,0,0.198); }
   .modal-veil.fete-page .modal-card.fete-flamme{ position:absolute; inset:0; width:auto; max-width:none; border-radius:0; margin:0;
-    justify-content:center; gap:0.5rem; padding:calc(env(safe-area-inset-top) + 2rem) var(--page-marge) calc(var(--sab) + 7rem);
+    justify-content:center; gap:0.5rem; padding:calc(var(--sat) + 2rem) var(--page-marge) calc(var(--sab) + 7rem);
     background:none; box-shadow:none; --rim-cast:none; animation:none; }
   .modal-veil.fete-page.closing .modal-card{ animation:none; }
   .modal-veil.fete-page .modal-card > .gs, .modal-veil.fete-page .modal-card > .glass-rim{ display:none !important; }
@@ -4826,7 +4827,7 @@
      plafonnait donc à 196 px sur un iPhone, et une phrase un peu longue partait
      sur cinq lignes. « width:max-content » lui rend la vraie largeur, que
      max-width:88vw borne ensuite. */
-  .ach-toast{ position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 0.6rem); transform:translate(-50%,-150%); z-index:9000; display:flex; align-items:center; gap:0.6rem; padding:0.58rem 0.95rem; width:max-content; border-radius:var(--r-m); background:rgba(29,29,31,0.88); box-shadow:0 10px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.14); opacity:0; transition:transform 0.42s cubic-bezier(0.2,1.3,0.35,1), opacity 0.35s ease; max-width:88vw; pointer-events:none; }
+  .ach-toast{ position:fixed; left:50%; top:calc(var(--sat) + 0.6rem); transform:translate(-50%,-150%); z-index:9000; display:flex; align-items:center; gap:0.6rem; padding:0.58rem 0.95rem; width:max-content; border-radius:var(--r-m); background:rgba(29,29,31,0.88); box-shadow:0 10px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.14); opacity:0; transition:transform 0.42s cubic-bezier(0.2,1.3,0.35,1), opacity 0.35s ease; max-width:88vw; pointer-events:none; }
   .ach-toast.show{ transform:translate(-50%,0); opacity:1; }
   .ach-toast .at-tile{ flex-shrink:0; width:2.2rem; height:2.2rem; border-radius:var(--r-s); display:flex; align-items:center; justify-content:center; color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 6px rgba(0,0,0,0.3); }
   .ach-toast .at-tile svg{ width:1.28rem; height:1.28rem; display:block; }
@@ -4845,7 +4846,7 @@
      capitales dorées —, qu'on peut toucher. Sans aucun trait. Plus couvrant
      que lui : il passe sur l'en-tête d'une discussion, dont le titre ne doit
      pas transparaître. */
-  .bandeau-msg{ position:fixed; left:50%; top:calc(var(--vvt, 0px) + env(safe-area-inset-top) + 0.6rem); z-index:9000; display:flex; align-items:center; gap:0.6rem;
+  .bandeau-msg{ position:fixed; left:50%; top:calc(var(--vvt, 0px) + var(--sat) + 0.6rem); z-index:9000; display:flex; align-items:center; gap:0.6rem;
     width:max-content; max-width:min(88vw, 24rem); padding:0.55rem 0.95rem 0.55rem 0.58rem; margin:0; border:0; border-radius:var(--r-m); text-align:left; font:inherit;
     background:rgba(29,29,31,0.96); color:#fff; box-shadow:0 10px 30px rgba(0,0,0,0.45); cursor:pointer; -webkit-tap-highlight-color:transparent; --press-tint:rgba(255,255,255,0.14);
     transform:translate(-50%,-150%); opacity:0; pointer-events:none; transition:transform 0.42s cubic-bezier(0.2,1.3,0.35,1), opacity 0.35s ease; }
@@ -7378,7 +7379,7 @@
   .compo-alerte .ca-t{ text-wrap:balance; }
   /* (v331) Clavier ouvert, le bas de l'écran est sous le clavier : un petit
      message s'y perdait. Il se pose alors en haut de la zone visible. */
-  html.kb .mini-toast{ bottom:auto; top:calc(var(--vvt, 0px) + env(safe-area-inset-top) + 0.9rem); }
+  html.kb .mini-toast{ bottom:auto; top:calc(var(--vvt, 0px) + var(--sat) + 0.9rem); }
   /* (v336) Dans une discussion, clavier fermé, le mot se pose au-dessus de la
      barre d'écriture (--toast-bas, mesuré par showMiniToast), pas sur elle. */
   html.ecran-discussion:not(.kb) .mini-toast{ bottom:var(--toast-bas, calc(var(--sab) + 2.2rem)); }
@@ -7788,7 +7789,7 @@
   /* (v442) Voir ON FINIT, PUIS LA SUIVANTE S'OUVRE. Les tailles de départ sont celles qu'on a quittées :
      4,75 rem pour la pierre à faire (× 1,158 une fois faite), 4,1 rem pour la pierre fermée (× 0,863). */
   .ch-avant, .ch-verrou{ position:absolute; inset:0; z-index:1; border-radius:inherit; display:flex; align-items:center; justify-content:center; pointer-events:none; }
-  .ch-avant{ background:linear-gradient(180deg, #F86A45, #EE4A28); box-shadow:inset 0 -0.42rem 0 rgba(0,0,0,0.18); animation:chPart 0.26s ease-in 0.5s both; }
+  .ch-avant{ background:inherit; box-shadow:inset 0 -0.42rem 0 rgba(0,0,0,0.18); animation:chPart 0.26s ease-in 0.5s both; }
   .ch-verrou{ background:#FFFFFF; color:#B5B5BB; box-shadow:inset 0 -0.42rem 0 rgba(0,0,0,0.08); animation:chPart 0.24s ease-in 1.08s both; }
   html .ch-pas :is(.ch-pierre, .ch-tuile, .ch-medaillon) > :is(.ch-avant, .ch-verrou){ translate:none; inset:-1.6px; }
   html .ch-pas :is(.ch-tuile, .ch-medaillon) > .ch-verrou{ color:var(--ink-soft); box-shadow:inset 0 -0.26rem 0 rgba(60,60,67,0.08); }
@@ -8021,7 +8022,7 @@
      pièces suivent les mêmes angles, calculés d'avance : elles ne se quittent
      jamais, il n'y a jamais de vide dessous. L'angle part lourdement,
      dépasse de quelques degrés, et se pose. */
-  .modal-veil.coffre-veil{ display:flex; align-items:center; justify-content:center; padding:calc(env(safe-area-inset-top, 0px) + 1rem) 1.2rem calc(var(--sab) + 1.2rem);
+  .modal-veil.coffre-veil{ display:flex; align-items:center; justify-content:center; padding:calc(var(--sat) + 1rem) 1.2rem calc(var(--sab) + 1.2rem);
     background:radial-gradient(120% 80% at 50% 38%, #26348C, #0B1142); -webkit-backdrop-filter:none; backdrop-filter:none; }
   .coffre-veil.closing{ animation:csPart 0.2s ease forwards; }
   @keyframes csPart{ to{ opacity:0; } }
@@ -8519,7 +8520,7 @@
   /* LA BARRE DU HAUT. Elle déborde des marges de la page pour couvrir toute
      la largeur, et garde la zone de l'encoche. */
   .page-tete{ position:sticky; top:0; z-index:6; display:flex; align-items:center; justify-content:center;
-    min-height:calc(env(safe-area-inset-top) + 3.7rem); padding:env(safe-area-inset-top) 3.45rem 0;
+    min-height:calc(var(--sat) + 3.7rem); padding:var(--sat) 3.45rem 0;
     margin:0 calc(-1 * var(--page-marge)) 0.85rem; background:var(--page-fond); transition:box-shadow 0.2s ease; }
   .page-tete.ombre{ box-shadow:0 10px 22px -14px rgba(0,0,0,0.306); }
   /* (v378) Le site dans le jeu (voir LE SITE S'OUVRE DANS LE JEU) : la page
@@ -9142,7 +9143,10 @@
      maintenant la couleur du bandeau de son unité (.ch-t-…) : on voit qu'on
      change de lieu. L'or ne dit plus que la récompense : quêtes et coffres. */
   .ch-pierre{ box-shadow:inset 0 -0.42rem 0 rgba(0,0,0,0.16), 0 6px 14px rgba(0,0,0,0.162); }
-  .ch-noeud.courante .ch-pierre{ background:linear-gradient(180deg, #F86A45, #EE4A28);
+  /* (v449) « Tu penses pas qu'il faudrait juste garder le halo blanc, au lieu de la garder rouge ? » Oui : la pierre à
+     faire prend la couleur de son unité, comme un jeu à faire gardait déjà la sienne. Sa taille, son halo blanc,
+     son étoile et « Commencer » la désignent ; le rouge reste à ce qu'on touche pour agir. */
+  .ch-noeud.courante .ch-pierre{
     box-shadow:inset 0 -0.42rem 0 rgba(0,0,0,0.18); }
   /* L'ANNEAU EST LE SOCLE, PAS LE BOUTON. « Lorsque j'appuie, ça bug » : il était
      une ombre de la pierre, et l'enfoncement découpe la pierre à son bord
@@ -9387,7 +9391,7 @@
   /* Pendant une partie, logés entre la flèche et la roue, ils se font compacts (deux lignes au
      plus, pastille plus petite) pour rester au-dessus du chrono ; posés sur l'en-tête blanc, ils
      prennent le gris d'une case dans une carte. */
-  .bandeau-msg.en-partie{ background:#F2F2F7; top:calc(var(--vvt, 0px) + env(safe-area-inset-top) + 0.3rem); padding:0.34rem 0.75rem calc(0.34rem + 3px) 0.46rem; gap:0.5rem; border-radius:var(--r-m); box-shadow:inset 0 -3px 0 rgba(0,0,0,0.075), 0 10px 28px rgba(0,0,0,0.16); }
+  .bandeau-msg.en-partie{ background:#F2F2F7; top:calc(var(--vvt, 0px) + var(--sat) + 0.3rem); padding:0.34rem 0.75rem calc(0.34rem + 3px) 0.46rem; gap:0.5rem; border-radius:var(--r-m); box-shadow:inset 0 -3px 0 rgba(0,0,0,0.075), 0 10px 28px rgba(0,0,0,0.16); }
   .bandeau-msg.en-partie :is(.grp-av, .avatar, .ad-ico){ width:1.8rem; height:1.8rem; font-size:0.8rem; }
   .bandeau-msg.en-partie .bm-t{ gap:0; }
   .bandeau-msg.en-partie .bm-t b{ font-size:0.74rem; line-height:1.2; }
@@ -13520,7 +13524,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v448";
+const VERSION_JEU = "v449";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -19058,11 +19062,53 @@ function ouvreUnClavier(el){
       if(r.media.mediaText !== n) r.media.mediaText = n;
     });
   };
+  /* ===== (v449) LA BARRE DU HAUT POUSSE LA PAGE =====
+     « J'ai toujours l'écran qui descend un petit peu lorsque les boutons natifs d'Android apparaissent. » Au
+     retour du volet, Android rend ses DEUX barres : celle du bas passe sur le jeu (v437, v444), mais celle du
+     haut, opaque, se pose au-dessus de la page et la pousse vers le bas de sa hauteur. Le navigateur n'en dit
+     rien : la fenêtre a seulement rétréci. Le jeu remonte donc d'autant le temps qu'elles sont là : à l'œil, il
+     n'a pas bougé, et la barre du haut passe sur lui comme celle du bas.
+     La marge du haut (--sat) est tenue comme celle du bas : rien ne se recale dans la page.
+     De combien ? La perte totale, moins la barre du bas (apprise chaque fois qu'un clavier la fait venir seule ;
+     48 points, la mesure d'Android, avant cela). Et dès qu'un doigt
+     touche l'écran pendant qu'elles sont là, on sait au point près : l'écart entre sa place à l'écran et sa place
+     dans la page. Ce téléphone s'en souvient (bt_barres). Une mesure invraisemblable : on ne touche à rien.
+     Chrome prépare des barres transparentes, posées sur le jeu sans rien pousser (WebAppShortEdgesCutoutMode) :
+     ce jour-là, la fenêtre ne rétrécira plus, et rien de ceci ne s'armera. */
+  let barres = { bas:0, haut:null }, origineHaut = null, pleinSat = 0, sondeSat = null, pleinGrand = 0;
+  try{ const b = JSON.parse(localStorage.getItem("bt_barres") || "null"); if(b && b.bas >= 0 && (b.haut === null || b.haut >= 0)) barres = { bas:+b.bas || 0, haut:b.haut === null ? null : +b.haut }; }catch(e){}
+  const garderBarres = ()=>{ try{ localStorage.setItem("bt_barres", JSON.stringify(barres)); }catch(e){} };
+  const satVif = ()=>{
+    try{
+      if(!sondeSat){ sondeSat = document.createElement("div"); sondeSat.setAttribute("aria-hidden", "true"); sondeSat.style.cssText = "position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top, 0px);visibility:hidden;pointer-events:none"; document.body.appendChild(sondeSat); }
+      return Math.round(sondeSat.getBoundingClientRect().height) || 0;
+    }catch(e){ return 0; }
+  };
+  const leverPlein = ()=>{
+    let t = 0;
+    const perdu = pleinH - innerHeight;
+    if(pleinH && surPlein() && !isField() && perdu > 0 && barresSeules()){
+      const bas = barres.bas || 48;
+      t = perdu <= bas + 6 ? 0 : barres.haut !== null ? barres.haut : perdu - bas;
+      if(!(t >= 1 && t <= 64)) t = 0;
+    }
+    if(t) de.style.setProperty("--plein-haut", t + "px");
+    de.classList.toggle("plein-leve", t > 0);
+  };
+  window.addEventListener("pointerdown", (e)=>{
+    if(!pleinH || !e.isTrusted || e.pointerType !== "touch" || !surPlein()) return;
+    const o = Math.round(e.screenY - e.clientY), perdu = pleinH - innerHeight;
+    if(!perdu){ if(innerHeight >= pleinGrand) origineHaut = o; return; }   // pas quand l'écran s'est posé au-dessus des barres
+    if(origineHaut === null || isField() || perdu <= (barres.bas || 48) + 6 || !barresSeules()) return;
+    const haut = o - origineHaut;
+    if(haut >= 0 && haut <= 64 && haut < perdu && haut !== barres.haut){ barres.haut = haut; garderBarres(); leverPlein(); }
+  }, { capture:true, passive:true });
   const prendrePlein = (h, l, m)=>{
     clearTimeout(pleinT); pleinT = 0; pleinDu = false;
     if(h === pleinH && l === pleinL && m === pleinSab) return;
-    pleinH = h; pleinL = l; pleinSab = m;
-    de.style.setProperty("--plein-h", h + "px"); de.style.setProperty("--plein-sab", m + "px");
+    pleinGrand = l === pleinL ? Math.max(pleinGrand, h) : h;
+    pleinH = h; pleinL = l; pleinSab = m; pleinSat = satVif();
+    de.style.setProperty("--plein-h", h + "px"); de.style.setProperty("--plein-sab", m + "px"); de.style.setProperty("--plein-sat", pleinSat + "px");
     de.classList.add("plein-fige");
     tenirPaliers(h);
     if(!isField()){ restInner = h; restH = h; sabRepos = m; }
@@ -19070,8 +19116,16 @@ function ouvreUnClavier(el){
   };
   window.hauteurPlein = ()=> pleinH;
   /* Appelé par render() quand l'écran change : voir BARRES_PATIENCE. */
-  window.cederPlein = ()=>{ if(pleinDu && pleinH && surPlein() && !isField()) prendrePlein(innerHeight, innerWidth, sabVif()); };
+  window.cederPlein = ()=>{ if(pleinDu && pleinH && surPlein() && !isField()){ prendrePlein(innerHeight, innerWidth, sabVif()); leverPlein(); } };
   const tenirPlein = ()=>{
+    suivrePlein();
+    if(pleinH && innerHeight === pleinH && satVif() > pleinSat){ pleinSat = satVif(); de.style.setProperty("--plein-sat", pleinSat + "px"); }   // elle arrive parfois après la hauteur
+    /* Un clavier fait venir la barre du bas, et elle seule : c'est le moment de la mesurer. */
+    if(pleinH && isField() && innerWidth === pleinL && !satVifEnMoins()){ const p = pleinH - innerHeight; if(p >= 20 && p <= 64 && p !== barres.bas){ barres.bas = p; garderBarres(); } }
+    leverPlein();
+  };
+  const satVifEnMoins = ()=> satVif() < pleinSat;
+  const suivrePlein = ()=>{
     if(!surPlein()){
       if(pleinH){ clearTimeout(pleinT); pleinT = 0; pleinDu = false; pleinH = 0; de.classList.remove("plein-fige"); tenirPaliers(0); }
       return;
@@ -19079,8 +19133,8 @@ function ouvreUnClavier(el){
     const h = innerHeight, l = innerWidth, m = sabVif();
     if(!pleinH || l !== pleinL || (h >= pleinH && m <= pleinSab)) return prendrePlein(h, l, m);
     if(h === pleinH && m === pleinSab){ clearTimeout(pleinT); pleinT = 0; pleinDu = false; return; }
-    const barres = barresSeules();
-    if(pleinDu && barres) return;
+    const seules = barresSeules();
+    if(pleinDu && seules) return;
     clearTimeout(pleinT); pleinDu = false;   // chaque changement, et chaque retour au jeu, recompte depuis zéro
     pleinT = setTimeout(()=>{
       pleinT = 0;
@@ -19088,7 +19142,7 @@ function ouvreUnClavier(el){
       if(isField() || document.hidden || !document.hasFocus()){ tenirPlein(); return; }
       if(barresSeules()) pleinDu = true;
       else prendrePlein(innerHeight, innerWidth, sabVif());
-    }, barres ? BARRES_PATIENCE : 2500);
+    }, seules ? BARRES_PATIENCE : 2500);
   };
   const hauteurMesuree = ()=>{
     compense = 0;
@@ -20244,9 +20298,10 @@ function ouvreUnClavier(el){
      jeu se recale — quel que soit le moment où les boutons arrivent, ou
      repartent. C'est ce que faisait le geste, sans le geste. */
   try{
-    sabVif();
+    sabVif(); satVif();
     if(sondeSab && window.ResizeObserver){
       new ResizeObserver(()=>{ tenirPlein(); if(isField()){ apply(); relever(); } }).observe(sondeSab);
+      if(sondeSat) new ResizeObserver(()=>{ tenirPlein(); }).observe(sondeSat);
     }
   }catch(e){}
   /* (v345) Le relevé du clavier (voir LE RELEVÉ DU CLAVIER), une fois posé. */
