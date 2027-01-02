@@ -1009,6 +1009,8 @@
   .icon-btn.hero-reseau[data-reseau="coupe"]{ color:#B23A2A; }
   .icon-btn.hero-reseau.arrive{ animation:reseauArrive 0.42s cubic-bezier(0.2,0.8,0.2,1) both; }
   .icon-btn.hero-reseau.part{ animation:reseauPart 0.26s ease-in both; pointer-events:none; }
+  /* (v448) Le même rond, à la même place, sur les écrans qui ont besoin du réseau (Groupes, En ligne, Modération). */
+  .app-header:has(> .hero-reseau){ position:relative; }
   @keyframes reseauArrive{ from{ opacity:0; transform:scale(0.6); } to{ opacity:1; transform:none; } }
   @keyframes reseauPart{ to{ opacity:0; transform:scale(0.6); } }
   .icon-btn.hero-profile{ position:absolute; top:calc(0.5rem + 1px); left:calc(0.55rem + 1px); padding:0; overflow:visible; background:transparent; border:none; box-shadow:none; }
@@ -5501,6 +5503,18 @@
   /* (Rebord propre au bouton Partager retiré : il prend le rebord unique.) */
   .mini-toast{ position:fixed; left:50%; bottom:calc(var(--sab) + 2.2rem); transform:translateX(-50%) translateY(8px); background:rgba(29,29,31,0.92); color:#fff; font-family:'Poppins',sans-serif; font-weight:600; font-size:0.82rem; padding:0.55rem 1.05rem; border-radius:var(--r-full); z-index:600; opacity:0; transition:opacity 0.25s ease, transform 0.25s ease; pointer-events:none; }
   .mini-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  /* ===== (v448) UN BOUTON QUI ATTEND LE SERVEUR =====
+     Il garde sa couleur, son mot laisse la place à un anneau qui tourne, et il ne se touche plus. Une ligne garde
+     son mot : l'anneau se pose au bout. */
+  .occupe{ pointer-events:none; }
+  .btn-roue{ flex:none; display:inline-block; width:1.3rem; height:1.3rem; border-radius:50%; background:conic-gradient(from 90deg, transparent 0 18%, currentColor 82% 100%);
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px)); mask:radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px)); animation:spin 0.8s linear infinite; }
+  .patiente{ position:relative; }
+  .patiente.seul{ color:transparent !important; }
+  .patiente.seul > :not(.btn-roue){ visibility:hidden; }
+  .patiente > .btn-roue{ position:absolute; top:calc(50% - 0.65rem - 2px); left:calc(50% - 0.65rem); }
+  .patiente:not(.seul) > .btn-roue{ left:auto; right:1.1rem; width:1.15rem; height:1.15rem; }
+  .mini-toast > .btn-roue{ width:0.95rem; height:0.95rem; margin-right:0.55rem; vertical-align:-0.14rem; }
   .scn-thumb.sel::after{ content:""; position:absolute; top:0.28rem; right:0.28rem; width:0.95rem; height:0.95rem; border-radius:50%; background-color:#F2C94C; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4 10-10'/></svg>"); background-size:68%; background-position:center; background-repeat:no-repeat; box-shadow:0 1px 4px rgba(0,0,0,0.4); }
   /* « Guide » était la SEULE commande de la feuille peinte à plat : les
      pastilles d'icône ont leur dégradé (linear-gradient 150deg) et les
@@ -6670,6 +6684,7 @@
   .grp-pill:disabled{ opacity:0.55; }
   .grp-vide{ padding:1.1rem 0.8rem; text-align:center; color:var(--ink-soft); font-size:0.88rem; line-height:1.5; }
   .grp-vide .spinner{ margin:0 auto; }
+  .grp-echec{ display:flex; flex-direction:column; align-items:center; gap:0.85rem; }   /* (v448) le bouton sous la phrase, pas dedans */
   .grp-actions{ display:grid; grid-template-columns:1fr 1fr; gap:0.6rem; margin-bottom:var(--e-3); }
   .grp-act{ display:flex; align-items:center; justify-content:center; gap:0.45rem; padding:0.85rem 0.6rem; font-size:0.84rem; line-height:1.25; }
   .grp-act .ico{ width:1.1rem; height:1.1rem; flex-shrink:0; display:inline-flex; color:var(--primary); }
@@ -10056,6 +10071,11 @@ const TEXTES = {
     /* l'indicateur de réseau, sur l'accueil */
     "Connexion faible":"Weak connection",
     "Pas de connexion":"No connection",
+    "Pas de connexion Internet. Réessaie quand le réseau sera revenu.":"No internet connection. Try again when you're back online.",
+    "Ta connexion est trop faible. Réessaie dans un instant.":"Your connection is too weak. Try again in a moment.",
+    "Connexion faible. On continue d'essayer…":"Weak connection. Still trying…",
+    "Connexion rétablie":"Back online",
+    "En attente du réseau…":"Waiting for network…",
     "Le réseau répond mal en ce moment. Le jeu fonctionne sans lui : tes parties et ta progression restent enregistrées sur ton téléphone. Le mode en ligne et la sauvegarde du compte reprendront dès que la connexion ira mieux.":"The network is responding poorly right now. The game works without it: your games and progress stay saved on your phone. Online mode and account saving will resume as soon as the connection improves.",
     "Ton téléphone n'arrive pas à joindre Internet. Le jeu fonctionne sans : tes parties et ta progression restent enregistrées sur ton téléphone. Le mode en ligne et la sauvegarde du compte reprendront dès que la connexion reviendra.":"Your phone can't reach the Internet. The game works without it: your games and progress stay saved on your phone. Online mode and account saving will resume as soon as the connection comes back.",
     "Le multijoueur a besoin d'un petit serveur temps réel gratuit (Supabase).":"Multiplayer needs a small free real-time server (Supabase).",
@@ -11300,6 +11320,11 @@ const TEXTES = {
     /* el indicador de red, en la portada */
     "Connexion faible":"Conexión débil",
     "Pas de connexion":"Sin conexión",
+    "Pas de connexion Internet. Réessaie quand le réseau sera revenu.":"Sin conexión a Internet. Inténtalo de nuevo cuando vuelva la red.",
+    "Ta connexion est trop faible. Réessaie dans un instant.":"Tu conexión es demasiado débil. Inténtalo de nuevo en un momento.",
+    "Connexion faible. On continue d'essayer…":"Conexión débil. Seguimos intentándolo…",
+    "Connexion rétablie":"Conexión recuperada",
+    "En attente du réseau…":"Esperando la red…",
     "Le réseau répond mal en ce moment. Le jeu fonctionne sans lui : tes parties et ta progression restent enregistrées sur ton téléphone. Le mode en ligne et la sauvegarde du compte reprendront dès que la connexion ira mieux.":"La red responde mal en este momento. El juego funciona sin ella: tus partidas y tu progreso quedan guardados en tu teléfono. El modo en línea y el guardado de la cuenta se reanudarán en cuanto mejore la conexión.",
     "Ton téléphone n'arrive pas à joindre Internet. Le jeu fonctionne sans : tes parties et ta progression restent enregistrées sur ton téléphone. Le mode en ligne et la sauvegarde du compte reprendront dès que la connexion reviendra.":"Tu teléfono no logra conectarse a Internet. El juego funciona sin conexión: tus partidas y tu progreso quedan guardados en tu teléfono. El modo en línea y el guardado de la cuenta se reanudarán en cuanto vuelva la conexión.",
     "Le multijoueur a besoin d'un petit serveur temps réel gratuit (Supabase).":"El multijugador necesita un pequeño servidor en tiempo real gratuito (Supabase).",
@@ -13495,7 +13520,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v447";
+const VERSION_JEU = "v448";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -13779,6 +13804,7 @@ const net = {
    imprévue part dans les rapports de bug avec sa vraie raison (voir
    deconnexionImprevue). */
 let suiviJeton = null;
+function limiteReseau(corps, lecture){ return lecture ? 25000 : Math.min(60000, 15000 + (typeof corps === "string" ? corps.length / 8 : 0)); }
 function fetchSuivi(entree, init){
   /* (v331) L'inscription des rappels part même si le téléphone endort la
      page dans la foulée : c'est elle qui dit « le jeu n'est plus à l'écran »
@@ -13786,6 +13812,22 @@ function fetchSuivi(entree, init){
   try{
     const u0 = typeof entree === "string" ? entree : ((entree && entree.url) || "");
     if(/\/rest\/v1\/rpc\/push_enregistrer/.test(u0)) init = Object.assign({}, init || {}, { keepalive:true });
+  }catch(e){}
+  /* (v448) AUCUNE DEMANDE N'ATTEND SANS FIN. Sur un réseau à une barre, une requête pouvait rester en l'air plus
+     d'une minute, sans réponse ni erreur : le bouton restait éteint, sans un mot. Chacune a maintenant sa limite
+     (plus longue pour une photo ou une sauvegarde, selon leur poids) ; passé ce temps, elle échoue et le jeu le
+     dit. Le renouvellement de la session n'est jamais coupé : il doit aller au bout. */
+  try{
+    const u1 = typeof entree === "string" ? entree : ((entree && entree.url) || "");
+    if(/\/rest\/v1\//.test(u1) && !(init && init.keepalive) && typeof AbortController === "function"){
+      const c = new AbortController(), ext = init && init.signal;
+      if(ext){ if(ext.aborted) c.abort(); else ext.addEventListener("abort", ()=> c.abort(), { once:true }); }
+      init = Object.assign({}, init || {}, { signal:c.signal });
+      setTimeout(()=> c.abort(), limiteReseau(init.body, /^(GET|HEAD)$/i.test(init.method || "GET")));   // sans effet une fois la réponse lue
+      const lent = setTimeout(sonderReseau, 4000);
+      const q = fetch(entree, init); q.then(()=>{ clearTimeout(lent); if(RESEAU.etat !== "bon") sonderReseau(); }, ()=>{ clearTimeout(lent); sonderReseau(); });
+      return q;
+    }
   }catch(e){}
   const p = fetch(entree, init);
   try{
@@ -14204,7 +14246,7 @@ function barrePartieHtml(){
   const n = nbJoueurs(), pret = !!(net.isHost && net.oppPresent && n > 1 && n <= MAX_JOUEURS);
   const g = (grp.liste || []).find(x => x.id === net.fil);
   const nom = g && g.nom ? escapeHtml(couperSignes(g.nom, 26)) + " · " : "";
-  const etat = net.isHost ? (n > 1 ? Tf("{n} joueurs", { n }) : T("En attente des joueurs…"))
+  const etat = net.isHost ? (n > 1 ? Tf("{n} joueurs", { n }) : motAttenteSalon())
     : (net.oppPresent ? Tf("{n} joueurs", { n }) : T("Connexion au salon…"));
   return `<button class="bp-zone" onclick="ouvrirPartieDuGroupe()" aria-label="${T("Revenir à la partie du groupe")}">`
     + `<span class="bp-ico">${plein("manette")}</span>`
@@ -14501,7 +14543,7 @@ function majSalleListe(){
     btn.classList.toggle("is-waiting", !peut);
     /* À deux, le salon dit toujours « le duel » : la FORME ne change plus, les
        MOTS si. Une seule source pour tout l'écran. */
-    const t = peut ? Tf("Commencer {mot}", { mot:motPartie() }) : T("En attente des joueurs…");
+    const t = peut ? Tf("Commencer {mot}", { mot:motPartie() }) : motAttenteSalon();
     if(btn.textContent !== t) btn.textContent = t;
   }
   /* La note de l'invité — elle était mise à jour par le raccourci du
@@ -14614,6 +14656,7 @@ function setSearching(on){
   /* On cessait de chercher sans le dire : les autres nous gardaient 4,5 s
      dans leur vivier (voir QUI EST APPARIÉ NE CHERCHE PLUS). */
   if(!on && net.searching && net.lobby){ try{ net.lobby.send({ type:"broadcast", event:"plus-cherche", payload:{ id: myId } }); }catch(e){} }
+  if(on && navigator.onLine === false){ net.searching = false; net.error = motReseau(); if(String(state.screen).indexOf("online") === 0) render(); return; }   // (v448)
   net.searching = on; net.matching = false;
   if(on){ startSearchHeartbeat(); } else { stopSearchHeartbeat(); clearTimeout(net.matchGuard); }
   if(String(state.screen).indexOf('online')===0) render(); else reRenderIfOnline();
@@ -14993,9 +15036,10 @@ function createRoom(code, host, _retry){
     if(net.room===ch){ try { ch.untrack(); net.supa.removeChannel(ch); } catch(e){} net.room=null; }
     if(!_retry){
       /* Une seule nouvelle tentative automatique, transparente pour le joueur. */
+      sonderReseau();   // (v448) si elle rate aussi, on saura dire pourquoi
       createRoom(code, host, true);
     } else {
-      net.error = host ? T("La connexion au salon a échoué. Réessaie.") : T("Impossible de rejoindre ce salon. Réessaie.");
+      net.error = (navigator.onLine === false || RESEAU.etat !== "bon") ? motReseau() : host ? T("La connexion au salon a échoué. Réessaie.") : T("Impossible de rejoindre ce salon. Réessaie.");
       if(sortirVersGroupe(net.error)){ net.error = ""; return; }
       state.screen = host ? "online" : "online-join"; render();
     }
@@ -15003,6 +15047,9 @@ function createRoom(code, host, _retry){
   /* Filet de sécurité : si aucun statut terminal n'arrive (socket bloqué), on
      considère l'échec au bout de 9 s -> le bouton ne reste jamais « mort ». */
   net.subTimer = setTimeout(fail, 9000);
+  /* (v448) Le salon s'ouvre tout de suite ; s'il n'est pas relié au bout d'une seconde et demie, il le dit. */
+  net.abonne = false; if(!_retry) net.relie = true;
+  clearTimeout(net.lentTimer); net.lentTimer = setTimeout(()=>{ if(net.room === ch && !net.abonne && net.relie){ net.relie = false; reRenderIfOnline(); } }, 1500);
   /* ===== LE SALON S'OUVRE TOUT DE SUITE, TOUJOURS À LA MÊME VITESSE =====
      Il n'apparaissait qu'une fois le canal Supabase abonné : le temps
      d'ouverture ÉTAIT donc le temps du réseau. Mesuré en fixant la latence
@@ -15024,6 +15071,7 @@ function createRoom(code, host, _retry){
     if(status==="SUBSCRIBED"){
       if(settled) return; settled = true;
       if(net.subTimer){ clearTimeout(net.subTimer); net.subTimer=null; }
+      net.abonne = true; net.relie = true;
       /* On trace la présence sans rien attendre : si ch.track() traîne ou
          échoue par intermittence, l'écran est là depuis longtemps. */
       try { await ch.track(meMeta()); } catch(e){}
@@ -25239,16 +25287,20 @@ function nomDessine(){ return `<span class="nom-lu">${NOM_DU_JEU}</span><svg cla
    invitations : son domaine à lui. L'ancienne (GitHub Pages) n'est plus
    donnée à personne. */
 const GAME_URL = "https://yadaquiz.app/";
-function showMiniToast(msg){
+/* (v448) tient : il reste, avec un anneau qui tourne, jusqu'à finMiniToast() (voir LE JEU DIT QU'IL ATTEND). */
+function finMiniToast(){ const el = document.querySelector(".mini-toast"); if(el && el._tient){ el._tient = false; el.classList.remove("show"); } }
+function showMiniToast(msg, tient){
   let el = document.querySelector(".mini-toast");
   if(!el){ el = document.createElement("div"); el.className = "mini-toast"; document.body.appendChild(el); }
-  el.textContent = msg;
+  el.textContent = msg; el._tient = !!tient;
+  if(tient){ const r = document.createElement("span"); r.className = "btn-roue"; r.setAttribute("aria-hidden", "true"); el.prepend(r); }
   /* (v336) Dans une discussion : juste au-dessus de la barre d'écriture. */
   const compo = document.getElementById("compo"), haut = compo ? compo.getBoundingClientRect().top : 0;
   if(haut > 0) el.style.setProperty("--toast-bas", Math.round(window.innerHeight - haut + 10) + "px");
   else el.style.removeProperty("--toast-bas");
   requestAnimationFrame(()=>el.classList.add("show"));
   clearTimeout(el._t);
+  if(tient) return;
   /* (v334) Le temps de le lire. 2,1 s pour « Lien copié ! » comme pour une
      phrase de cent caractères : la phrase partait avant d'être lue. La durée
      suit donc la longueur, comme les bandeaux (voir pumpAchToast), de 2,1 s
@@ -30753,7 +30805,7 @@ function raisonAuth(error, envoi){
      c'est le serveur, ou son envoi de courriel, qui n'a pas suivi. */
   if(st >= 500 || code === "unexpected_failure")
     return envoi ? T("Le mail n'a pas pu partir. Réessaie dans un instant.") : T("Le serveur ne répond pas. Réessaie dans un instant.");
-  if(nom === "AuthRetryableFetchError") return T("Pas de réseau. Réessaie dans un instant.");
+  if(nom === "AuthRetryableFetchError") return motReseau();
   if(envoi){
     if(code === "email_address_invalid") return T("Cette adresse n'a pas l'air d'une adresse.");
     /* Le service intégré de Supabase refuse toute adresse hors de l'équipe :
@@ -30764,6 +30816,8 @@ function raisonAuth(error, envoi){
   return T("Ce code ne correspond pas, ou il a expiré.");
 }
 function adresseValable(a){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(a||"").trim()); }
+/* (v448) Une promesse qui n'aboutit pas à temps échoue comme une panne de réseau. */
+function borner(p, ms){ return Promise.race([p, new Promise((_, non)=> setTimeout(()=> non(Object.assign(new Error("délai dépassé"), { name:"AuthRetryableFetchError", status:0 })), ms))]); }
 async function envoyerCode(){
   const champ = document.getElementById("compteMail");
   const a = String((champ && champ.value) || "").trim();
@@ -30790,8 +30844,9 @@ async function envoyerCode(){
   compte.etape = "code"; compte.message = T("Envoi du code…"); majCarteCompte();
   if(ecrivait){ const c = document.getElementById("compteCode"); if(c) try{ c.focus({ preventScroll:true }); }catch(e){} }
   let error = null;
-  try{ ({ error } = await supa.auth.signInWithOtp({ email:a, options:{ shouldCreateUser:true } })); }
+  try{ ({ error } = await borner(supa.auth.signInWithOtp({ email:a, options:{ shouldCreateUser:true } }), 25000)); }
   catch(e){ error = e || {}; }
+  if(error && error.name === "AuthRetryableFetchError") await verdictReseau();   // (v448)
   if(compte.envoi !== envoi || compte.etape !== "code" || compte.courriel !== a) return;
   if(error){ compte.etape = "choix"; compte.message = raisonAuth(error, true); majCarteCompte(); return; }
   if(compte.occupe) return;   // un code d'un mail précédent est déjà en cours de vérification
@@ -30827,15 +30882,17 @@ async function verifierCode(){
   const supa = initSupa(); if(!supa) return;
   compte.occupe = true; compte.message = T("Connexion…"); majCarteCompte();
   try{
-    const { error } = await supa.auth.verifyOtp({ email:compte.courriel, token:c, type:"email" });
+    const { error } = await borner(supa.auth.verifyOtp({ email:compte.courriel, token:c, type:"email" }), 25000);
     compte.occupe = false;
-    if(error){ compte.message = raisonAuth(error, false); majCarteCompte(); return; }
+    if(error){ if(error.name === "AuthRetryableFetchError") await verdictReseau(); compte.message = raisonAuth(error, false); majCarteCompte(); return; }
     try{ localStorage.setItem(CLE_COURRIEL, compte.courriel); }catch(e){}
     await adopterSession();
-  }catch(e){ compte.occupe = false; compte.message = T("Ce code ne correspond pas, ou il a expiré."); majCarteCompte(); }
+  }catch(e){ compte.occupe = false; if(e && e.name === "AuthRetryableFetchError") await verdictReseau(); compte.message = raisonAuth(e, false); majCarteCompte(); }
 }
 async function connexionGoogle(){
   const supa = initSupa(); if(!supa) return;
+  /* (v448) Sans réseau, on quittait le jeu pour une page d'erreur du navigateur. */
+  if(navigator.onLine === false || RESEAU.etat === "coupe"){ await verdictReseau(); if(RESEAU.etat === "coupe"){ compte.message = motReseau(); majCarteCompte(); return; } }
   compte.occupe = true; compte.message = ""; majCarteCompte();
   try{
     const { error } = await supa.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: location.href.split("#")[0] } });
@@ -31317,26 +31374,107 @@ function motErreurGroupe(r){
     photo_retiree:"Une photo retirée par la modération ne peut pas être remplacée avant sept jours.",
     tous_reserve:"Seuls les admins du groupe peuvent prévenir tout le monde.",
     tous_trop_souvent:"Tout le monde a déjà été prévenu trois fois cette heure-ci. Réessaie plus tard.",
-    indisponible:"Pas encore disponible. Réessaie plus tard.",
-    reseau:"Pas de réseau. Réessaie dans un instant."
+    indisponible:"Pas encore disponible. Réessaie plus tard."
   };
   /* Aucune phrase ne suppose le genre du joueur : « t'a mis en sourdine »
      aurait été faux pour une joueuse. On dit l'état, pas l'accord. */
   if(code === "muet" && r.jusqu) return Tf("Tu es en sourdine jusqu'à {h}.", { h:heureCourte(r.jusqu) });
   /* (v332) Plein : on dit jusqu'où (120, voir groupes/table.sql). */
   if(code === "groupe_plein"){ const n = +(r && r.max) || +(grp.etat && grp.etat.membres_max) || 0; if(n) return Tf("Ce groupe est complet : {n} membres au plus.", { n }); }
-  return T(textes[code] || "Pas de réseau. Réessaie dans un instant.");
+  return code !== "reseau" && textes[code] ? T(textes[code]) : motReseau();   // (v448)
 }
 /* Un appel au serveur qui ne lève JAMAIS : réseau coupé, fonction absente,
    réponse inattendue — tout revient sous la même forme { ok, erreur }. */
-async function appelGroupe(nom, args){
-  const supa = initSupa();
-  if(!supa || !supa.rpc) return { ok:false, erreur:"reseau" };
+/* ===== (v448) LE JEU DIT QU'IL ATTEND, OU QU'IL N'A PAS PU =====
+   « Lorsque la connexion est mauvaise, fais en sorte que l'envoi, soit il échoue, soit il charge. Et pour les
+     autres actions, que les gens comprennent que le réseau est mauvais ou inexistant. » (Taylor) Un sondage
+   envoyé sur un réseau à une barre laissait son bouton gris, sans rien dire, le temps que le réseau veuille bien
+   répondre. Toute action d'un joueur suit maintenant le même chemin :
+     1. tout de suite, le bouton ne se touche plus (il garde sa couleur) ; au bout d'un tiers de seconde, un
+        anneau y tourne — sur un bon réseau, on ne le voit pas ;
+     2. au bout de cinq secondes : « Connexion faible. On continue d'essayer… » ;
+     3. elle aboutit, ou elle échoue — au plus tard à sa limite (limiteReseau) —, et le message dit la vérité :
+        pas de connexion, connexion trop faible, ou serveur qui ne répond pas (motReseau, après avoir mesuré). */
+const ACTIONS_JOUEUR = new Set(["envoyer_message", "voter_sondage", "creer_groupe", "rejoindre_groupe", "groupe_par_code", "nouveau_code", "poser_profil", "accepter_regles",
+  "poser_photo_groupe", "supprimer_message", "signaler", "bloquer", "debloquer", "moderer_membre", "regler_notifs", "modifier_groupe", "quitter_groupe", "supprimer_groupe",
+  "rendre_flammes", "traiter_contact", "traiter_signalement", "contacter_moderation", "supprimer_mon_compte"]);
+const ATTENTE_ROUE = 350, ATTENTE_MOT = 5000;
+let dernierBouton = null, dernierClic = 0, attentesLongues = 0;
+document.addEventListener("click", (e)=>{
+  const b = (e.target && e.target.closest) ? e.target.closest("button") : null;
+  if(b && b.classList.contains("occupe")){ e.preventDefault(); e.stopImmediatePropagation(); return; }   // Entrée sur un bouton qui attend déjà
+  dernierBouton = b; dernierClic = performance.now();
+}, true);
+/* Le bouton qu'on vient de toucher, s'il est encore là et dans la feuille du dessus. */
+function boutonEnCours(){
+  const b = dernierBouton;
+  if(!b || !b.isConnected || performance.now() - dernierClic > 30000 || b.closest(".closing, .modal-veil, #fil, #compo")) return null;
+  const veils = document.querySelectorAll(".sheet-veil:not(.closing)"), haut = veils[veils.length - 1];
+  return (haut && !haut.contains(b)) ? null : b;
+}
+function patienter(){
+  const b = boutonEnCours(), tenu = !!(b && b.disabled);   // tenu : celui qui appelle l'a éteint, il le rallumera s'il le faut
+  let roue = 0;
+  if(b){
+    b.classList.add("occupe"); b.setAttribute("aria-busy", "true"); b.disabled = false; clearTimeout(b._attend);
+    if(!b.classList.contains("patiente")) roue = setTimeout(()=>{
+      if(!b.isConnected || b.classList.contains("patiente")) return;
+      const r = document.createElement("span"); r.className = "btn-roue"; r.setAttribute("aria-hidden", "true");
+      if(b.matches(".btn-primary, .btn-next, .btn-replay, .btn-newgame, .grp-pill, .btn-ghost:not(.grp-act-l)")){ r.style.color = getComputedStyle(b).color; b.classList.add("seul"); }
+      b.classList.add("patiente"); b.appendChild(r);
+    }, ATTENTE_ROUE);
+  }
+  let dit = false;
+  const mot = setTimeout(()=>{ dit = true; attentesLongues++; showMiniToast(T("Connexion faible. On continue d'essayer…"), true); sonderReseau(); }, ATTENTE_MOT);
+  const rendre = ()=>{ b.classList.remove("occupe", "patiente", "seul"); b.removeAttribute("aria-busy"); b.querySelectorAll(":scope > .btn-roue").forEach(x => x.remove()); };
+  return (reussi)=>{
+    clearTimeout(mot);
+    if(dit && --attentesLongues <= 0){ attentesLongues = 0; finMiniToast(); }
+    if(!b) return;
+    /* Réussi, et l'action continue (la feuille se ferme, le groupe s'ouvre) : il attend jusqu'au bout. */
+    if(reussi && tenu){ b._attend = setTimeout(()=>{ clearTimeout(roue); rendre(); }, 9000); return; }
+    clearTimeout(roue); rendre(); if(tenu) b.disabled = true;
+  };
+}
+/* Pourquoi ça n'a pas marché : mesuré, pas deviné. Deux secondes et demie au plus. */
+async function verdictReseau(){
+  /* Ce qui a demandé va le dire à sa place : pas le petit message en plus (voir poserReseau). */
+  RESEAU.muet = (RESEAU.muet || 0) + 1;
   try{
-    const r = await supa.rpc(nom, args || {});
-    if(r.error) return { ok:false, erreur:"reseau", error:r.error };
+    if(navigator.onLine === false){ poserReseau("coupe"); return; }
+    let su = false;
+    await Promise.race([Promise.resolve(sonderReseau()).then(()=>{ su = true; }), new Promise(ok => setTimeout(ok, 2500))]);
+    if(!su && RESEAU.etat === "bon") poserReseau("faible");
+  } finally { RESEAU.muet--; }
+}
+function motReseau(){
+  const e = navigator.onLine === false ? "coupe" : RESEAU.etat;
+  return e === "coupe" ? T("Pas de connexion Internet. Réessaie quand le réseau sera revenu.")
+       : e === "faible" ? T("Ta connexion est trop faible. Réessaie dans un instant.")
+       : T("Le serveur ne répond pas. Réessaie dans un instant.");
+}
+async function appelGroupe(nom, args){
+  const fin = ACTIONS_JOUEUR.has(nom) ? patienter() : null;
+  const r = await appelServeur(nom, args);
+  if(fin){ if(r.panne) await verdictReseau(); fin(r.ok !== false); }
+  return r;
+}
+async function appelServeur(nom, args){
+  const supa = initSupa();
+  if(!supa || !supa.rpc) return { ok:false, erreur:"reseau", panne:true };
+  /* La limite vaut aussi pour ce qui vient AVANT la requête (la session qui se renouvelle) : passée, la demande
+     est annulée, elle ne partira pas plus tard dans le dos du joueur. */
+  const c = typeof AbortController === "function" ? new AbortController() : null;
+  let garde = 0;
+  try{
+    let q = supa.rpc(nom, args || {});
+    if(c && q && typeof q.abortSignal === "function") q = q.abortSignal(c.signal);
+    const tard = new Promise(ok => { garde = setTimeout(()=>{ try{ if(c) c.abort(); }catch(e){} ok({ error:{ message:"délai dépassé" }, status:0 }); }, limiteReseau(JSON.stringify(args || {})) + 1500); });
+    const r = await Promise.race([q, tard]);
+    if(r.error) return { ok:false, erreur:"reseau", error:r.error, panne:!(r.status >= 400) && !r.error.code };
     return (r.data && typeof r.data === "object" && !Array.isArray(r.data)) ? r.data : { ok:true, data:r.data };
-  }catch(e){ return { ok:false, erreur:"reseau" }; }
+  }catch(e){ return { ok:false, erreur:"reseau", panne:true }; }
+  finally{ clearTimeout(garde); }
 }
 async function listeGroupe(nom, args){
   const supa = initSupa();
@@ -31428,6 +31566,7 @@ async function chargerEtatGroupes(){
   if(!compteConnecte() || grp.installe !== true) return null;
   const r = await appelGroupe("mon_etat_groupes");
   /* Sans réseau, l'écran le DIT au lieu de tourner sans fin. */
+  if(r && r.panne) await verdictReseau();   // (v448)
   grp.etatEchec = !(r && r.participe);
   if(r && r.participe){
     grp.etat = r; grp.etatLu = Date.now();
@@ -33187,7 +33326,8 @@ async function chargerListesUneFois(){
   ]);
   /* Une panne réseau ne vide rien : on garde ce qu'on avait, et on le dit
      seulement s'il n'y avait encore rien à montrer. */
-  grp.listeEchec = !mes && !grp.liste;
+  if(!mes || !pub) await verdictReseau();   // (v448)
+  grp.listeEchec = !mes && !grp.liste; grp.publicsEchec = !pub && !grp.publics;
   if(mes){
     grp.liste = mes; grp.listeDeMemoire = false;
     await chargerProfils(mes.map(g => g.apercu && !deLaModeration(g.apercu) && g.apercu.auteur));
@@ -33423,16 +33563,20 @@ function ligneGroupe(g){
       <span class="grp-droite"><small>${marque}${escapeHtml(quandCourt(g.dernier_message))}</small><span class="grp-nls">${nomme ? `<i class="grp-nl grp-at">@</i>` : ""}<i class="grp-nl${n ? "" : " vide"}${vif ? "" : " calme"}">${n > 99 ? "99+" : (n || 0)}</i></span></span>
     </button>`;
 }
+/* (v448) CE QUI N'A PAS PU SE LIRE LE DIT, ET SE REDEMANDE. Une discussion, la liste des groupes publics, la file de
+   la modération tournaient sans fin quand le réseau manquait. */
+function echecHtml(geste){ return `<div class="grp-vide grp-echec">${motReseau()} <button class="grp-pill calme" onclick="${geste}">${T("Réessayer")}</button></div>`; }
+function relireGroupes(){ grp.listeEchec = false; grp.publicsEchec = false; majListes(); return ouvrirGroupes(); }
 function lignesMes(){
   if(!grp.liste){
-    return grp.listeEchec ? `<div class="grp-vide">${T("Pas de réseau. Réessaie dans un instant.")}</div>`
+    return grp.listeEchec ? echecHtml("relireGroupes(this)")
                           : `<div class="grp-vide"><span class="spinner"></span></div>`;
   }
   if(!grp.liste.length) return `<div class="grp-vide">${T("Tu n'es encore dans aucun groupe. Crée le tien, ou entre avec un code.")}</div>`;
   return grp.liste.map(ligneGroupe).join("");
 }
 function lignesPublics(){
-  if(!grp.publics) return `<div class="grp-vide"><span class="spinner"></span></div>`;
+  if(!grp.publics) return grp.publicsEchec ? (grp.listeEchec ? `<div class="grp-vide">${RESEAU.etat === "faible" ? T("Connexion faible") : T("Pas de connexion")}</div>` : echecHtml("relireGroupes(this)")) : `<div class="grp-vide"><span class="spinner"></span></div>`;
   /* (v337) UN GROUPE PUBLIC LE RESTE, MÊME REJOINT. « Maintenant que j'ai
      rejoint un groupe public, je ne le trouve plus dans les groupes publics :
      je le trouve dans mes groupes, mais plus là — un peu comme si c'était un
@@ -33508,7 +33652,8 @@ function chercherGroupes(v){
   clearTimeout(rechercheT);
   rechercheT = setTimeout(async ()=>{
     const pub = await listeGroupe("groupes_publics", { p_recherche:grp.recherche, p_langue:LANGUE, p_limite:50 });
-    if(pub){ grp.publics = pub; const b = document.getElementById("grpPublics"); if(b){ b.innerHTML = lignesPublics(); try{ glassRelayout(); queueGlassSync(); }catch(e){} } }
+    if(!pub){ await verdictReseau(); grp.publicsEchec = true; grp.publics = null; }   // (v448) pas les résultats d'une autre recherche
+    { if(pub) grp.publics = pub; const b = document.getElementById("grpPublics"); if(b){ b.innerHTML = lignesPublics(); try{ glassRelayout(); queueGlassSync(); }catch(e){} } }
   }, 280);
 }
 /* LE BOUCLIER DIT CE QUI ATTEND. Le nombre de signalements à traiter vient
@@ -33590,7 +33735,7 @@ function corpsGroupes(){
   }
   if(!e){
     return grp.etatEchec
-      ? `<div class="card grp-intro"><b>${T("Pas de réseau. Réessaie dans un instant.")}</b><button class="grp-pill calme" onclick="ouvrirGroupes()">${T("Réessayer")}</button></div>`
+      ? `<div class="card grp-intro"><b>${motReseau()}</b><button class="grp-pill calme" onclick="ouvrirGroupes()">${T("Réessayer")}</button></div>`
       : `<div class="card grp-vide"><span class="spinner"></span></div>`;
   }
   if(e.participe === "banni"){
@@ -33605,7 +33750,7 @@ function corpsGroupes(){
     return `<div class="card grp-intro"><span class="gi-ico">${plein("bulles")}</span><b>${T("Les groupes arrivent bientôt.")}</b></div>`;
   }
   if(e.participe === "regles" || e.participe === "sans_profil") return bienvenueHtml();
-  if(e.participe !== "ok") return `<div class="card grp-intro"><b>${T("Pas de réseau. Réessaie dans un instant.")}</b></div>`;
+  if(e.participe !== "ok") return `<div class="card grp-intro"><b>${motReseau()}</b></div>`;
   return `
     <div class="grp-actions">
       <button class="btn-ghost grp-act" onclick="ouvrirCreation()"><span class="ico">${ICONS.plus}</span>${T("Créer un groupe")}</button>
@@ -34379,7 +34524,7 @@ async function envoyerPhotoGroupe(gid){
   if(typeof creation.photo !== "string" || !gid || !photosServeur()) return true;
   const photo = creation.photo || null;
   const r = await appelGroupe("poser_photo_groupe", { p_groupe:gid, p_photo:photo });
-  if(!r.ok){ showMiniToast(r.erreur === "photo_retiree" ? T("Une photo retirée par la modération ne peut pas être remplacée avant sept jours.") : T("La photo n'a pas pu être envoyée.")); return false; }
+  if(!r.ok){ showMiniToast(r.erreur === "photo_retiree" ? T("Une photo retirée par la modération ne peut pas être remplacée avant sept jours.") : r.panne ? T("La photo n'a pas pu être envoyée.") + " " + motReseau() : T("La photo n'a pas pu être envoyée.")); return false; }
   if(photo){ poserPhotoSrv("g:" + gid, r.photo_maj, photo); ecrirePhotoCache("g:" + gid, { maj:+r.photo_maj || 0, data:photo }); }
   else oterPhotoSrv("g:" + gid);
   const g = (grp.liste || []).find(x => x.id === gid); if(g) g.photo_maj = photo ? r.photo_maj : 0;
@@ -34439,7 +34584,14 @@ async function creerGroupe(btn){
   /* Le logo ne part que vers un serveur qui le connaît : un paramètre de
      trop, et l'ancien serveur refuserait toute la création. */
   if(logosServeur()) params.p_logo = +creation.logo || 0;
-  const r = await appelGroupe("creer_groupe", params);
+  /* (v448) Une première demande restée sans réponse a peut-être créé le groupe : on regarde avant d'en faire un deuxième. */
+  let r = null;
+  if(creation.doute && creation.doute.nom === nom){
+    const l = await listeGroupe("mes_groupes"), deja = l && l.find(x => x.nom === nom && creation.doute.avant.indexOf(x.id) < 0);
+    if(deja) r = { ok:true, id:deja.id };
+  }
+  if(!r) r = await appelGroupe("creer_groupe", params);
+  if(r.ok === false && r.panne && !(creation.doute && creation.doute.nom === nom)) creation.doute = { nom, avant:(grp.liste || []).map(x => x.id) };
   if(!r.ok){ if(btn) btn.disabled = false; motFeuille("grpCreerVeil", motErreurGroupe(r)); return; }
   await envoyerPhotoGroupe(r.id);
   fermerFeuilleGroupe("grpCreerVeil");
@@ -35292,7 +35444,7 @@ async function chargerGroupe(id){
    chaque fois qu'il est relu : à l'entrée, à chaque relève de la discussion
    ouverte (toutes les 10 s, voir releverFil), et à chaque relecture de la
    liste. Rien ne se redessine si rien n'a changé. */
-function signatureGroupe(g){ return g ? [g.nom, g.description, g.ouvert, g.teinte, g.logo, g.nb_membres].join("|") : ""; }
+function signatureGroupe(g){ return g ? [g.nom, g.description, g.ouvert, g.teinte, g.logo, g.nb_membres, RESEAU.etat].join("|") : ""; }
 function majTeteGroupe(g){
   if(!g || grp.courant !== g.id || state.screen !== "groupe") return;
   if(passage && passage.cote){ apresPassage(()=> majTeteGroupe(groupeCourant()), "tete"); return; }   // (v382)
@@ -35333,10 +35485,17 @@ const COLONNES_FIL = "id,groupe,auteur,genre,texte,donnees,cree_le,masque,suppri
 async function chargerFil(id){
   const supa = initSupa(); if(!supa || !supa.from) return;
   const premiere = !(grp.fils[id] && grp.fils[id].charge);
+  /* (v448) Jamais un rond qui tourne sans fin : la lecture ratée le dit, avec de quoi réessayer. */
+  const rate = async ()=>{
+    await verdictReseau();
+    if(grp.fils[id] && grp.fils[id].charge) return;
+    grp.filEchec = id;
+    const z = document.getElementById("fil"); if(z && grp.courant === id && state.screen === "groupe") z.innerHTML = filHtml(id);
+  };
   let l;
   try{
     const r = await supa.from("messages").select(COLONNES_FIL).eq("groupe", id).order("id", { ascending:false }).limit(FIL_PAGE);
-    if(r.error || !Array.isArray(r.data)) return;
+    if(r.error || !Array.isArray(r.data)) return rate();
     l = r.data.slice().reverse();
     await chargerProfils(l.filter(m => !deLaModeration(m)).map(m => m.auteur));
     const f = grp.fils[id] = grp.fils[id] || { messages:[] };
@@ -35350,7 +35509,8 @@ async function chargerFil(id){
     f.tout = r.data.length < FIL_PAGE;
     l.forEach(m => dejaComptes.add(m.id));
     memoriserFil(id);
-  }catch(e){ return; }
+  }catch(e){ return rate(); }
+  if(grp.filEchec === id) grp.filEchec = null;
   if(grp.courant === id && state.screen === "groupe"){
     /* La première lecture pose le fil au bas ; une relecture (retour sur
        l'app, réouverture) ne bouge pas qui lisait plus haut. (v382) Arrivée
@@ -35428,7 +35588,7 @@ async function chargerPlusAncien(btn){
   const supa = initSupa(); if(!supa || !supa.from) return;
   try{
     const r = await supa.from("messages").select(COLONNES_FIL).eq("groupe", id).lt("id", premier.id).order("id", { ascending:false }).limit(FIL_PAGE);
-    if(r.error || !Array.isArray(r.data)){ if(btn) btn.disabled = false; return; }
+    if(r.error || !Array.isArray(r.data)){ if(btn) btn.disabled = false; await verdictReseau(); showMiniToast(motReseau()); return; }
     const l = r.data.slice().reverse();
     await chargerProfils(l.filter(m => !deLaModeration(m)).map(m => m.auteur));
     f.messages = l.concat(f.messages);
@@ -35551,7 +35711,7 @@ async function marquerRecusDeLaListe(){
 
 /* ---------- L'ÉCRAN D'UNE DISCUSSION ---------- */
 function teteGroupeHtml(g){
-  return `${pastilleGroupe(g, true)}<span class="grp-txt"><b>${escapeHtml(g.nom)}</b><small>${nbMembres(g.nb_membres)}${g.ouvert ? " · " + T("Public") : ""}</small></span>`;
+  return `${pastilleGroupe(g, true)}<span class="grp-txt"><b>${escapeHtml(g.nom)}</b><small>${RESEAU.etat === "bon" ? nbMembres(g.nb_membres) + (g.ouvert ? " · " + T("Public") : "") : RESEAU.etat === "coupe" ? T("En attente du réseau…") : T("Connexion faible")}</small></span>`;
 }
 function renderGroupe(){
   const el = document.createElement("div");
@@ -35614,9 +35774,10 @@ function cleJour(iso){ const d = new Date(iso); return d.getFullYear() + "-" + d
    cinq minutes. Le nom au-dessus de la première, l'avatar et l'heure sous la
    dernière — comme partout où l'on discute. */
 const SUITE_MS = 300000;
+function relireFil(){ const id = grp.courant, z = document.getElementById("fil"); grp.filEchec = null; if(z) z.innerHTML = filHtml(id); return chargerFil(id); }
 function filHtml(id){
   const f = grp.fils[id];
-  if(!f || !f.charge) return `<div class="grp-vide"><span class="spinner"></span></div>`;
+  if(!f || !f.charge) return grp.filEchec === id ? echecHtml("relireFil()") : `<div class="grp-vide"><span class="spinner"></span></div>`;
   /* ===== UN MESSAGE SUPPRIMÉ DISPARAÎT VRAIMENT =====
      « Lorsque je supprime un message, il doit rester définitivement
      supprimé. » La fenêtre de confirmation promettait « Il disparaît pour
@@ -35904,7 +36065,7 @@ async function voterSondage(id, k){
   const v = mesVotes();
   const avant = (String(id) in v) ? +v[String(id)] : null;
   if(avant === k || (quiz && avant !== null)) return;
-  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(T("Pas de réseau. Réessaie dans un instant.")); return; }
+  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motReseau()); return; }
   /* Le doigt d'abord : la barre bouge tout de suite, le serveur confirme. */
   const n0 = Array.isArray(d.n) ? d.n.slice() : [];
   const n1 = n0.slice(); n1[k] = (+n1[k] || 0) + 1; if(avant !== null) n1[avant] = Math.max(0, (+n1[avant] || 0) - 1);
@@ -35919,7 +36080,7 @@ async function voterSondage(id, k){
   else {
     m2.donnees = Object.assign({}, m2.donnees || {}, { n:n0 });
     noterVote(String(id), avant);
-    showMiniToast(r.erreur === "pas_membre" ? T("Rejoins le groupe pour voter.") : T("Le vote n'est pas passé. Réessaie."));
+    showMiniToast(r.erreur === "pas_membre" ? T("Rejoins le groupe pour voter.") : r.panne ? motReseau() : T("Le vote n'est pas passé. Réessaie."));
   }
   majFil();
 }
@@ -35972,11 +36133,11 @@ async function envoyerSondage(btn){
   if(q.length < 3){ dire(T("Écris ta question.")); return; }
   if(reps.length < 2){ dire(T("Il faut au moins deux réponses.")); return; }
   if(sondageNeuf.b !== null && bonne === null){ dire(T("La bonne réponse cochée est vide.")); return; }
-  if(!navigator.onLine || !onlineConfigured()){ dire(T("Pas de réseau. Réessaie dans un instant.")); return; }
+  if(!navigator.onLine || !onlineConfigured()){ dire(motReseau()); return; }
   if(btn) btn.disabled = true;
   const donnees = { q, o:reps };
   if(bonne !== null) donnees.b = bonne;
-  const r = await appelGroupe("envoyer_message", { p_groupe:g.id, p_texte:"", p_genre:"sondage", p_donnees:donnees });
+  const r = await envoyerAuGroupe(g.id, "sondage", q, { p_groupe:g.id, p_texte:"", p_genre:"sondage", p_donnees:donnees });
   if(btn) btn.disabled = false;
   if(r.ok){
     if(r.id) noterVote(String(r.id), null);
@@ -35987,7 +36148,7 @@ async function envoyerSondage(btn){
   const mots = { mot_interdit:T("Un mot n'est pas permis ici."), coordonnees:T("Pas de coordonnées dans un groupe public."),
                  trop_vite:T("Un peu trop vite : attends un instant."), sondage_invalide:T("Le sondage n'est pas complet."),
                  genre:T("Les sondages arrivent bientôt dans ce groupe."), muet:T("Tu es en sourdine.") };
-  dire(mots[r.erreur] || T("Le sondage n'est pas parti. Réessaie."));
+  dire(mots[r.erreur] || (r.panne ? motReseau() : T("Le sondage n'est pas parti. Réessaie.")));   // (v448) la vraie raison
 }
 /* ===== (v435) LE FIL GAGNE LE BAS EN GLISSANT =====
    « Quand j'ouvre le truc pour jouer directement depuis une discussion,
@@ -36635,6 +36796,26 @@ function texteAvecMentions(m){
    ENVOYER : la bulle part tout de suite, en attente ; le serveur décide. S'il
    refuse (mot interdit, trop vite, coordonnées), la bulle s'en va, le texte
    revient dans le champ, et on dit pourquoi. Rien n'est perdu. */
+/* ===== (v448) UN ENVOI DOUTEUX NE PART PAS DEUX FOIS =====
+   Le réseau tombe après que le message est parti, mais avant la réponse : le jeu dit que ça n'a pas marché, alors
+   que le serveur l'a peut-être reçu. Si le joueur renvoie la même chose, on regarde d'abord si elle est déjà
+   arrivée (un message de moi, le même, plus récent que ce qu'on connaissait) : si oui, c'est elle qu'on garde. */
+let douteux = null;
+function dernierConnu(gid){ return ((grp.fils[gid] && grp.fils[gid].messages) || []).reduce((n, m)=> Math.max(n, +m.id || 0), 0); }
+async function envoyerAuGroupe(gid, genre, contenu, args){
+  const cle = [gid, genre, contenu].join("|"), apres = dernierConnu(gid);
+  if(douteux && douteux.cle === cle && Date.now() - douteux.t < 1800000){
+    try{
+      const supa = initSupa(), r = await supa.from("messages").select("id,texte").eq("groupe", gid).eq("auteur", monId()).eq("genre", genre).gt("id", douteux.apres).order("id", { ascending:false }).limit(5);
+      const m = !r.error && Array.isArray(r.data) && r.data.find(x => x.texte === contenu);
+      if(m){ douteux = null; return { ok:true, id:m.id }; }
+    }catch(e){}
+  }
+  const r = await appelGroupe("envoyer_message", args);
+  if(r.ok === false && r.panne) douteux = { cle, t:Date.now(), apres:douteux && douteux.cle === cle ? douteux.apres : apres };
+  else if(douteux && douteux.cle === cle) douteux = null;
+  return r;
+}
 async function envoyerMessageGroupe(){
   const t = document.getElementById("compoTexte"), g = groupeCourant();
   if(!t || !g) return;
@@ -36671,7 +36852,7 @@ async function envoyerMessageGroupe(){
   t.value = ""; surSaisie(t);
   if(rep){ grp.reponse = null; majReponseCompo(); }
   majFil(); descendreFil(true);
-  const r = await appelGroupe("envoyer_message", { p_groupe:g.id, p_texte:texte, p_genre:"texte", p_donnees:donnees });
+  const r = await envoyerAuGroupe(g.id, "texte", texte, { p_groupe:g.id, p_texte:texte, p_genre:"texte", p_donnees:donnees });
   if(!r.ok){
     /* (v331) UN MESSAGE REFUSÉ NE DISPARAÎT PLUS SANS UN MOT. « Pour les
        mots qui contiennent des insultes, affiche un petit message comme quoi
@@ -36729,7 +36910,7 @@ async function envoyerMessageGroupe(){
 const PARTIE_ECART = 5000;
 function lancerPartieGroupe(btn){
   const g = groupeCourant(); if(!g) return;
-  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(T("Pas de réseau. Réessaie dans un instant.")); return; }
+  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motReseau()); return; }
   if(net.partieGroupe && net.room){ showMiniToast(T("Termine ou ferme ta partie avant d'en lancer une autre.")); return; }
   if(!avantAutrePartie(()=> lancerPartieGroupe(btn))) return;  // (v369) j'attends celle d'un autre
   const depuis = Date.now() - (net.partieLancee || 0);
@@ -36828,7 +37009,7 @@ function rejoindrePartieGroupe(code, mid){
      PARTIE QUI N'A PAS COMMENCÉ). */
   const inv = mid ? messageDeTousLesFils(mid) : null;
   if(inv && invitationPlusOuverte(inv) && !(partieDansLeFil() && net.code === code)){ showMiniToast(T("Cette partie n'est plus ouverte.")); majFil(); return; }
-  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(T("Pas de réseau. Réessaie dans un instant.")); return; }
+  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motReseau()); return; }
   /* (v369) Déjà dans ce salon : on y va. Dans un autre : c'est demandé. */
   if(partieDansLeFil() && net.code === code){ ouvrirPartieDuGroupe(); return; }
   if(!avantAutrePartie(()=> rejoindrePartieGroupe(code))) return;
@@ -38328,7 +38509,7 @@ function ouvrirBloques(){
   chargerBloques(true).then(ok => {
     if(ok) return;
     const z = document.getElementById("grpBloques");
-    if(z && !grp.bloquesListe) z.innerHTML = `<div class="grp-vide">${T("Pas de réseau. Réessaie dans un instant.")}</div>`;
+    if(z && !grp.bloquesListe) z.innerHTML = `<div class="grp-vide">${motReseau()}</div>`;
   });
 }
 /* Ce qui montre la liste se met à jour : la page, et la rangée des Réglages. */
@@ -38389,7 +38570,7 @@ async function ouvrirBannis(){
   const l = await listeGroupe("bannis_du_groupe", { p_groupe:g.id });
   const z = veil && veil.isConnected ? veil.querySelector("#grpBannis") : null;
   if(!z) return;
-  if(!l){ z.innerHTML = `<div class="grp-vide">${T("Pas de réseau. Réessaie dans un instant.")}</div>`; return; }
+  if(!l){ z.innerHTML = `<div class="grp-vide">${motReseau()}</div>`; return; }
   grp.bannis = l;
   z.innerHTML = lignesBannis();
   try{ glassRelayout(); queueGlassSync(); }catch(e){}
@@ -39011,7 +39192,7 @@ function supprimerGroupeCourant(){
    bout du bouclier de l'écran des groupes — visible des seuls modérateurs.
    Une carte par signalement, et les quatre décisions possibles. Le texte
    d'un message masqué n'est lisible qu'ici. */
-let moderation = null, moderationEnCours = null;
+let moderation = null, moderationEnCours = null, moderationEchec = false;
 /* ===== LA MODÉRATION S'OUVRE AVEC SON CONTENU =====
    « Elle se rouvre bien, mais l'affichage apparaît un peu après. Fais en
    sorte que ça se rouvre parfaitement et que rien n'apparaisse après. »
@@ -39076,7 +39257,8 @@ function chargerModeration(){
   if(moderationEnCours) return moderationEnCours;
   const p = (async ()=>{
     const l = await listeGroupe("moderation_ouverte");
-    if(l) moderation = l; else if(!moderation) moderation = [];
+    /* (v448) Une file qui n'a pas pu se lire n'est pas une file vide : « Rien à traiter » mentait. */
+    if(l){ moderation = l; moderationEchec = false; } else { await verdictReseau(); moderationEchec = true; }
     /* Les photos en cause arrivent AVANT que la carte se dessine : on ne
        décide pas sur une initiale.
        (v339) Le tri des cases vides se fait APRÈS la mise à plat. Fait avant,
@@ -39104,7 +39286,7 @@ function chargerModeration(){
 function peindreFileModeration(){
   if(state.screen !== "moderation") return;
   const z = document.getElementById("modListe");
-  const sig = JSON.stringify(moderation);
+  const sig = JSON.stringify([moderation, !moderation && moderationEchec]);
   if(z && z._sig !== sig){ z.innerHTML = cartesModeration(); z._sig = sig; try{ glassRelayout(); queueGlassSync(); fitScroll(); }catch(e){} }
   peindreResumeModeration();   // (v425)
 }
@@ -39119,8 +39301,9 @@ function peindreFileModeration(){
    fermer un groupe, en plein. Toutes, sauf « Rien de mal », demandent une
    confirmation qui dit ce qui va se passer — et que la personne en recevra
    un avis (voir LA PERSONNE EST PRÉVENUE, groupes/table.sql). */
+function relireModeration(){ moderationEchec = false; peindreFileModeration(); return chargerModeration(); }
 function cartesModeration(){
-  if(!moderation) return `<div class="grp-vide"><span class="spinner"></span></div>`;
+  if(!moderation) return moderationEchec ? `<div class="card">${echecHtml("relireModeration()")}</div>` : `<div class="grp-vide"><span class="spinner"></span></div>`;
   if(!moderation.length) return `<div class="card grp-intro"><span class="gi-ico vert">${plein("coche")}</span><b>${T("Rien à traiter.")}</b></div>`;
   const raisons = Object.fromEntries(RAISONS);
   return moderation.map(s=>{ const ph = photoEnCause(s); return `<div class="card mod-carte" data-s="${s.id}">
@@ -39187,8 +39370,10 @@ function chargerContacts(){
     /* Un serveur d'avant la v424 ne connaît pas la fonction : la section le
        dit, sans erreur. */
     if(r && r.ok && Array.isArray(r.contacts)){ grp.contacts = r.contacts; grp.contactsAbsent = false; }
+    else if(r && r.panne){ grp.contactsEchec = true; }   // (v448) ni vide, ni absente : pas lue
     else if(!grp.contacts){ grp.contacts = []; grp.contactsAbsent = !!(r && r.error); }
-    if(grp.contacts.length && photosServeur()) await voirPhotos(grp.contacts.map(c => ["u:" + c.compte, 1]));
+    if(r && r.ok) grp.contactsEchec = false;
+    if(grp.contacts && grp.contacts.length && photosServeur()) await voirPhotos(grp.contacts.map(c => ["u:" + c.compte, 1]));
     majBouclier();
     if(state.screen === "moderation") apresPassage(peindreContacts, "modContacts");
   })();
@@ -39196,8 +39381,9 @@ function chargerContacts(){
   p.finally(()=>{ if(contactsEnCours === p) contactsEnCours = null; });
   return p;
 }
+function relireContacts(){ grp.contactsEchec = false; peindreContacts(); return chargerContacts(); }
 function cartesContacts(){
-  if(!grp.contacts) return `<div class="card grp-vide"><span class="spinner"></span></div>`;
+  if(!grp.contacts) return grp.contactsEchec ? `<div class="card">${echecHtml("relireContacts()")}</div>` : `<div class="card grp-vide"><span class="spinner"></span></div>`;
   if(!grp.contacts.length) return `<div class="card grp-intro mod-calme"><span class="gi-ico calme">${plein("bulles")}</span><b>${T("Aucun message.")}</b>
       <p>${T("Ce que les joueurs écrivent à la modération arrive ici.")}</p></div>`;
   const S = sujetsAide();
@@ -39767,7 +39953,7 @@ function renderModeration(){
     <div class="card rd-carte" id="modRappels"><div class="rd-corps" id="modRappelsCorps">${lignesRappelsDiag()}</div></div>
     <div class="grp-h" role="heading" aria-level="2" id="modGroupesTitre">${T("Tous les groupes")} <span id="modGroupesNb">${grp.tous && grp.tous.length ? "· " + grp.tous.length : ""}</span></div>
     <div class="card grp-carte"><div id="modGroupes">${lignesTous()}</div></div>`;
-  const z = el.querySelector("#modListe"); if(z && moderation) z._sig = JSON.stringify(moderation);
+  const z = el.querySelector("#modListe"); if(z && moderation) z._sig = JSON.stringify([moderation, false]);
   const zr = el.querySelector("#modRappelsCorps"); if(zr) zr._html = zr.innerHTML;   // (v385)
   const zt = el.querySelector("#modGroupes"); if(zt && grp.tous) zt._sig = JSON.stringify(grp.tous);
   const zc = el.querySelector("#modContacts"); if(zc && grp.contacts) zc._sig = JSON.stringify(grp.contacts);
@@ -42906,7 +43092,7 @@ function renderOnline(){
         <div class="searching-txt">${T("Recherche d'un adversaire…")}</div>
         <div class="opp-progress">${freshLookers()>0
           ? Tf(freshLookers()>1?"{n} autres en recherche…":"{n} autre en recherche…", {n:freshLookers()})
-          : T("Dès qu'un autre joueur cherche, la partie démarre.")}</div>
+          : RESEAU.etat === "bon" ? T("Dès qu'un autre joueur cherche, la partie démarre.") : T("En attente du réseau…")}</div>
         ${(net.themeChoix||"tout") !== "tout" ? `<div class="opp-testament">${net.themeChoix === "at" ? T("Ancien Testament") : T("Nouveau Testament")}</div>` : ""}
         <button class="btn-ghost btn-cancel" style="margin-top:1rem" onclick="setSearching(false)">${T("Annuler")}</button>
       </div>
@@ -42941,6 +43127,8 @@ function renderOnline(){
   `;
   return el;
 }
+/* (v448) L'hôte n'attend des joueurs que si son salon est relié. */
+function motAttenteSalon(){ return net.relie === false ? T("Connexion au salon…") : T("En attente des joueurs…"); }
 function createRoomFlow(){ net.autoMatch = false; clearTimeout(net.matchGuard); net.themeKey = net.themeChoix || "tout"; net.themeFixe = null; net.livre = null; createRoom(genCode(), true); }
 
 /* LE MESSAGE APPARTIENT À L'ÉCRAN QUI L'A PRODUIT.
@@ -43065,7 +43253,7 @@ function renderOnlineRoom(){
         ${testamentsHtml("rgroup", net.livre ? "bk" : (net.themeKey || "tout"), "selectRoomOptTheme", net.themeFixe)}${puceLivreHtml()}
       </div>
       </div>
-      <button class="btn-primary${canStart?'':' is-waiting'}" id="roomStartBtn" onclick="hostStart()">${canStart?Tf("Commencer {mot}", {mot:motSalon}):T("En attente des joueurs…")}</button>
+      <button class="btn-primary${canStart?'':' is-waiting'}" id="roomStartBtn" onclick="hostStart()">${canStart?Tf("Commencer {mot}", {mot:motSalon}):motAttenteSalon()}</button>
     ` : `
       <div class="waiting-note" id="waitNote">${net.oppPresent?T("Tout est prêt ! En attente du lancement par l'hôte…"):T("Connexion au salon…")}</div>
       <div class="flex-sp"></div>
@@ -43833,6 +44021,7 @@ function render(){
   else if(state.screen==="jeu") node = renderJeu();
   else if(state.screen==="jeu-fin") node = renderJeuFin();
   else node = renderEnd();
+  indicateurDansLEcran(node);   // (v448)
   /* (v369) La barre de la partie du groupe : l'écran lui garde sa place dès
      le rendu, avant toute mesure (voir LA PARTIE DU GROUPE SUIT LE JOUEUR). */
   if(barrePartieVue()) node.classList.add("sous-partie");
@@ -46344,10 +46533,24 @@ document.addEventListener("webkitfullscreenchange", onFsChange);
    bien, on ne mesure plus rien : interroger le réseau sans raison coûterait
    des données et de la batterie à tout le monde. (RESEAU est déclaré avec
    l'état du jeu, tout en haut.) */
+/* (v448) SUR UN ÉCRAN QUI A BESOIN DU RÉSEAU, LE MOT SE DIT AU MOMENT OÙ IL CHANGE ; le rond reste en haut (ou,
+   dans une discussion, sous le nom du groupe) tant que ça va mal ; et au retour, ce qui manquait se relit seul. */
+const ECRANS_RESEAU = ["groupes", "groupe", "moderation", "online", "online-join", "online-room", "online-play"];
 function poserReseau(e){
   if(RESEAU.etat === e) return;
   RESEAU.etat = e;
   majIndicateurReseau();
+  const ici = ECRANS_RESEAU.indexOf(state.screen) >= 0 && document.visibilityState === "visible";
+  if(ici && !attentesLongues && !(RESEAU.muet && e !== "bon")) showMiniToast(e === "bon" ? T("Connexion rétablie") : e === "coupe" ? T("Pas de connexion") : T("Connexion faible"));
+  if(state.screen === "online" && net.searching) reRenderIfOnline();
+  if(e === "bon" && ici) setTimeout(relireAuRetour, 300);
+}
+function relireAuRetour(){
+  try{
+    if(state.screen === "groupes"){ if(grp.etatEchec || grp.listeEchec || grp.publicsEchec) relireGroupes(); }
+    else if(state.screen === "groupe"){ if(grp.filEchec && grp.filEchec === grp.courant) relireFil(); }
+    else if(state.screen === "moderation"){ if(moderationEchec) relireModeration(); if(grp.contactsEchec) relireContacts(); }
+  }catch(e){}
 }
 function planifierSonde(){
   clearTimeout(RESEAU.minuteur);
@@ -46378,9 +46581,9 @@ function dureeReseau(adresse, repli){
 }
 function sonderReseau(){
   clearTimeout(RESEAU.minuteur);
-  if(location.protocol === "file:") return;          // un fichier ouvert en local : pas de réseau à mesurer
-  if(navigator.onLine === false){ poserReseau("coupe"); planifierSonde(); return; }
-  if(RESEAU.enCours) return;
+  if(location.protocol === "file:") return Promise.resolve();          // un fichier ouvert en local : pas de réseau à mesurer
+  if(navigator.onLine === false){ poserReseau("coupe"); planifierSonde(); return Promise.resolve(); }
+  if(RESEAU.enCours) return RESEAU.promesse;
   RESEAU.enCours = true;
   const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
   let depasse = false;
@@ -46391,7 +46594,7 @@ function sonderReseau(){
      transfert. Et deux seuils — entrer dans « faible » au-delà de deux
      secondes, n'en sortir qu'en dessous d'une seconde deux dixièmes : sans cet
      écart, une connexion à la limite ferait clignoter l'icône. */
-  fetch(adresse, { cache:"no-store", signal: ctrl ? ctrl.signal : undefined })
+  return RESEAU.promesse = fetch(adresse, { cache:"no-store", signal: ctrl ? ctrl.signal : undefined })
     .then(r => r.text().then(()=>{
       const ms = dureeReseau(adresse, Date.now() - t0);
       if(!r.ok) poserReseau("faible");
@@ -46413,7 +46616,9 @@ function indicateurReseauHtml(){
    lorsqu'elle APPARAÎT : revenir à l'accueil ne la fait pas sauter à chaque
    fois. */
 function majIndicateurReseau(){
-  document.querySelectorAll(".screen.accueil .hero").forEach(hero=>{
+  try{ if(state.screen === "groupe") majTeteGroupe(groupeCourant()); }catch(e){}   // (v448) sous le nom du groupe
+  const ici = ECRANS_RESEAU.indexOf(state.screen) >= 0 && state.screen !== "groupe" && state.screen !== "online-play";
+  document.querySelectorAll(".screen.accueil .hero" + (ici ? ", #app > .screen:not(.screen-exit) > .app-header" : "")).forEach(hero=>{
     const ancien = hero.querySelector(".hero-reseau");
     const html = indicateurReseauHtml();
     if(!html){
@@ -46432,6 +46637,11 @@ function majIndicateurReseau(){
     else { const reg = hero.querySelector(".hero-settings"); if(reg) reg.insertAdjacentElement("afterend", neuf); else hero.appendChild(neuf); }
     try{ glassTrack(); }catch(e){}
   });
+}
+/* Un écran dessiné pendant que ça va mal porte le rond dès sa première image. */
+function indicateurDansLEcran(node){
+  if(RESEAU.etat === "bon" || ECRANS_RESEAU.indexOf(state.screen) < 0 || state.screen === "groupe" || state.screen === "online-play") return;
+  const h = node.querySelector(":scope > .app-header"); if(h) h.insertAdjacentHTML("beforeend", indicateurReseauHtml());
 }
 function expliquerReseau(){
   const coupe = RESEAU.etat === "coupe";
