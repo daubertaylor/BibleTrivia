@@ -1,6 +1,6 @@
 /* Yada — service worker : rend l'app jouable hors connexion.
    À déposer à côté de index.html (même dossier, nom exact "sw.js"). */
-const CACHE = "yada-v446";
+const CACHE = "yada-v447";
 /* ===== (étape 3) LA BANQUE FRANÇAISE SURVIT AUX VERSIONS =====
    questions-fr.js (465 Ko) ne change presque jamais, mais le cache de
    version, lui, est effacé à chaque publication : rangée là, la banque
@@ -61,8 +61,24 @@ function lireDuReseau(u) {
     return res.blob().then((b) => [u, new Response(b, { status: res.status, statusText: res.statusText, headers: res.headers })]);
   });
 }
+/* ===== (v447) UNE PAGE NE SE RANGE QUE SOUS SON PROPRE NUMÉRO =====
+   Une publication n'arrive pas partout au même instant : mesuré à la v446, ce
+   fichier était déjà le neuf alors que l'hébergeur servait encore l'ancienne
+   page, pendant quelques secondes. Un téléphone qui se mettait à jour à ce
+   moment-là rangeait l'ancienne page sous le nouveau numéro : il se croyait à
+   jour, et ne l'était pas avant la version suivante. La page porte son numéro
+   (VERSION_JEU) ; s'il n'est pas celui d'ici, l'installation échoue, l'ancienne
+   version reste entière, et le navigateur réessaie plus tard. */
+function bonneVersion(paire) {
+  if (paire[0] !== "./" && paire[0] !== "./index.html") return paire;
+  return paire[1].clone().text().then((t) => {
+    const v = /VERSION_JEU\s*=\s*["'`]([^"'`]+)/.exec(t);
+    if (!v || "yada-" + v[1] !== CACHE) throw new TypeError("page d'une autre version : " + (v ? v[1] : "aucune") + " pour " + CACHE);
+    return paire;
+  });
+}
 self.addEventListener("install", (e) => {
-  e.waitUntil(Promise.all(CORE.map(lireDuReseau))
+  e.waitUntil(Promise.all(CORE.map((u) => lireDuReseau(u).then(bonneVersion)))
     .then((paires) => caches.open(CACHE).then((c) => Promise.all(paires.map(([u, r]) => c.put(u, r))))));
   self.skipWaiting();
 });

@@ -13495,7 +13495,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v446";
+const VERSION_JEU = "v447";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -16562,6 +16562,13 @@ function moteurSon(ctx, vers, graine){
     /* une nappe très basse, sous le dernier tour */
     nappe(fs, t, v, d){ v *= M.k; const lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type = "lowpass"; lp.frequency.value = 760; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * 0.35); g.gain.setValueAtTime(v, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d * 1.12); lp.connect(g); g.connect(voie(0, 0.5));
       fs.forEach((f, i) => [-4, 4].forEach(c => { const os = ctx.createOscillator(); os.type = "triangle"; os.frequency.value = f; os.detune.value = c + i; os.connect(lp); os.start(t); os.stop(t + d * 1.15); })); },
+    /* (v447) la bulle : une note pure dont la hauteur grimpe (ou redescend) en s'éteignant, de f0 à f1 en o.gl s.
+       o.pente > 1 : elle accélère ; o.tenue : le temps qu'elle reste pleine ; o.eau : un peu d'eau à sa naissance. */
+    bulle(f0, f1, t, v, tau, o){ o = o || {}; const out = voie(o.pan, o.rev === undefined ? 0.12 : o.rev), N = 48, gl = o.gl || 0.07, pente = o.pente || 1.6, a = o.a || 0.006, tenue = o.tenue || 0; v *= M.k;
+      [[1, 1], [2, 0.1], [3.01, 0.03]].forEach(([k, part0], i) => { const os = ctx.createOscillator(), g = ctx.createGain(), c = new Float32Array(N); for(let j = 0; j < N; j++) c[j] = k * f0 * Math.pow(f1 / f0, Math.pow(j / (N - 1), pente));
+        os.frequency.setValueCurveAtTime(c, t, gl); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * part0, t + a); if(tenue) g.gain.setValueAtTime(v * part0, t + a + tenue);
+        g.gain.setTargetAtTime(0, t + a + tenue, tau * (i ? 0.55 : 1)); os.connect(g); g.connect(out); os.start(t); os.stop(t + a + tenue + tau * 7); });
+      if(o.eau) souffle(t, o.eau, 0.004, "bandpass", 1500, 0.9, out); },
     /* le rythme : la graine, le pas, le bord */
     graine(t, v, tau){ souffle(t, v, tau || 0.02, "highpass", 6200, 0.5, voie(0.3, 0.05), 0.008); },
     pas(t, v){ const out = voie(0, 0.05); part(62, t, v * 0.5, 0.06, out, { de:150, gl:0.04 }); part(210, t, v * 0.3, 0.014, out); },
@@ -16577,8 +16584,17 @@ const GESTES_SON = {
   remonte:[0.35, 0.8, (M, t)=>{ const o = M.voie(0, 0.1); M.part(620, t, 0.16, 0.015, o, { de:440, gl:0.02 }); M.souffle(t, 0.05, 0.003, "bandpass", 2900, 0.9, o); }],
   ligne:[0.35, 1.1, (M, t)=>{ const o = M.voie(0, 0.08); M.part(560, t, 0.13, 0.011, o, { de:700, gl:0.014 }); M.souffle(t, 0.05, 0.003, "bandpass", 2400, 0.8, o); }],
   choix:[0.5, 0.95, (M, t)=>{ const o = M.voie(0, 0.14); M.part(523, t, 0.3, 0.032, o, { de:330, gl:0.034, a:0.003 }); M.part(1046, t + 0.012, 0.07, 0.016, o); M.souffle(t, 0.06, 0.004, "bandpass", 1900, 0.8, o); }],
-  allume:[0.9, 0.75, (M, t)=>{ M.souffle(t, 0.04, 0.03, "bandpass", 700, 0.7, M.voie(0, 0), 0.03, 1900); M.bois(noteHz(74), t, 0.17, { rev:0.1, long:0.5 }); M.bois(noteHz(79), t + 0.085, 0.3, { rev:0.2, long:0.7 }); }],
-  eteint:[0.9, 0.75, (M, t)=>{ M.souffle(t, 0.04, 0.03, "bandpass", 1700, 0.7, M.voie(0, 0), 0.02, 600); M.bois(noteHz(74), t, 0.17, { rev:0.1, long:0.5 }); M.bois(noteHz(67), t + 0.085, 0.3, { rev:0.15, long:0.6, clair:0.7 }); }],
+  /* (v447) L'INTERRUPTEUR EST UNE BULLE. « Les petites bulles, là, on-off, je suis pas fan. Un son plus cohérent
+     avec les bulles. » Une bulle qui s'étire d'un bord à l'autre : elle monte en accélérant quand on allume,
+     elle redescend quand on éteint, et se pose avec la pastille. Un seul son rond, pas deux notes. */
+  allume:[0.6, 0.453, (M, t)=>{ M.bulle(noteHz(67), noteHz(79), t, 0.5, 0.05, { gl:0.1, pente:1.7, a:0.01, tenue:0.045, eau:0.05 }); }],
+  eteint:[0.6, 0.483, (M, t)=>{ M.bulle(noteHz(76), noteHz(64), t, 0.5, 0.05, { gl:0.11, pente:0.7, a:0.01, tenue:0.045, eau:0.03 }); }],
+  /* (v447) LES ANIMATIONS QUI ÉTAIENT MUETTES. lecon : la pierre qu'on vient de finir se gonfle et sa coche se
+     pose. ouvre : le cadenas tremble deux fois, puis la pierre suivante grandit. objectif : le bandeau descend,
+     sa pastille brille (en la majeur, comme la fin de la victoire, qui résonne encore à ce moment-là). */
+  lecon:[1.5, 0.62, (M, t)=>{ M.bulle(noteHz(67), noteHz(74), t + 0.05, 0.22, 0.03, { gl:0.06 }); M.bois(noteHz(79), t + 0.19, 0.3, { rev:0.25, long:0.7 }); M.lame(noteHz(91), t + 0.21, 0.12, { rev:0.4 }); }],
+  ouvre:[2.2, 0.62, (M, t)=>{ M.bord(t + 0.07, 0.16, 0); M.bord(t + 0.19, 0.2, 0); M.bulle(noteHz(65), noteHz(84), t + 0.3, 0.5, 0.06, { gl:0.14, pente:1.8, a:0.01, tenue:0.03, eau:0.05, rev:0.25 }); [[84, 0.45, 0.16], [88, 0.51, 0.14], [91, 0.57, 0.16]].forEach(([n, d, v], i) => M.lame(noteHz(n), t + d, v, { pan:-0.2 + i * 0.2, rev:0.5 })); }],
+  objectif:[2.2, 0.66, (M, t)=>{ M.bulle(noteHz(64), noteHz(76), t, 0.3, 0.035, { gl:0.08, a:0.008, eau:0.03 }); [[76, 0.12, 0.2], [81, 0.2, 0.22], [85, 0.28, 0.24]].forEach(([n, d, v], i) => M.lame(noteHz(n), t + d, v, { pan:-0.2 + i * 0.2, rev:0.5 })); M.velours(noteHz(69), t + 0.28, 0.1, { dur:0.7, rev:0.4 }); }],
   bonne:[1.6, 0.5, (M, t)=>{ [[72, 0, 0.34], [76, 0.07, 0.38], [79, 0.14, 0.46]].forEach(([n, d, v]) => M.bois(noteHz(n), t + d, v, { rev:0.3 })); M.lame(noteHz(91), t + 0.14, 0.15, { rev:0.5, pan:0.2 }); M.lame(noteHz(96), t + 0.22, 0.08, { rev:0.5, pan:-0.2 }); }],
   mauvaise:[1.3, 0.42, (M, t)=>{ M.bois(noteHz(64), t, 0.4, { clair:0.5, rev:0.18, long:0.7 }); M.bois(noteHz(60), t + 0.12, 0.44, { clair:0.4, rev:0.2, long:0.9 }); }],
   devoile:[1.6, 0.8, (M, t)=>{ M.souffle(t, 0.045, 0.08, "bandpass", 600, 0.6, M.voie(0, 0.3), 0.07, 2600); [[72, 0.03], [76, 0.07], [79, 0.11]].forEach(([n, d], i) => M.lame(noteHz(n), t + d, 0.15, { pan:-0.2 + i * 0.2 })); }],
@@ -16699,6 +16715,9 @@ function ventBarre(b, de, vers){
 }
 function playCorrect(){ sonGeste("bonne"); }
 function playIncorrect(){ sonGeste("mauvaise"); }
+/* (v447) Un son que personne n'a déclenché du doigt (une animation, un bandeau) : seulement si le son du jeu est
+   déjà ouvert. Demandé avant, il attendrait le premier toucher et sortirait là, hors de propos. */
+function sonImage(nom){ if(audioUnlocked && actx && actx.state === "running") sonGeste(nom); }
 function playTap(){ sonGeste("choix"); }
 function playWin(){ if(!finRetenue(playWin)) sonGeste("victoire"); }   // (v445) pas sous la page de la flamme
 function playReveal(){ sonGeste("devoile"); }
@@ -27005,7 +27024,7 @@ function pumpAchToast(){
   el.className = "ach-toast";
   el.innerHTML = `<span class="at-tile c-${a.clr}">${a.ico}</span><span class="at-txt"><b>${escapeHtml(a.tete || T("Objectif débloqué"))}</b><small>${escapeHtml(T(a.t))}</small></span>`;
   document.body.appendChild(el);
-  requestAnimationFrame(()=>{ el.classList.add("show"); });
+  requestAnimationFrame(()=>{ el.classList.add("show"); sonImage("objectif"); });   // (v447)
   /* ===== ON DOIT AVOIR LE TEMPS DE LIRE =====
      « Le message qui nous dit qu'on a gagné une flamme doit rester beaucoup
      plus longtemps, on n'a pas le temps de voir » — et pareil pour les succès.
@@ -27855,12 +27874,22 @@ function coffreHtml(u, i, fini, t){
         : `<span class="ch-etiq ch-coffre-l">${ouvert ? `<span class="ico">${ICONS.diamant}</span>+${DIAMANTS.coffre}` : escapeHtml(T("Coffre"))}</span>`}
     </div>`;
 }
+/* (v447) LE SON PART AVEC L'IMAGE. Ce n'est pas un minuteur : c'est l'animation elle-même qui dit qu'elle
+   commence. Un téléphone lent, une page qui arrive en retard, une animation qui n'a pas lieu : le son suit.
+   Une fois chacun par retour (la pierre et sa quête peuvent s'ouvrir ensemble : un seul son). */
+let cheminASonner = null;
+document.addEventListener("animationstart", (e)=>{
+  if(!cheminASonner) return;
+  const a = e.animationName, nom = a === "chSecoue" ? "ouvre" : (((a === "chFinit" || a === "chFinitQ") && e.target.closest(".s-allume")) ? "lecon" : "");
+  if(nom && cheminASonner.delete(nom)) sonImage(nom);
+});
 let etapeVue = null;   // (v376) l'étape montrée ; null : celle de la pierre à faire
 function renderChemin(){
   const el = document.createElement("div");
   el.className = "screen chemin-ecran";
   const p = loadParcours();
   const vient = cheminVient; cheminVient = null;
+  cheminASonner = vient ? new Set(["lecon", "ouvre"]) : null;
   rattraperDiamants();   // (v368) les leçons faites avant les diamants
   setTimeout(prechargerCoffre, COFFRE_APRES_PASSAGE);    // (v379) l'ouverture du coffre, une fois l'écran arrivé (voir LE COFFRE NE RETARDE PAS LE CHEMIN)
   /* (v376) Une étape à la fois : celle de ce qu'on vient de faire, sinon
