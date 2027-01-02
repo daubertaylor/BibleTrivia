@@ -4,7 +4,7 @@
 
 Le jeu est une page d'application, qui ne montre presque aucun texte à qui
 la lit sans jouer — un robot, un relecteur. Ces pages donnent à lire ce que le jeu
-contient vraiment : ses 2 429 questions, rangées par livre, chacune avec sa
+contient vraiment : ses 2 544 questions, rangées par livre, chacune avec sa
 réponse, son explication et sa référence ; un guide de chaque mode ; les
 questions fréquentes ; le journal des nouveautés ; qui fait Yada et comment.
 

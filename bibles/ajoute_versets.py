@@ -545,10 +545,13 @@ if __name__ == "__main__":
     re_en = json.load(io.open(chemin, encoding="utf-8")); noms = livres_en()
     for r, o, ec in retenus: re_en[r] = ref_anglaise(r, ec, noms)
     json.dump(re_en, io.open(chemin, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    # textes.json n'est pas dans le dépôt (.gitignore) : sur un conteneur neuf il
+    # n'existe pas, et regenere.py le refait. Son absence n'arrête rien (v453).
     chemin = os.path.join(ICI, "textes.json")
-    tx = json.load(io.open(chemin, encoding="utf-8"))
-    for r, o, _ in retenus:
-        for cle, t in o.items():
-            if t and cle in tx: tx[cle][r] = t
-    json.dump(tx, io.open(chemin, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-    print("déposé : %d verset(s) dans HERO_VERSES et VERSETS_ALT, coords_en.json et textes.json à jour" % len(retenus))
+    if os.path.exists(chemin):
+        tx = json.load(io.open(chemin, encoding="utf-8"))
+        for r, o, _ in retenus:
+            for cle, t in o.items():
+                if t and cle in tx: tx[cle][r] = t
+        json.dump(tx, io.open(chemin, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    print("déposé : %d verset(s) dans HERO_VERSES et VERSETS_ALT, coords_en.json à jour" % len(retenus))
