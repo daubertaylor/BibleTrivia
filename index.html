@@ -9117,12 +9117,16 @@
 
   /* ===== (DA) LE PARCOURS, COMME SUR LA PLANCHE =====
      Les pierres disent l'état d'un coup d'œil, la même grammaire pour toutes
-     les unités : FAITE = or, coche blanche ; À FAIRE = corail, étoile
-     blanche, cerclée de blanc (c'est là qu'on va) ; VERROUILLÉE = pierre
-     blanche, cadenas gris. L'unité garde sa couleur sur son bandeau. Plus
-     aucune ombre de couleur sous une pierre : un rebord épais, une ombre neutre. */
+     les unités : FAITE = la couleur de son unité, coche blanche ; À FAIRE =
+     corail, étoile blanche, cerclée de blanc (c'est là qu'on va) ;
+     VERROUILLÉE = pierre blanche, cadenas gris. Plus aucune ombre de couleur
+     sous une pierre : un rebord épais, une ombre neutre.
+     (v446) « Ajouter d'autres couleurs aux différentes cases au lieu du jaune
+     partout ? » Faite voulait dire or, dans les cinquante-quatre unités : le
+     chemin parcouru était une seule longue bande jaune. Chaque pierre porte
+     maintenant la couleur du bandeau de son unité (.ch-t-…) : on voit qu'on
+     change de lieu. L'or ne dit plus que la récompense : quêtes et coffres. */
   .ch-pierre{ box-shadow:inset 0 -0.42rem 0 rgba(0,0,0,0.16), 0 6px 14px rgba(0,0,0,0.162); }
-  .ch-noeud.faite .ch-pierre{ background:linear-gradient(180deg, #FFC94F, #F2A114); }
   .ch-noeud.courante .ch-pierre{ background:linear-gradient(180deg, #F86A45, #EE4A28);
     box-shadow:inset 0 -0.42rem 0 rgba(0,0,0,0.18); }
   /* L'ANNEAU EST LE SOCLE, PAS LE BOUTON. « Lorsque j'appuie, ça bug » : il était
@@ -13491,7 +13495,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v445";
+const VERSION_JEU = "v446";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -27073,16 +27077,19 @@ function parcoursSummary(){ const p = loadProgress(), d = progressDerived(p); re
    celles des jeux (« genese:j1 ») et des nouvelles unités s'ajoutent à
    bt_parcours, que le compte fusionne déjà par union. Les douze premières
    unités gardent leur rang dans PARCOURS : une leçon gardée en cours
-   (state.lecon.u) le retrouve. */
+   (state.lecon.u) le retrouve.
+   (v446) LES TEINTES : deux unités voisines n'ont jamais la même, ni deux
+   trop proches (pourpre et indigo, vert et jade, ciel et indigo), et aucune n'est grise — le gris est celui d'une unité verrouillée, et une leçon
+   faite porte la teinte de son unité. */
 const PARCOURS = [
   { id:"genese",  nom:"Au commencement",      livres:["Genèse"], teinte:"jade", jeux:["combien"] },
   { id:"exode",   nom:"L'Exode et le désert", livres:["Exode","Lévitique","Nombres","Deutéronome"], teinte:"bronze", jeux:["quiou"] },
   { id:"terre",   nom:"La Terre promise",     livres:["Josué","Juges","Ruth"], teinte:"vert", jeux:["livres"] },
   { id:"rois",    nom:"Les rois d'Israël",    livres:["1 Samuel","2 Samuel","1 Rois","2 Rois","1 Chroniques","2 Chroniques"], teinte:"ciel", jeux:["morceaux"] },
-  { id:"exil",    nom:"L'exil et le retour",  livres:["Esdras","Néhémie","Esther"], teinte:"ardoise", jeux:["erreur"] },
+  { id:"exil",    nom:"L'exil et le retour",  livres:["Esdras","Néhémie","Esther"], teinte:"bronze", jeux:["erreur"] },
   { id:"sagesse", nom:"Sagesse et poésie",    livres:["Job","Psaumes","Proverbes","Ecclésiaste","Cantique des cantiques"], teinte:"rose", jeux:["morceaux"] },
   { id:"grands",  nom:"Les grands prophètes", livres:["Ésaïe","Jérémie","Lamentations","Ézéchiel","Daniel"], teinte:"pourpre", jeux:["erreur"] },
-  { id:"petits",  nom:"Les petits prophètes", livres:BIBLE_BOOKS.slice(27, BIBLE_AT_COUNT), teinte:"indigo", jeux:["livres"] },
+  { id:"petits",  nom:"Les petits prophètes", livres:BIBLE_BOOKS.slice(27, BIBLE_AT_COUNT), teinte:"ciel", jeux:["livres"] },
   { id:"jesus",   nom:"La vie de Jésus",      livres:["Matthieu","Marc","Luc","Jean"], teinte:"jade", jeux:["combien"] },
   { id:"eglise",  nom:"L'Église naissante",   livres:["Actes"], teinte:"bronze", jeux:["quiou"] },
   { id:"paul",    nom:"Les lettres de Paul",  livres:BIBLE_BOOKS.slice(44, 57), teinte:"ciel", jeux:["morceaux"] },
@@ -27093,24 +27100,24 @@ const PARCOURS = [
   { e:1, id:"jacob",      nom:"Isaac et Jacob",              livres:["Genèse"], chap:{ "Genèse":[25, 36] }, teinte:"ciel", jeux:["combien","erreur"] },
   { e:1, id:"joseph",     nom:"Joseph",                      livres:["Genèse"], chap:{ "Genèse":[37, 50] }, teinte:"pourpre", jeux:["livres","morceaux"] },
   { e:1, id:"moise",      nom:"Moïse et la sortie d'Égypte", livres:["Exode"], chap:{ "Exode":[1, 15] }, teinte:"rose", jeux:["quiou","erreur"] },
-  { e:1, id:"sinai",      nom:"La Loi au Sinaï",             livres:["Exode","Lévitique"], chap:{ "Exode":[16, 40] }, teinte:"ardoise", jeux:["combien","morceaux"] },
+  { e:1, id:"sinai",      nom:"La Loi au Sinaï",             livres:["Exode","Lévitique"], chap:{ "Exode":[16, 40] }, teinte:"jade", jeux:["combien","morceaux"] },
   { e:1, id:"desert",     nom:"Quarante ans au désert",      livres:["Nombres","Deutéronome"], teinte:"bronze", jeux:["erreur","livres"] },
   { e:1, id:"conquete",   nom:"Josué et les premiers juges", livres:["Josué","Juges"], chap:{ "Juges":[1, 5] }, teinte:"vert", jeux:["quiou","morceaux"] },
-  { e:1, id:"juges",      nom:"Gédéon, Samson et Ruth",      livres:["Juges","Ruth"], chap:{ "Juges":[6, 21] }, teinte:"indigo", jeux:["combien","livres"] },
+  { e:1, id:"juges",      nom:"Gédéon, Samson et Ruth",      livres:["Juges","Ruth"], chap:{ "Juges":[6, 21] }, teinte:"rose", jeux:["combien","livres"] },
   { e:1, id:"samuel",     nom:"Samuel et Saül",              livres:["1 Samuel"], chap:{ "1 Samuel":[1, 15] }, teinte:"ciel", jeux:["morceaux","quiou"] },
   { e:1, id:"jeunedavid", nom:"Le jeune David",              livres:["1 Samuel"], chap:{ "1 Samuel":[16, 31] }, teinte:"jade", jeux:["combien","erreur"] },
   { e:1, id:"roidavid",   nom:"Le roi David",                livres:["2 Samuel"], teinte:"pourpre", jeux:["morceaux","livres"] },
   { e:1, id:"salomon",    nom:"Salomon",                     livres:["1 Rois"], chap:{ "1 Rois":[1, 11] }, teinte:"bronze", jeux:["combien","erreur"] },
   { e:1, id:"elie",       nom:"Élie et Achab",               livres:["1 Rois"], chap:{ "1 Rois":[12, 22] }, teinte:"rose", jeux:["quiou","livres"] },
   { e:1, id:"elisee",     nom:"Le prophète Élisée",          livres:["2 Rois"], chap:{ "2 Rois":[1, 13] }, teinte:"vert", jeux:["combien","morceaux"] },
-  { e:1, id:"chute",      nom:"La chute des royaumes",       livres:["2 Rois","1 Chroniques","2 Chroniques"], chap:{ "2 Rois":[14, 25] }, teinte:"ardoise", jeux:["livres","erreur"] },
+  { e:1, id:"chute",      nom:"La chute des royaumes",       livres:["2 Rois","1 Chroniques","2 Chroniques"], chap:{ "2 Rois":[14, 25] }, teinte:"pourpre", jeux:["livres","erreur"] },
   { e:1, id:"esther",     nom:"Esdras, Néhémie et Esther",   livres:["Esdras","Néhémie","Esther"], teinte:"ciel", jeux:["quiou","livres"] },
   { e:1, id:"psaumes",    nom:"Job et les Psaumes",          livres:["Job","Psaumes"], teinte:"rose", jeux:["erreur","morceaux"] },
   { e:1, id:"proverbes",  nom:"La sagesse des Proverbes",    livres:["Proverbes","Ecclésiaste","Cantique des cantiques"], teinte:"jade", jeux:["erreur","livres"] },
   { e:1, id:"esaie",      nom:"Ésaïe et Jérémie",            livres:["Ésaïe","Jérémie","Lamentations"], teinte:"pourpre", jeux:["morceaux","erreur"] },
-  { e:1, id:"daniel",     nom:"Ézéchiel et Daniel",          livres:["Ézéchiel","Daniel"], teinte:"indigo", jeux:["combien","quiou"] },
+  { e:1, id:"daniel",     nom:"Ézéchiel et Daniel",          livres:["Ézéchiel","Daniel"], teinte:"ciel", jeux:["combien","quiou"] },
   { e:1, id:"osee",       nom:"D'Osée à Michée",             livres:["Osée","Joël","Amos","Abdias","Jonas","Michée"], teinte:"bronze", jeux:["livres","erreur"] },
-  { e:1, id:"malachie",   nom:"De Nahum à Malachie",         livres:["Nahum","Habacuc","Sophonie","Aggée","Zacharie","Malachie"], teinte:"vert", jeux:["morceaux","livres"] },
+  { e:1, id:"malachie",   nom:"De Nahum à Malachie",         livres:["Nahum","Habacuc","Sophonie","Aggée","Zacharie","Malachie"], teinte:"rose", jeux:["morceaux","livres"] },
   /* ---- Étape 3 · Le Nouveau Testament, livre par livre ---- */
   { e:2, id:"mt-sermon",    nom:"La naissance et le Sermon",   livres:["Matthieu"], chap:{ "Matthieu":[1, 7] }, teinte:"jade", jeux:["combien","morceaux"] },
   { e:2, id:"mt-signes",    nom:"Miracles et paraboles",       livres:["Matthieu"], chap:{ "Matthieu":[8, 20] }, teinte:"bronze", jeux:["quiou","erreur"] },
@@ -27118,7 +27125,7 @@ const PARCOURS = [
   { e:2, id:"marc",         nom:"L'Évangile de Marc",          livres:["Marc"], teinte:"ciel", jeux:["morceaux","quiou"] },
   { e:2, id:"lc-enfance",   nom:"L'enfance de Jésus",          livres:["Luc"], chap:{ "Luc":[1, 4] }, teinte:"rose", jeux:["combien","erreur"] },
   { e:2, id:"lc-routes",    nom:"Les paraboles de Luc",        livres:["Luc"], chap:{ "Luc":[5, 19] }, teinte:"vert", jeux:["quiou","morceaux"] },
-  { e:2, id:"lc-croix",     nom:"La croix et la résurrection", livres:["Luc"], chap:{ "Luc":[20, 24] }, teinte:"ardoise", jeux:["livres","erreur"] },
+  { e:2, id:"lc-croix",     nom:"La croix et la résurrection", livres:["Luc"], chap:{ "Luc":[20, 24] }, teinte:"bronze", jeux:["livres","erreur"] },
   { e:2, id:"jn-signes",    nom:"Le Verbe et les signes",      livres:["Jean"], chap:{ "Jean":[1, 12] }, teinte:"indigo", jeux:["morceaux","quiou"] },
   { e:2, id:"jn-nuit",      nom:"La dernière nuit",            livres:["Jean"], chap:{ "Jean":[13, 21] }, teinte:"jade", jeux:["combien","erreur"] },
   { e:2, id:"ac-pentecote", nom:"La Pentecôte",                livres:["Actes"], chap:{ "Actes":[1, 7] }, teinte:"bronze", jeux:["combien","morceaux"] },
@@ -27127,7 +27134,7 @@ const PARCOURS = [
   { e:2, id:"romains",      nom:"Romains et Galates",          livres:["Romains","Galates"], teinte:"pourpre", jeux:["morceaux","erreur"] },
   { e:2, id:"corinthe",     nom:"Les lettres aux Corinthiens", livres:["1 Corinthiens","2 Corinthiens"], teinte:"vert", jeux:["livres","erreur"] },
   { e:2, id:"captivite",    nom:"Les lettres de captivité",    livres:["Éphésiens","Philippiens","Colossiens","Philémon"], teinte:"indigo", jeux:["morceaux","erreur"] },
-  { e:2, id:"pasteurs",     nom:"Thessalonique, Timothée et Tite", livres:["1 Thessaloniciens","2 Thessaloniciens","1 Timothée","2 Timothée","Tite"], teinte:"ardoise", jeux:["livres","morceaux"] },
+  { e:2, id:"pasteurs",     nom:"Thessalonique, Timothée et Tite", livres:["1 Thessaloniciens","2 Thessaloniciens","1 Timothée","2 Timothée","Tite"], teinte:"rose", jeux:["livres","morceaux"] },
   { e:2, id:"hebreux",      nom:"Hébreux et Jacques",          livres:["Hébreux","Jacques"], teinte:"bronze", jeux:["erreur","morceaux"] },
   { e:2, id:"pierre",       nom:"Pierre, Jean et Jude",        livres:["1 Pierre","2 Pierre","1 Jean","2 Jean","3 Jean","Jude"], teinte:"ciel", jeux:["livres","erreur"] },
   { e:2, id:"apocalypse",   nom:"L'Apocalypse",                livres:["Apocalypse"], teinte:"pourpre", jeux:["morceaux","livres"] }
@@ -27750,7 +27757,7 @@ function ecartsDe(n){ return CH_ECARTS[n] || Array.from({ length:n }, (_, k) => 
      inverse : lorsque le prochain niveau est censé apparaître, c'est le sens inverse qui se passe. »
    C'était vrai : la pierre FINIE repartait petite et grise puis grandissait, comme si elle venait d'apparaître,
    et la SUIVANTE, celle qui s'ouvre, était déjà là, sans un geste. Le chemin arrive maintenant comme on l'a
-   quitté (l'étoile corail, puis un cadenas) et raconte ce qui s'est passé : l'étoile devient la coche dorée ;
+   quitté (l'étoile corail, puis un cadenas) et raconte ce qui s'est passé : l'étoile devient la coche, à la couleur de l'unité ;
    alors le cadenas saute, la suivante prend sa couleur, grandit, et « Commencer » se pose dessous. */
 function vientDAvancer(v){ return !!v && (v.l !== undefined || v.g !== undefined); }
 function pierreAvant(ico){ return `<span class="ch-avant" aria-hidden="true"><span class="ico">${plein(ico)}</span></span>`; }
