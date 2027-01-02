@@ -4,11 +4,13 @@
      certains moments : des modes du mode Jeux dans le Parcours. »
    Sur un iPhone :
    LE CHEMIN
-     1. trois étapes, cinquante-quatre unités, deux cent soixante-dix leçons
-        et quatre-vingt-seize jeux ; les douze unités d'avant n'ont pas bougé
-        (rang, clé, nom, livres) ; aucune clé de pierre en double ;
+     1. (v455) dix étapes, quatre-vingt-quinze unités, quatre cent
+        quarante-cinq leçons et cent cinquante-sept jeux ; les soixante-six
+        livres y sont tous, dans l'ordre de la Bible ; les douze unités
+        d'avant n'ont pas bougé (rang, clé, nom, livres) ; aucune clé de
+        pierre en double ;
      2. chaque question de la banque qui a un livre est dans UNE unité de la
-        première étape, et dans UNE unité de l'étape de son Testament (les
+        première étape, et dans UNE unité de toutes les suivantes (les
         chapitres découpent sans trou ni chevauchement) ; chaque nouvelle
         unité a au moins vingt questions ;
    PERSONNE NE RECULE
@@ -25,7 +27,7 @@
         au chemin, où la tuile s'allume et la leçon d'après s'ouvre ;
      6. quitter un jeu du chemin : « Quitter le jeu ? », et retour au chemin ;
    LES ÉTAPES
-     7. (v379) l'en-tête dit « Étape 1 sur 3 » ; la page des étapes les montre
+     7. (v379) l'en-tête dit « Étape 1 sur 10 » ; la page des étapes les montre
         toutes, OUVERTES (chacune à son pas : « À commencer ») ; l'étape 2 se
         regarde et se joue dès sa première leçon ; au bout de l'étape 1, la
         suivante est ouverte. Avant la v379 :
@@ -35,7 +37,7 @@
         montre alors l'étape 2, sa première leçon à faire, et l'étape 1 finie
         mène à la suivante ;
    L'ÉCRAN
-     9. dans les étapes 2 et 3, rien ne se chevauche et rien ne sort de
+     9. dans les étapes 2 à 10, rien ne se chevauche et rien ne sort de
         l'écran (pierres, tuiles et leurs noms, quêtes) ;
     10. en anglais et en espagnol, les unités et les étapes parlent la langue ;
     11. aucune erreur.
@@ -90,21 +92,25 @@ const fermerFete = (p) => p.evaluate(() => { const b = document.querySelector('#
         const ids = new Set(PARCOURS.map(u => u.id));
         const lecons = S.filter(x => x.k === 'l').length, jeux = S.filter(x => x.k === 'j').length;
         const parEtape = ETAPES.map((E, e) => unitesDeLEtape(e).length);
+        /* (v455) Les livres, dans l'ordre où le joueur les rencontre après les grands récits : toute la Bible, sans saut ni retour. */
+        const ordre = []; PARCOURS.forEach((U) => { if (U.e) U.livres.forEach(b => { if (ordre[ordre.length - 1] !== b) ordre.push(b); }); });
+        const bible = ordre.join('|') === BIBLE_BOOKS.join('|') && ordre.length === 66;
+        const suivies = PARCOURS.every((U, u) => !u || (U.e || 0) >= (PARCOURS[u - 1].e || 0));
         /* 2 : chaque question à sa place */
         const fautes = [], tailles = [];
         ['facile','moyen','difficile'].forEach(t => (BANK[t] || []).forEach(q => {
           const b = bookOf(q); if (!b) return;
           const nt = BIBLE_BOOKS.indexOf(b) >= BIBLE_AT_COUNT;
           const e1 = unitesDeLEtape(0).filter(u => dansLUnite(PARCOURS[u], q)).length;
-          const e2 = unitesDeLEtape(nt ? 2 : 1).filter(u => dansLUnite(PARCOURS[u], q)).length;
+          const ou = PARCOURS.filter(U => U.e && dansLUnite(U, q)), e2 = ou.every(U => (U.e >= ETAPE_NT) === nt) ? ou.length : -1;
           if (e1 !== 1 || e2 !== 1) fautes.push(b + ' ' + chapitreDe(q) + ' : ' + e1 + '/' + e2 + ' — ' + String(q.q).slice(0, 40));
         }));
         PARCOURS.forEach((U, u) => { if (!U.e) return; const k = new Set(); ['facile','moyen','difficile'].forEach(t => (BANK[t] || []).forEach(q => { if (dansLUnite(U, q)) k.add(qKey(q)); })); if (k.size < 20) tailles.push(U.id + ':' + k.size); });
-        return { intacts, unites: PARCOURS.length, ids: ids.size, lecons, jeux, cles: rang.size, pierres: S.length, parEtape, etapes: ETAPES.length, fautes: fautes.slice(0, 4), nFautes: fautes.length, tailles };
+        return { intacts, bible, suivies, unites: PARCOURS.length, ids: ids.size, lecons, jeux, cles: rang.size, pierres: S.length, parEtape, etapes: ETAPES.length, fautes: fautes.slice(0, 4), nFautes: fautes.length, tailles };
       });
-      dit('1. trois étapes, cinquante-quatre unités, 270 leçons et 96 jeux ; les douze unités d\'avant n\'ont pas bougé ; aucune clé de pierre en double',
-        r.etapes === 3 && r.unites === 54 && r.ids === 54 && r.lecons === 270 && r.jeux === 96 && r.cles === r.pierres && r.pierres === 366 && r.intacts && r.parEtape.join() === '12,23,19', JSON.stringify(r).slice(0, 300));
-      dit('2. chaque question à livre est dans une seule unité de l\'étape 1 et une seule de l\'étape de son Testament ; chaque nouvelle unité a au moins vingt questions',
+      dit('1. dix étapes, 95 unités, 445 leçons et 157 jeux ; les 66 livres y sont tous, dans l\'ordre de la Bible ; les douze unités d\'avant n\'ont pas bougé ; aucune clé de pierre en double',
+        r.etapes === 10 && r.unites === 95 && r.ids === 95 && r.lecons === 445 && r.jeux === 157 && r.cles === r.pierres && r.pierres === 602 && r.intacts && r.bible && r.suivies && r.parEtape.join() === '12,10,15,6,5,12,9,4,13,9', JSON.stringify(r).slice(0, 300));
+      dit('2. chaque question à livre est dans une seule unité de l\'étape 1 et une seule des neuf suivantes, dans son Testament ; chaque nouvelle unité a au moins vingt questions',
         r.nFautes === 0 && r.tailles.length === 0, r.nFautes + ' : ' + r.fautes.join(' | ') + ' ; petites : ' + r.tailles.join(', '));
       o.p._errs.forEach(e => errs.push(e));
       await o.ctx.close();
@@ -179,10 +185,10 @@ const fermerFete = (p) => p.evaluate(() => { const b = document.querySelector('#
         /* (v379) L'étape 2 se joue dès sa première leçon : elle s'ouvre, comme
            l'étape 1, à sa place de lecture, la leçon à faire bien à l'écran. */
         pierre: (() => { const s = document.querySelector('.ch-pierre:not([disabled]), .ch-tuile:not([disabled])'); return s ? Math.round(s.getBoundingClientRect().top) : -1; })() }));
-      dit('7. « Étape 1 sur 3 » ; la page des étapes les montre toutes, ouvertes ; l\'étape 2 (23 unités, « Genèse 1–11 ») se joue dès sa première leçon ; au bout, la suivante est ouverte',
-        r7a.sur === 'Étape 1 sur 3' && r7a.titre === 'Les grands récits' && !/fermee/.test(r7a.suite || 'fermee') && !r7a.cle
-        && r7b.length === 3 && /^\|Les grands récits\|En cours/.test(r7b[0]) && /^\|L'Ancien Testament, livre par livre\|À commencer/.test(r7b[1]) && /^\|Le Nouveau Testament, livre par livre\|À commencer/.test(r7b[2])
-        && r7c.sur === 'Étape 2 sur 3' && r7c.unites === 23 && r7c.premiere === 'Genèse 1–11' && r7c.ouvertes === 1 && r7c.pierre > 60 && r7c.pierre < 600 && r7c.suite === 'Le Nouveau Testament, livre par livre',
+      dit('7. « Étape 1 sur 10 » ; la page des étapes les montre toutes, ouvertes ; l\'étape 2 (10 unités, « Genèse 1–5 ») se joue dès sa première leçon ; au bout, la suivante est ouverte',
+        r7a.sur === 'Étape 1 sur 10' && r7a.titre === 'Les grands récits' && !/fermee/.test(r7a.suite || 'fermee') && !r7a.cle
+        && r7b.length === 10 && /^\|Les grands récits\|En cours/.test(r7b[0]) && /^\|La Loi\|À commencer/.test(r7b[1]) && r7b.slice(1).every(x => /\|À commencer/.test(x))
+        && r7c.sur === 'Étape 2 sur 10' && r7c.unites === 10 && r7c.premiere === 'Genèse 1–5' && r7c.ouvertes === 1 && r7c.pierre > 60 && r7c.pierre < 600 && r7c.suite === 'Les livres historiques',
         JSON.stringify({ r7a, r7b, r7c }));
       o.p._errs.forEach(e => errs.push(e));
       await o.ctx.close();
@@ -209,8 +215,8 @@ const fermerFete = (p) => p.evaluate(() => { const b = document.querySelector('#
       await p.waitForTimeout(1200);
       const e2 = await p.evaluate(() => ({ sur: document.querySelector('.ch-sur').textContent, courante: !!document.querySelector('.ch-unite .ch-noeud.courante'), bulle: (document.querySelector('.ch-noeud.courante .ch-bulle') || {}).textContent }));
       dit('8. la dernière leçon de l\'étape 1 : « Étape terminée ! » ; l\'étape 1 finie mène à la suivante, où la première leçon est à faire',
-        fin.etape && /Étape terminée/.test(fin.texte || '') && apres.sur === 'Étape 1 sur 3' && apres.pos && apres.pos.u === 12 && apres.pos.l === 0 && !/fermee/.test(apres.suite || 'fermee') && apres.bouton === 'Aller à l\'étape 2'
-        && e2.sur === 'Étape 2 sur 3' && e2.courante && e2.bulle === 'Commencer', JSON.stringify({ fin, apres, e2 }));
+        fin.etape && /Étape terminée/.test(fin.texte || '') && apres.sur === 'Étape 1 sur 10' && apres.pos && apres.pos.u === 12 && apres.pos.l === 0 && !/fermee/.test(apres.suite || 'fermee') && apres.bouton === 'Aller à l\'étape 2'
+        && e2.sur === 'Étape 2 sur 10' && e2.courante && e2.bulle === 'Commencer', JSON.stringify({ fin, apres, e2 }));
       o.p._errs.forEach(e => errs.push(e));
       await o.ctx.close();
     }
@@ -219,7 +225,7 @@ const fermerFete = (p) => p.evaluate(() => { const b = document.querySelector('#
     {
       const o = await ouvrir(nav, null, {}), p = o.p;
       const fautes = [];
-      for (const e of [1, 2]) {
+      for (const e of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
         await p.evaluate((e) => { etapeVue = e; state.screen = 'chemin'; render(); }, e);
         await p.waitForTimeout(1100);
         const r = await p.evaluate(() => {
@@ -238,7 +244,7 @@ const fermerFete = (p) => p.evaluate(() => { const b = document.querySelector('#
         });
         r.forEach(x => fautes.push('étape ' + (e + 1) + ' · ' + x));
       }
-      dit('9. dans les étapes 2 et 3, rien ne se chevauche et rien ne sort de l\'écran (pierres, tuiles et leurs noms, quêtes, coffres)', !fautes.length, fautes.slice(0, 4).join(' | '));
+      dit('9. dans les étapes 2 à 10, rien ne se chevauche et rien ne sort de l\'écran (pierres, tuiles et leurs noms, quêtes, coffres)', !fautes.length, fautes.slice(0, 4).join(' | '));
       o.p._errs.forEach(e => errs.push(e));
       await o.ctx.close();
     }
@@ -249,7 +255,7 @@ const fermerFete = (p) => p.evaluate(() => { const b = document.querySelector('#
       for (const lg of ['en', 'es']) {
         const o = await ouvrir(nav, lg, {}), p = o.p;
         c[lg] = await p.evaluate(() => {
-          etapeVue = 2; state.screen = 'chemin'; render();
+          etapeVue = ETAPE_NT; state.screen = 'chemin'; render();
           const noms = PARCOURS.map(u => T(u.nom)), francais = PARCOURS.filter(u => T(u.nom) === u.nom && !/^(Abraham|Joseph)$/.test(u.nom)).map(u => u.nom);
           return { sur: document.querySelector('.ch-sur').textContent, titre: document.querySelector('.ch-titre').textContent, premiere: document.querySelector('.ch-bandeau b').textContent,
             livres: document.querySelector('.ch-bandeau small').textContent, francais, etapes: ETAPES.map(E => T(E.nom)).join(' / '), jeu: (document.querySelector('.ch-jeu-nom small') || {}).textContent };
@@ -258,12 +264,12 @@ const fermerFete = (p) => p.evaluate(() => { const b = document.querySelector('#
         await o.ctx.close();
       }
       dit('10. en anglais et en espagnol, les unités et les étapes parlent la langue du joueur',
-        c.en.sur === 'Stage 3 of 3' && c.en.titre === 'The New Testament, book by book' && c.en.premiere === 'The birth and the Sermon' && c.en.livres === 'Matthew 1–7' && !c.en.francais.length
-        && c.es.sur === 'Etapa 3 de 3' && c.es.titre === 'El Nuevo Testamento, libro por libro' && c.es.premiere === 'El nacimiento y el Sermón' && !c.es.francais.length, JSON.stringify(c));
+        c.en.sur === 'Stage 7 of 10' && c.en.titre === 'The Gospels' && c.en.premiere === 'The birth and the Sermon' && c.en.livres === 'Matthew 1–7' && !c.en.francais.length
+        && c.es.sur === 'Etapa 7 de 10' && c.es.titre === 'Los Evangelios' && c.es.premiere === 'El nacimiento y el Sermón' && !c.es.francais.length, JSON.stringify(c));
     }
   } catch (e) { ko++; console.log('  KO  le banc a échoué : ' + (e.stack || e.message).slice(0, 400)); }
   dit('11. aucune erreur', !errs.length, errs.slice(0, 3).join(' | '));
   await nav.close();
-  console.log(ko ? '\n  ' + ko + ' KO' : '\n  OK — un Parcours en trois étapes, cinquante-quatre unités et des jeux sur le chemin ; personne ne recule');
+  console.log(ko ? '\n  ' + ko + ' KO' : '\n  OK — un Parcours en dix étapes, quatre-vingt-quinze unités et des jeux sur le chemin ; personne ne recule');
   process.exit(ko ? 1 : 0);
 })();

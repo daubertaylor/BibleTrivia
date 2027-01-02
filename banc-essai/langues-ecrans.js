@@ -1577,6 +1577,13 @@ const ouvrirLaLangue = async (p, lg) => {
     ['À revoir · à jour, rien demain', () => {
       const a = loadErrbook(); a.forEach(x => { x.du = dayKey(5); }); saveErrbook(a);
       state.screen='revoir'; render(); }],
+    /* (v455) Tout est à jour, et un livre résiste : l'entraînement se propose. L'écran ne
+       venait qu'au gré des scénarios d'avant ; il se pose maintenant exprès. */
+    ['À revoir · à jour, un livre résiste', () => {
+      __fermerTout(); localStorage.removeItem('bt_errbook');
+      questionsDuLivre('Genèse').slice(0, 4).forEach(q => errbookAdd(q));
+      const a = loadErrbook(); a.forEach(x => { x.du = dayKey(5); }); saveErrbook(a);
+      state.screen='revoir'; render(); }],
     ['Révision du jour · séance parfaite', () => {
       __fermerTout(); localStorage.removeItem('bt_errbook');
       seededDeck(4343, '9', null, 'Genèse').forEach(q => errbookAdd(q));
