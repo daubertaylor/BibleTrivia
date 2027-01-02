@@ -479,6 +479,8 @@ drop policy if exists "son propre vote" on public.sondages_votes;
 create policy "son propre vote" on public.sondages_votes for select to authenticated
   using (membre = auth.uid());
 revoke insert, update, delete on public.sondages_votes from anon, authenticated;
+-- (02/01/2027, accord de Taylor) La règle ci-dessus ne sert à rien sans le droit de lire : le jeu relit SON vote.
+grant select on public.sondages_votes to authenticated;
 
 drop policy if exists "les textes cachés, pour décider" on public.messages_caches;
 create policy "les textes cachés, pour décider" on public.messages_caches for select to authenticated
@@ -1731,6 +1733,8 @@ alter table public.avis_moderation enable row level security;
 drop policy if exists "ses propres avis" on public.avis_moderation;
 create policy "ses propres avis" on public.avis_moderation for select using (compte = auth.uid());
 revoke insert, update, delete, truncate, references, trigger on public.avis_moderation from anon, authenticated;
+-- (02/01/2027, accord de Taylor) Même chose : sans ce droit, le joueur ne recevait jamais ses propres avis.
+grant select on public.avis_moderation to authenticated;
 
 create table if not exists public.contacts_moderation (
   id         bigint generated always as identity primary key,
