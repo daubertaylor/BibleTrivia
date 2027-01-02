@@ -57,7 +57,7 @@ const A = 'aaaaaaaa-0000-4000-8000-0000000000a1', B = 'bbbbbbbb-0000-4000-8000-0
       D = 'dddddddd-0000-4000-8000-0000000000d4', E = 'eeeeeeee-0000-4000-8000-0000000000e5', F = 'ffffffff-0000-4000-8000-0000000000f6',
       G = '99999999-0000-4000-8000-000000000097', H = '88888888-0000-4000-8000-000000000088';
 const NOMS = [[A, 'Taylor'], [B, 'Benoît'], [C, 'Jean Paul'], [D, 'Dora'], [E, 'Éli'], [F, 'Fanny'], [G, 'Gaby'], [H, 'Hugo']];
-const EP = (x) => 'https://push.exemple/appareil-' + x;
+const EP = (x) => 'https://web.push.apple.com/appareil-' + x;
 
 (async () => {
   const base = await demarrerPG(5695);
@@ -80,7 +80,7 @@ const EP = (x) => 'https://push.exemple/appareil-' + x;
     if (!r || !r.ok) throw new Error('envoi refusé : ' + JSON.stringify(r));
     return r.id;
   };
-  const qui = () => envois.map(x => x.qui.replace('https://push.exemple/appareil-', '')).sort().join(',');
+  const qui = () => envois.map(x => x.qui.replace('https://web.push.apple.com/appareil-', '')).sort().join(',');
   let G1 = null;
 
   try {
@@ -122,7 +122,7 @@ const EP = (x) => 'https://push.exemple/appareil-' + x;
     await inscrire(H, 'H', true, false, true);           // (v331) Hugo a le jeu à l'écran : son téléphone le dit
     await inscrire(F, 'F', null, true);                  // le jeu d'avant la v329 : pas de p_messages
     await inscrire(G, 'G', true); await inscrire(null, 'G', true);   // Gaby se déconnecte : le téléphone s'inscrit sans compte
-    const lignes = JSON.parse(await sql("select jsonb_object_agg(replace(endpoint, 'https://push.exemple/appareil-', ''), jsonb_build_object('m', membre, 'msg', messages, 'e', abonnement->'ecran')) from public.push_subs"));
+    const lignes = JSON.parse(await sql("select jsonb_object_agg(replace(endpoint, 'https://web.push.apple.com/appareil-', ''), jsonb_build_object('m', membre, 'msg', messages, 'e', abonnement->'ecran')) from public.push_subs"));
     dit('2. chaque téléphone rattaché à son compte', lignes.A.m === A && lignes['B-tel'].m === B && lignes.C.m === C && lignes.H.m === H && lignes.A.msg === true && lignes.H.msg === true, JSON.stringify(lignes.A));
     dit('   « le jeu est à l\'écran » voyage dans l\'abonnement, le choix des messages reste le choix', lignes.H.e === true && lignes.A.e == null, JSON.stringify(lignes.H));
     dit('   un jeu d\'avant la v329 ne dit rien des messages (vide), une déconnexion détache', lignes.F.msg === null && lignes.F.m === F && lignes.G.m === null, 'F ' + JSON.stringify(lignes.F) + ' · G ' + JSON.stringify(lignes.G));

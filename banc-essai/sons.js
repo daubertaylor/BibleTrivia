@@ -5,7 +5,8 @@
      2. un bouton épais : « enfonce » au contact, « remonte » au lâcher, rien d'autre au clic ;
      3. une case à choisir s'enfonce : elle sonne comme tout ce qui s'enfonce (v445, « une incohérence au
         niveau du son et de l'animation du bouton ») ; une ligne : un seul bout de doigt ;
-     4. l'interrupteur monte, puis descend, un seul son à chaque fois ; éteindre les effets se tait ;
+     4. l'interrupteur : le petit son de la mascotte (v451), un seul à chaque fois ; éteindre les effets s'entend
+        encore, puis tout se tait ;
      5. la barre du bas : un seul souffle, du bon côté, d'autant plus fort qu'il va loin ; les traits
         d'air suivent le rouge et s'en vont ; retoucher l'onglet où l'on est n'appelle pas le vent ;
      6. le souffle suit la vitesse du rouge : plus fort quand il va plus vite, éteint quand il se pose ;
@@ -57,7 +58,7 @@ for (const juste of [true, false]) { await p.evaluate(j => { const q = currentQ(
     const ligne = await toucher('#settingsVeil .set-groupe > .set-row.set-lien:not(:only-child)', 70, 900); await p.evaluate(() => { document.querySelectorAll('.sheet-veil').forEach(v => { if (v.id !== 'settingsVeil') v.remove(); }); });
     dit('3. une case à choisir : le son de ce qui s\'enfonce, comme un bouton ; une ligne : un seul bout de doigt', noms(puce) === 'enfonce remonte' && noms(ligne) === 'ligne', JSON.stringify({ puce, ligne: noms(ligne) }));
     const coupe = await toucher('#swSfx', 70, 700), silence = await p.evaluate(() => { __s.length = 0; playCorrect(); return __s.length; }), rallume = await toucher('#swSfx', 70, 700);
-    dit('4. l\'interrupteur monte, puis descend, un son à la fois ; éteindre les effets se tait', noms(inter) === 'allume' && noms(inter2) === 'eteint' && noms(coupe) === '' && noms(rallume) === 'allume', JSON.stringify([noms(inter), noms(inter2), noms(coupe), noms(rallume)]));
+    dit('4. l\'interrupteur : le son de la mascotte, un à la fois ; effets coupés, plus rien', noms(inter) === 'ligne' && noms(inter2) === 'ligne' && silence === 0 && noms(rallume) === 'ligne', JSON.stringify([noms(inter), noms(inter2), noms(coupe), noms(rallume)]));
     dit('8. les effets éteints, plus rien', silence === 0);
     /* 3 bis : (v445) le salon en ligne. « Un livre » et ses voisins descendaient pareil et sonnaient différemment. */
     await p.evaluate(() => { document.querySelectorAll('.sheet-veil').forEach(v => v.remove()); net.isHost = true; net.code = 'AB12'; net.oppPresent = false; net.opp = null; state.screen = 'online-room'; render(); }); await p.waitForTimeout(900);

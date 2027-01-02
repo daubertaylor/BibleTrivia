@@ -199,7 +199,8 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
       return net.myDone;
     });
     const [fb, fc] = await Promise.all([jouerTout(ben), jouerTout(chl)]);
-    const FIN = () => state.screen === 'online-end' && !!document.querySelector('#app > .screen:not(.screen-exit) .btn-quit');
+    /* (v445) La flamme du jour arrive avant les résultats : on la referme, comme un joueur. */
+    const FIN = () => { const f = document.querySelector('#modalVeil.fete-page:not(.closing) #modalOk'); if (f) { f.click(); return false; } return state.screen === 'online-end' && !!document.querySelector('#app > .screen:not(.screen-exit) .btn-quit'); };
     const ok7 = await attendre(ben.p, FIN, null, 12000);
     const ok7c = await attendre(chl.p, FIN, null, 12000);
     const vb7 = await ben.p.evaluate(PLEIN), vc7 = await chl.p.evaluate(PLEIN);

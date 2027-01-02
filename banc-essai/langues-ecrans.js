@@ -1369,6 +1369,13 @@ const ouvrirLaLangue = async (p, lg) => {
     ['Jeux · morceaux posés', () => { __fermerTout(); let g = 4242; const r = Math.random;
       Math.random = () => (g = (g * 16807) % 2147483647) / 2147483647;
       try { lancerJeu('morceaux'); } finally { Math.random = r; } const m = mancheCourante(); toucherMorceau(m.melange[0]); toucherMorceau(m.melange[1]); }],
+    /* (v451) Ce que la v448 et la v450 ont ajouté : la consigne courte d'un petit écran, les mots de la connexion,
+       l'attente qui dure, et un envoi raté. */
+    ['Jeux · morceaux, consigne courte', () => { document.querySelector('#app > .screen:not(.screen-exit)').classList.add('mx-court'); }],
+    ['Connexion · coupée', () => { __fermerTout(); showMiniToast(T("Pas de connexion Internet.")); }],
+    ['Connexion · trop faible', () => { showMiniToast(T("La connexion est trop faible.")); }],
+    ['Connexion · un instant', () => { showMiniToast(T("Un instant…"), true); }],
+    ['Connexion · message raté', () => { showMiniToast(motEchec(T("Ton message n'est pas parti."))); }],
     ['Jeux · qui où reliés', () => { __fermerTout(); let g = 4242; const r = Math.random;
       Math.random = () => (g = (g * 16807) % 2147483647) / 2147483647;
       try { lancerJeu('quiou'); } finally { Math.random = r; } toucherQui(0); toucherOu(1); toucherQui(2); }],
@@ -1624,6 +1631,7 @@ const ouvrirLaLangue = async (p, lg) => {
        (v313) : la question, les trois lignes et la note. */
     ['Partie aléatoire',  () => { net.error=''; net.searching=false; render(); ouvrirPartieAleatoire(); }],
     ['Recherche',         () => { __fermerTout(); net.searching=true; render(); }],
+    ['Recherche · sans réseau', () => { const e = RESEAU.etat; RESEAU.etat = 'coupe'; try { render(); } finally { RESEAU.etat = e; } }],
     ['Rejoindre',         () => { net.searching=false; net.error=''; state.screen='online-join'; render(); }],
     ['Code invalide',     () => { joinRoom('AB', false); }],
     ['Salon seul',        () => { net.error=''; net.code='ABCD'; net.isHost=true; net.joueurs={}; net.oppPresent=false; state.screen='online-room'; render(); }],

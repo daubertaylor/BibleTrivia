@@ -6628,6 +6628,7 @@
   .blq-ligne .grp-txt b{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .blq-aide{ margin:0 0 0.4rem; }
   .mc-bloques{ margin:0.2rem 0 0.4rem; }
+  .mc-bloques .set-ico{ width:2.05rem; height:2.05rem; padding:0.44rem; }
   .grp-av{ width:2.75rem; height:2.75rem; border-radius:var(--r-ico); flex-shrink:0; display:flex; align-items:center; justify-content:center;
     color:#fff; font-family:'Poppins',sans-serif; font-weight:700; font-size:1.12rem;
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.26), 0 2px 7px rgba(0,0,0,0.144); }
@@ -7553,7 +7554,7 @@
   .mod-calme p{ margin:0.2rem 0 0; font-size:0.84rem; color:var(--ink-soft); line-height:1.4; }
   /* (v425) Les deux liens au pied des Groupes, côte à côte. */
   .grp-liens{ display:flex; flex-wrap:wrap; justify-content:center; column-gap:1.1rem; margin:0.2rem 0 0.8rem; }
-  .grp-liens .grp-lien{ margin:0.15rem 0; }
+  .grp-liens .grp-lien{ margin:0.3rem 0; }
   /* (v425) L'AVIS DE LA MODÉRATION : une fenêtre pleine, comme « Comment
      jouer », un bouclier en tête. */
   .modal-avis .avis-tete{ width:3.1rem; height:3.1rem; margin:0 auto 0.55rem; border-radius:var(--r-ico); padding:0.72rem; display:flex; color:#fff;
@@ -8746,6 +8747,8 @@
   .sheet-veil.page .reglages .set-groupe > .set-lien:last-child{ padding-bottom:calc(0.73rem + var(--rg-plus, 0px)); }
   .sheet-veil.page .reglages .set-groupe + .set-groupe{ margin-top:calc(0.85rem + var(--rg-air, 0px)); }
   .sheet-veil.page .reglages.rg-plein .share-btn{ margin-top:auto; }
+  /* (v451) Tout tient : rien plus bas, donc rien ne glisse (voir LES RÉGLAGES NE GLISSENT PLUS). */
+  .sheet-veil.page .settings-sheet.reglages.rg-tient{ overflow-y:hidden; padding-bottom:calc(var(--sab, 0px) + 1.75rem - var(--rg-bas, 0px)); }
   /* Le volume, une ligne comme les autres : le curseur prend la place de
      l'interrupteur, du vert des interrupteurs allumés (--pal-vert-b), avec
      leur bouton blanc. Sa zone de toucher garde ses 44 px (marges négatives). */
@@ -9477,8 +9480,8 @@
   html .chip.puce-livre{ --press-tint:var(--appui); }   /* « Un livre » ouvre une page : il s'assombrit comme une carte (voir L'APPUI) */
   /* Les liens posés sur le décor (règles, modération), même règle ; les petits boutons corail
      (« Jouer », « Rejoindre ») prennent le dégradé et le rebord des grands. */
-  html #app .grp-lien{ width:max-content; max-width:100%; min-height:2.75rem; padding:0.4rem 1.1rem calc(0.4rem + 3px); background:#FFFFFF; color:var(--ink); text-decoration:none; border-radius:999px;
-    box-shadow:inset 0 -3px 0 rgba(0,0,0,0.075), 0 2px 8px rgba(0,0,0,0.06); font-family:'Poppins',sans-serif; font-size:0.78rem; }
+  html #app .grp-lien{ width:max-content; max-width:100%; min-height:2.75rem; padding:0.4rem 1.1rem calc(0.4rem + 4px); background:#FFFFFF; color:var(--ink); text-decoration:none; border-radius:999px;
+    box-shadow:var(--relief); font-family:'Poppins',sans-serif; font-size:0.78rem; }
   html :is(.jx-jouer, .grp-pill:not(.calme))[class]:not(:disabled){ background:linear-gradient(180deg, #F86A45, #EE4A28); box-shadow:var(--epais-fort), var(--pose); }
   /* Les chiffres de la fin : la pastille pleine des autres écrans, en petit (plus la cible et la flamme peintes). */
   html .solo-stat .val .ico[class]{ width:1.9rem; height:1.9rem; padding:0.4rem; margin-right:0.16rem; border-radius:0.62rem; color:#fff; flex-shrink:0; box-shadow:inset 0 -3px 0 rgba(0,0,0,0.16); }
@@ -10467,7 +10470,6 @@ const TEXTES = {
     "Ce message n'existe plus.":"This message no longer exists.",
     "Tu ne peux pas faire ça sur toi-même.":"You can't do that to yourself.",
     "Cette partie n'a pas pu être annoncée.":"This game couldn't be announced.",
-    "Pas de réseau. Réessaie dans un instant.":"No connection. Try again in a moment.",
     "Réessayer":"Try again",
     "Tu es en sourdine jusqu'à {h}.":"You're muted until {h}.",
     "Hier":"Yesterday",
@@ -11723,7 +11725,6 @@ const TEXTES = {
     "Ce message n'existe plus.":"Este mensaje ya no existe.",
     "Tu ne peux pas faire ça sur toi-même.":"No puedes hacer eso contigo.",
     "Cette partie n'a pas pu être annoncée.":"No se pudo anunciar esta partida.",
-    "Pas de réseau. Réessaie dans un instant.":"Sin conexión. Inténtalo de nuevo en un momento.",
     "Réessayer":"Reintentar",
     "Tu es en sourdine jusqu'à {h}.":"No puedes escribir hasta las {h}.",
     "Hier":"Ayer",
@@ -12584,7 +12585,7 @@ document.addEventListener("pointercancel", ondeLache, { passive:true, capture:tr
    jeux qu'on prend au doigt.
    « translate » seul, à part de « transform » : les deux ne se gênent pas. */
 const SANS_ENFONCER = ".switch, .bb-onglet, .b-bulle, .jx-livre, .jx-qui, .jx-ou, .jx-bout, .jx-pose, .hero-icon-btn, .hero-verse-card, .avatar-tap, .hero-profile, .grp-profil";
-let enfoncement = null;
+let enfoncement = null, finAppui = null;
 const COURBE_APPUI = faireCourbe(0.3, 0, 0.4, 1), COURBE_LACHER = faireCourbe(0.22, 1, 0.36, 1);
 function rebordDe(cs){
   const m = /0px -([\d.]+)px 0px 0px inset/.exec(cs.boxShadow || "");
@@ -12593,6 +12594,7 @@ function rebordDe(cs){
 /* (v445) La règle, pour ceux qui la demandent sans appuyer (le son d'un clic). */
 function sEnfonce(b){ return !b.matches(SANS_ENFONCER) && rebordDe(getComputedStyle(b.querySelector(":scope > .face") || b)) >= 2; }
 function enfoncer(b){
+  const bouton = b;
   /* (v444) Un petit bouton (la croix d'un joueur) a une zone de toucher plus grande que lui : c'est sa FACE
      qui s'enfonce, la zone ne bouge pas d'un pixel sous le doigt. */
   b = b.querySelector(":scope > .face") || b;
@@ -12620,7 +12622,13 @@ function enfoncer(b){
      face. Il ne manque que le croissant du rebord descendu. */
   const LARGE = 90, OUVRE = 0.25;
   const rond = (o, bas) => { const r = ray + o, g = -o, d = l + o, h0 = -o; return "M" + (g + r) + " " + h0 + "H" + (d - r) + "A" + r + " " + r + " 0 0 1 " + d + " " + (h0 + r) + "V" + (bas - r) + "A" + r + " " + r + " 0 0 1 " + (d - r) + " " + bas + "H" + (g + r) + "A" + r + " " + r + " 0 0 1 " + g + " " + (bas - r) + "V" + (h0 + r) + "A" + r + " " + r + " 0 0 1 " + (g + r) + " " + h0 + "Z"; };
-  const decoupe = (k, o) => { o = Math.round(o * 10) / 10; const e = Math.round(k / n * 9) / 10; return 'path(evenodd, "' + rond(o + e, h + o + e) + rond(e, h + e) + rond(0, Math.round((h - k) * 10) / 10) + '")'; };   // e : le bord lissé du bouton, un cheveu de trait sinon
+  /* (v451) LE BAS D'UN ROND ENFONCÉ RESTE ROND. « Juste le petit morceau où je t'ai mis la flèche » : une pierre du
+     Parcours, enfoncée, avait le bas coupé tout droit sur quelques points, là où les deux coins se rejoignent. Un
+     seul arc les relie maintenant, tangent à l'un et à l'autre ; les côtés, le rebord, tout le reste est inchangé. */
+  const plat = l / 2 - ray, rondEnBas = plat > 0.2 && (/%/.test(cs.borderBottomLeftRadius) ? parseFloat(cs.borderBottomLeftRadius) >= 49 : 2 * parseFloat(cs.borderBottomLeftRadius) >= l - 1 && l <= h + 1);
+  const face = (bas) => { if(!rondEnBas) return rond(0, bas); const r = ray, c = l / 2, a = Math.max(l * 0.24, plat * 1.9), y = bas - r + Math.sqrt(r * r - (a - plat) * (a - plat)), R = a * r / (a - plat), A = "A" + r + " " + r + " 0 0 1 ", q = (x) => Math.round(x * 100) / 100;
+    return "M" + r + " 0H" + (l - r) + A + l + " " + r + "V" + q(bas - r) + A + q(c + a) + " " + q(y) + "A" + q(R) + " " + q(R) + " 0 0 1 " + q(c - a) + " " + q(y) + A + "0 " + q(bas - r) + "V" + r + A + r + " 0Z"; };
+  const decoupe = (k, o) => { o = Math.round(o * 10) / 10; const e = Math.round(k / n * 9) / 10; return 'path(evenodd, "' + rond(o + e, h + o + e) + rond(e, h + e) + face(Math.round((h - k) * 10) / 10) + '")'; };   // e : le bord lissé du bouton, un cheveu de trait sinon
   /* Le bouton garde le décalage qu'il a déjà (la roue et la flèche de l'en-tête sont relevées de 2 px). */
   const d0 = /^(-?[\d.]+)px(?: (-?[\d.]+)px)?/.exec(cs.translate || ""), bx = d0 ? +d0[1] : 0, by = d0 ? +(d0[2] || 0) : 0;
   const place = (k) => bx + "px " + Math.round((by + k) * 10) / 10 + "px";
@@ -12643,9 +12651,10 @@ function enfoncer(b){
     if(e.remonte) return; e.remonte = true;
     /* Un toucher bref se voit quand même : la face finit de descendre, puis remonte. */
     const reste = Math.max(0, 70 - (performance.now() - e.pose));
+    finAppui = { b:bouton, t:performance.now() + reste + 120 + Math.min(60, 1000 * ((e.sonne && actx && actx.outputLatency) || 0)) };
     setTimeout(()=>{
+      if(e.sonne) sonGeste("remonte");   // (v451) même si la page a déjà changé : un appui a toujours ses deux sons
       if(!b.isConnected){ try{ e.descente.cancel(); if(eteinte) eteinte.cancel(); if(descentePosee) descentePosee.cancel(); }catch(x){} return; }
-      if(e.sonne) sonGeste("remonte");
       const m = b.animate(film(-1), { duration:190 });
       if(eteinte){
         try{ eteinte.cancel(); }catch(x){}
@@ -12709,6 +12718,33 @@ function enfoncer(b){
   }, { passive:true, capture:true });
   document.addEventListener("pointercancel", fini, { passive:true, capture:true });
   window.addEventListener("blur", fini);
+  /* ===== (v451) LA PAGE ATTEND LE BOUTON =====
+     « Dans une partie, quand je clique sur Question suivante, je veux que le bruit du bouton se fasse
+       entièrement, et pas que ça me fasse passer à la page d'après avant que le bruit soit terminé : le bruit
+       du clic et du relâchement. »
+     La page changeait au moment même où le doigt se levait : le bouton disparaissait encore enfoncé, et son
+     « tic » de retour n'était jamais joué. Les boutons qui emmènent à l'écran suivant laissent maintenant leur
+     geste finir (descendre, remonter, et les deux sons) ; la page change juste après, un dixième de seconde
+     plus tard. Un clavier, une souris sans appui : rien à attendre. Si l'écran s'est redessiné entre-temps (un
+     adversaire qui répond), c'est le même bouton, refait, qui reçoit le toucher : aucun appui ne se perd. */
+  const PAGE_APRES = ".btn-next, .btn-replay, .btn-newgame, .ch-bulle, .bp-go, .rv-go, .jx-rejouer, .rp-relancer, .ch-suite-btn, [onclick^='startGame('], [onclick^='hostStart(']";
+  let retenu = null, rendu = null;
+  document.addEventListener("click", (e)=>{
+    const b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if(!b || b === rendu || b.disabled || !b.matches(PAGE_APRES)) return;
+    if(retenu){ e.preventDefault(); e.stopImmediatePropagation(); return; }   // un deuxième toucher pendant qu'il remonte
+    const attend = finAppui && finAppui.b === b ? finAppui.t - performance.now() : 0;
+    if(attend < 8) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    retenu = b;
+    setTimeout(()=>{
+      retenu = null;
+      const geste = b.getAttribute("onclick"), v = b.isConnected ? b : geste && Array.prototype.find.call(document.querySelectorAll("button"), x => x.getAttribute("onclick") === geste && !x.closest(".screen-exit"));
+      if(!v || v.disabled) return;
+      const sonne = b._sonne; b._sonne = false; v._sonne = sonne; rendu = v;   // il a déjà sonné : le clic ne rejoue rien
+      try{ v.click(); }finally{ rendu = null; }
+    }, attend);
+  }, true);
 })();
 /* ===== (v433) L'INTERRUPTEUR A SON GESTE, ET SON ICÔNE AUSSI =====
    « Une petite animation qui rappelle le reste du jeu, lorsque la petite bulle
@@ -12733,7 +12769,7 @@ function gesteIconeLigne(ico, allume){
 function gesteInterrupteur(sw){
   if(!sw || !sw.animate) return;
   const on = sw.classList.contains("on");
-  sonGeste(on ? "allume" : "eteint", sw.id === "swSfx");   // (v436) allumer monte, éteindre descend
+  sonGeste("ligne", sw.id === "swSfx");   // (v451) « le bruit qu'il y a lorsque je tape sur la tête de notre mascotte » : un seul petit son, allumé ou éteint
   try{
     const cadre = sw.getBoundingClientRect(), W = cadre.width, H = cadre.height, g = getComputedStyle(sw, "::after"), w = parseFloat(g.width) || 0, bord = parseFloat(g.left) || 2, course = W - w - 2 * bord;
     const vert = getComputedStyle(document.documentElement).getPropertyValue("--pal-vert-b").trim() || "#0E9A4B", gris = "#E1E1E2";
@@ -12839,6 +12875,13 @@ function gemmeSvg(k){
   const taille = (l, c) => `<polygon points="${l.map(p => p.join(",")).join(" ")}" fill="${c}"/>`;
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="${B.map(p => p.join(",")).join(" ")}" fill="${f[5]}" stroke="${f[5]}" stroke-width="1" stroke-linejoin="round"/>${B.map((p, i) => taille([p, B[(i + 1) % 8], T[(i + 1) % 8], T[i]], f[i])).join("")}${taille(T, f[9])}${taille([T[0], T[1], T[6], T[7]], f[8])}</svg>`;
 }
+/* ===== (v451) CHAQUE DESSIN AU MILIEU DE SON CARRÉ =====
+   « Vérifie toutes les icônes du jeu pour voir si elles sont parfaitement centrées. » Les 155 dessins ont été
+   mesurés au pixel : chaque carré est posé pile au centre de sa pastille, mais une vingtaine de dessins étaient
+   décalés DANS leur carré, jusqu'à un demi-point (le bonhomme, l'éclair, la manette, la cloche…). Leur viewBox
+   commence donc un cheveu plus haut, plus bas ou à côté de zéro : c'est le seul réglage, le tracé n'a pas bougé.
+   En hauteur, c'est le dessin entier qu'on centre ; en largeur, le milieu entre son contour et son poids : une
+   pièce de puzzle ou des livres penchés paraîtraient de travers, centrés sur leur seul contour. */
 const ICONS = {
   /* ===== LA FLAMME GELÉE =====
      C'était un flocon. Un flocon dit « froid » ; il ne dit pas « ta flamme ».
@@ -12858,19 +12901,19 @@ const ICONS = {
   flammeGelee: `<svg viewBox="0 0 24 24" fill="none"><defs><linearGradient id="gfA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD8F5"/><stop offset="1" stop-color="#2F7FB8"/></linearGradient><linearGradient id="gfB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2FBFF"/><stop offset="1" stop-color="#BFEAFF"/></linearGradient></defs><path fill="url(#gfA)" d="M13.1 1.6c.3 2.75 1.75 4.35 3.3 5.95 1.65 1.7 3.05 3.5 3.05 6.3A7.45 7.45 0 0 1 12 21.3a7.45 7.45 0 0 1-7.45-7.25c0-2.6 1.2-4.4 2.75-5.95.5 1 1.25 1.7 2.25 2.05-.6-2.9.35-5.8 3.55-8.55Z" transform="translate(-0.35 0)"/><path fill="url(#gfB)" d="M12.25 9.8c1.95 1.95 3.1 3.4 3.1 5.45A3.48 3.48 0 0 1 12 18.7a3.5 3.5 0 0 1-3.35-3.45c0-1.35.55-2.4 1.45-3.3.35.6.9 1 1.55 1.1-.35-1.4 0-2.75.6-3.25Z" transform="translate(-0.35 0)"/><path fill="#FFFFFF" d="M12 12.4c.85.9 1.3 1.6 1.3 2.5 0 .85-.55 1.45-1.3 1.45s-1.3-.6-1.3-1.45c0-.9.45-1.6 1.3-2.5Z" transform="translate(-0.35 0)"/></svg>`,
   book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.2C3 5.2 5.3 4.3 8.3 4.3C10.3 4.3 12 5 12 5V18C12 18 10.3 17.3 8.3 17.3C5.3 17.3 3 18.2 3 18.2V5.2Z"/><path d="M21 5.2C21 5.2 18.7 4.3 15.7 4.3C13.7 4.3 12 5 12 5V18C12 18 13.7 17.3 15.7 17.3C18.7 17.3 21 18.2 21 18.2V5.2Z"/></svg>`,
   speakerOn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.3V14.7H7.3L12.3 18.7V5.3L7.3 9.3H4Z"/><path d="M15.8 8.7C16.9 9.7 17.5 11 17.5 12.5C17.5 14 16.9 15.3 15.8 16.3"/><path d="M18.3 6C19.9 7.7 20.8 10 20.8 12.5C20.8 15 19.9 17.3 18.3 19"/></svg>`,
-  speakerOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.3V14.7H7.3L12.3 18.7V5.3L7.3 9.3H4Z"/><line x1="16.5" y1="9" x2="21.5" y2="16"/><line x1="21.5" y1="9" x2="16.5" y2="16"/></svg>`,
+  speakerOff: `<svg viewBox="0.55 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.3V14.7H7.3L12.3 18.7V5.3L7.3 9.3H4Z"/><line x1="16.5" y1="9" x2="21.5" y2="16"/><line x1="21.5" y1="9" x2="16.5" y2="16"/></svg>`,
   /* Les effets sonores ont leur propre signe : ils portaient la cloche des
      Rappels, et deux cloches dans la même feuille disent la même chose. */
   ondes: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4.5" y1="9.4" x2="4.5" y2="14.6"/><line x1="8.25" y1="6.4" x2="8.25" y2="17.6"/><line x1="12" y1="3.6" x2="12" y2="20.4"/><line x1="15.75" y1="7.6" x2="15.75" y2="16.4"/><line x1="19.5" y1="10" x2="19.5" y2="14"/></svg>`,
-  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5A6 6 0 0 0 6 8.5c0 5.5-2.5 6.8-2.5 6.8h17S18 14 18 8.5Z"/><path d="M13.7 19.5a2 2 0 0 1-3.4 0"/></svg>`,
+  bell: `<svg viewBox="0 -0.55 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5A6 6 0 0 0 6 8.5c0 5.5-2.5 6.8-2.5 6.8h17S18 14 18 8.5Z"/><path d="M13.7 19.5a2 2 0 0 1-3.4 0"/></svg>`,
   /* La même cloche, barrée : un groupe mis en muet (v317). Le trait coupe la
      cloche au lieu de la recouvrir — elle s'interrompt d'un côté de la barre. */
   clocheMuette: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5A6 6 0 0 0 8.67 3.51"/><path d="M6.39 6.39A6 6 0 0 0 6 8.5c0 5.5-2.5 6.8-2.5 6.8h11.8"/><path d="M18 8.5c0 5.5 2.5 6.8 2.5 6.8h-2.3"/><path d="M13.7 19.5a2 2 0 0 1-3.4 0"/><line x1="3" y1="3" x2="21" y2="21"/></svg>`,
   /* ===== LES ICÔNES DES GROUPES =====
      Le même trait que le reste du jeu : 24 × 24, contour arrondi, la couleur
      du texte. Rien de rempli, sauf ce qui doit se lire à 16 px. */
-  maison: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.4 12 4l8 6.4V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19v-8.6Z"/><path d="M9.6 20.6v-5.2a2.4 2.4 0 0 1 4.8 0v5.2"/></svg>`,
-  bulles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.6 9.4V6.2A2.2 2.2 0 0 0 13.4 4H5.2A2.2 2.2 0 0 0 3 6.2v5.6A2.2 2.2 0 0 0 5.2 14H6v2.6l3.2-2.6"/><path d="M10.4 11.6a2 2 0 0 1 2-2h6.6a2 2 0 0 1 2 2v4.8a2 2 0 0 1-2 2h-.8V21l-3.4-2.6h-2.4a2 2 0 0 1-2-2v-4.8Z"/></svg>`,
+  maison: `<svg viewBox="0 0.35 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.4 12 4l8 6.4V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19v-8.6Z"/><path d="M9.6 20.6v-5.2a2.4 2.4 0 0 1 4.8 0v5.2"/></svg>`,
+  bulles: `<svg viewBox="0 0.25 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.6 9.4V6.2A2.2 2.2 0 0 0 13.4 4H5.2A2.2 2.2 0 0 0 3 6.2v5.6A2.2 2.2 0 0 0 5.2 14H6v2.6l3.2-2.6"/><path d="M10.4 11.6a2 2 0 0 1 2-2h6.6a2 2 0 0 1 2 2v4.8a2 2 0 0 1-2 2h-.8V21l-3.4-2.6h-2.4a2 2 0 0 1-2-2v-4.8Z"/></svg>`,
   bouclier: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19 5.8v5.4c0 4.4-2.9 7.9-7 9.6-4.1-1.7-7-5.2-7-9.6V5.8l7-2.6Z"/><polyline points="8.9 12.1 11.1 14.3 15.3 9.9"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
   bouee: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="3.6"/><path d="M5.8 5.8l3.6 3.6M14.6 14.6l3.6 3.6M18.2 5.8l-3.6 3.6M9.4 14.6l-3.6 3.6"/></svg>`,
@@ -12893,18 +12936,18 @@ const ICONS = {
   jeuLieu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.2s-6.6-5.5-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.6-6.6 11.1-6.6 11.1Z"/><circle cx="12" cy="10.1" r="2.5"/></svg>`,
   jeuNombre: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4 7.8 20M16.2 4l-1.8 16M4.6 9h15M4.4 15h15"/></svg>`,
   jeuLoupe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.6" cy="10.6" r="6.4"/><path d="m15.4 15.4 4.6 4.6"/><path d="M10.6 7.8V11"/><path d="M10.6 13.6h.01"/></svg>`,
-  jeuPuzzle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 6.6h4.4a2.8 2.8 0 1 1 5.6 0h4.4V11a2.8 2.8 0 1 1 0 5.6v4.4H3.8Z"/></svg>`,
-  manette: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 7h9.2a4.6 4.6 0 0 1 4.5 3.7l.8 4.3a2.7 2.7 0 0 1-4.6 2.4L15.6 15.6H8.4l-1.7 1.8a2.7 2.7 0 0 1-4.6-2.4l.8-4.3A4.6 4.6 0 0 1 7.4 7Z"/><line x1="8" y1="9.6" x2="8" y2="12.8"/><line x1="6.4" y1="11.2" x2="9.6" y2="11.2"/><path d="M15.6 10.4h.01M17.4 12.2h.01"/></svg>`,
+  jeuPuzzle: `<svg viewBox="0 0.4 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 6.6h4.4a2.8 2.8 0 1 1 5.6 0h4.4V11a2.8 2.8 0 1 1 0 5.6v4.4H3.8Z"/></svg>`,
+  manette: `<svg viewBox="-0.1 0.6 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 7h9.2a4.6 4.6 0 0 1 4.5 3.7l.8 4.3a2.7 2.7 0 0 1-4.6 2.4L15.6 15.6H8.4l-1.7 1.8a2.7 2.7 0 0 1-4.6-2.4l.8-4.3A4.6 4.6 0 0 1 7.4 7Z"/><line x1="8" y1="9.6" x2="8" y2="12.8"/><line x1="6.4" y1="11.2" x2="9.6" y2="11.2"/><path d="M15.6 10.4h.01M17.4 12.2h.01"/></svg>`,
   envoyer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5.4"/><polyline points="6.4 10.8 12 5.2 17.6 10.8"/></svg>`,
-  appareil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6A2.4 2.4 0 0 1 6.4 6.2h1.7l1.2-1.7c.3-.4.7-.6 1.2-.6h3c.5 0 .9.2 1.2.6l1.2 1.7h1.7A2.4 2.4 0 0 1 20 8.6v7.9a2.4 2.4 0 0 1-2.4 2.4H6.4A2.4 2.4 0 0 1 4 16.5V8.6Z"/><circle cx="12" cy="12.5" r="3.3"/></svg>`,
+  appareil: `<svg viewBox="0 -0.3 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6A2.4 2.4 0 0 1 6.4 6.2h1.7l1.2-1.7c.3-.4.7-.6 1.2-.6h3c.5 0 .9.2 1.2.6l1.2 1.7h1.7A2.4 2.4 0 0 1 20 8.6v7.9a2.4 2.4 0 0 1-2.4 2.4H6.4A2.4 2.4 0 0 1 4 16.5V8.6Z"/><circle cx="12" cy="12.5" r="3.3"/></svg>`,
   crayon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.4 4.8a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L8.6 19.2 4 20l.8-4.6L15.4 4.8Z"/><line x1="13.6" y1="6.6" x2="17.4" y2="10.4"/></svg>`,
-  drapeau: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="21" x2="5" y2="3.8"/><path d="M5 4.4c2.6-1.6 5-.2 7 .8 2.1 1 4.3 1.9 7-.2v8.6c-2.7 2.1-4.9 1.2-7 .2-2-1-4.4-2.4-7-.8"/></svg>`,
+  drapeau: `<svg viewBox="-0.5 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="21" x2="5" y2="3.8"/><path d="M5 4.4c2.6-1.6 5-.2 7 .8 2.1 1 4.3 1.9 7-.2v8.6c-2.7 2.1-4.9 1.2-7 .2-2-1-4.4-2.4-7-.8"/></svg>`,
   sortir: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 4H6.6A1.6 1.6 0 0 0 5 5.6v12.8A1.6 1.6 0 0 0 6.6 20h7.8"/><line x1="10" y1="12" x2="20.2" y2="12"/><polyline points="16.6 8.4 20.2 12 16.6 15.6"/></svg>`,
   corbeille: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6.6" x2="20" y2="6.6"/><path d="M9.2 6.6V5a1.4 1.4 0 0 1 1.4-1.4h2.8A1.4 1.4 0 0 1 14.8 5v1.6"/><path d="M6.2 6.6l.9 12.4a1.6 1.6 0 0 0 1.6 1.4h6.6a1.6 1.6 0 0 0 1.6-1.4l.9-12.4"/><line x1="10.2" y1="10.6" x2="10.2" y2="16.4"/><line x1="13.8" y1="10.6" x2="13.8" y2="16.4"/></svg>`,
-  coche: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.2 12.6 9.8 17.2 18.8 7.4"/></svg>`,
-  repondre: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 6 4 11.4l5.6 5.4"/><path d="M4.6 11.4h9.2a6.2 6.2 0 0 1 6.2 6.2V19"/></svg>`,
+  coche: `<svg viewBox="0 0.3 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5.2 12.6 9.8 17.2 18.8 7.4"/></svg>`,
+  repondre: `<svg viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 6 4 11.4l5.6 5.4"/><path d="M4.6 11.4h9.2a6.2 6.2 0 0 1 6.2 6.2V19"/></svg>`,
   copier: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.6" y="8.6" width="11.4" height="11.4" rx="2.2"/><path d="M15.4 8.6V6.2A2.2 2.2 0 0 0 13.2 4H6.2A2.2 2.2 0 0 0 4 6.2v7a2.2 2.2 0 0 0 2.2 2.2h2.4"/></svg>`,
-  bloquer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="7.8" r="3.4"/><path d="M3.4 19.4c0-3.2 2.7-5.6 6.1-5.6 1 0 1.9.2 2.7.6"/><circle cx="17.3" cy="16.6" r="3.9"/><path d="m14.6 19.3 5.4-5.4"/></svg>`,
+  bloquer: `<svg viewBox="0.4 0.45 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="7.8" r="3.4"/><path d="M3.4 19.4c0-3.2 2.7-5.6 6.1-5.6 1 0 1.9.2 2.7.6"/><circle cx="17.3" cy="16.6" r="3.9"/><path d="m14.6 19.3 5.4-5.4"/></svg>`,
   /* (v386) Débloquer : le même cercle, la barre remplacée par une coche. */
   debloquer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><polyline points="8.3 12.3 10.9 14.9 15.9 9.5"/></svg>`,
   sourdine: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.4 5h9.4A2.2 2.2 0 0 1 20 7.2v6.4a2.2 2.2 0 0 1-1.4 2"/><path d="M15.6 15.8H11l-4.4 3.4v-3.4H6.2A2.2 2.2 0 0 1 4 13.6V7.2c0-.5.2-1 .5-1.4"/><line x1="3.4" y1="3.4" x2="20.6" y2="20.6"/></svg>`,
@@ -12942,7 +12985,7 @@ const ICONS = {
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
   chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5.5 8.5 12 15 18.5"/></svg>`,
   chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5.5 15.5 12 9 18.5"/></svg>`,
-  sondage: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11"/><path d="M12 20V5"/><path d="M19 20v-6.5"/><path d="M3 20h18"/></svg>`,
+  sondage: `<svg viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11"/><path d="M12 20V5"/><path d="M19 20v-6.5"/><path d="M3 20h18"/></svg>`,
   /* (v425) Masquer un message (la modération) : un œil barré. */
   masquer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.6A9.6 9.6 0 0 1 12 5.5c5 0 8.5 4.3 9.5 6.5a12.6 12.6 0 0 1-2.6 3.6"/><path d="M6.6 6.9C4.5 8.3 3.1 10.4 2.5 12c1 2.2 4.5 6.5 9.5 6.5 1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>`,
   chevronBas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4.5 8.5 12 16 19.5 8.5"/></svg>`,   /* (v429) au trait de 2 et au carré de la DA (banc icones-da) */
@@ -13012,7 +13055,7 @@ const ICONS = {
      premier coup d'œil, et le trait de la hampe garde la famille. (Les barres
      d'égaliseur, essayées avant, disent « du son sort » et doublaient le
      haut-parleur de la rangée du dessous.) */
-  music: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="17.2" r="2.8"/><path d="M12 17.2V4"/><path d="M12 4c2.2.6 5 2.1 5 5.4"/></svg>`,
+  music: `<svg viewBox="-0.5 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="17.2" r="2.8"/><path d="M12 17.2V4"/><path d="M12 4c2.2.6 5 2.1 5 5.4"/></svg>`,
   share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.5V3.2"/><polyline points="8.2 6.7 12 3 15.8 6.7"/><path d="M7.2 10.4H6a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.6a2 2 0 0 0-2-2h-1.2"/></svg>`,
   /* La flèche des DEUX boutons « Partager » (réglages et fin de partie). Trait
      plus franc que l'icône ci-dessus : elle est posée en blanc sur la pastille
@@ -13041,9 +13084,9 @@ const ICONES_PLEINES = {
      autres : dans une pastille, le glyphe est plein ; seul sur du blanc
      (barre du bas, lignes d'action), il reste au trait épais. */
   priere: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 1.8c2.2 2.3 3.3 4 3.3 5.5a3.3 3.3 0 0 1-6.6 0c0-1.5 1.1-3.2 3.3-5.5Z"/><path d="M9.3 11.4h5.4c1 0 1.8.8 1.8 1.8v6.8c0 1-.8 1.8-1.8 1.8H9.3c-1 0-1.8-.8-1.8-1.8v-6.8c0-1 .8-1.8 1.8-1.8Z"/></svg>`,
-  manette: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M7.4 6.4h9.2a5 5 0 0 1 4.9 4l.9 4.5a3 3 0 0 1-5.1 2.6L15.4 16H8.6l-1.9 1.5a3 3 0 0 1-5.1-2.6l.9-4.5a5 5 0 0 1 4.9-4Z M7.3 9.2h1.4v1.6h1.6v1.4H8.7v1.6H7.3v-1.6H5.7v-1.4h1.6Z M15.8 9.3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z M17.6 11.3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/></svg>`,
+  manette: `<svg class="plein" viewBox="0 0.4 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M7.4 6.4h9.2a5 5 0 0 1 4.9 4l.9 4.5a3 3 0 0 1-5.1 2.6L15.4 16H8.6l-1.9 1.5a3 3 0 0 1-5.1-2.6l.9-4.5a5 5 0 0 1 4.9-4Z M7.3 9.2h1.4v1.6h1.6v1.4H8.7v1.6H7.3v-1.6H5.7v-1.4h1.6Z M15.8 9.3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z M17.6 11.3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/></svg>`,
   bouclier: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M12 2.6 19.6 5.4c.4.2.7.6.7 1.1v4.8c0 4.7-3.1 8.5-7.6 10.4-.4.2-.9.2-1.4 0C6.8 19.8 3.7 16 3.7 11.3V6.5c0-.5.3-.9.7-1.1L12 2.6Z M16.3 8.8a1.2 1.2 0 0 0-1.7 0l-3.8 3.9-1.6-1.6a1.2 1.2 0 1 0-1.7 1.7l2.5 2.4c.5.5 1.2.5 1.7 0l4.6-4.7a1.2 1.2 0 0 0 0-1.7Z"/></svg>`,
-  shareUp: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2.6c.4 0 .7.1 1 .4l4 4a1.4 1.4 0 0 1-2 2l-1.6-1.6V14a1.4 1.4 0 0 1-2.8 0V7.4L9 9a1.4 1.4 0 0 1-2-2l4-4c.3-.3.6-.4 1-.4Z"/><path d="M5.4 10.4h1.4a1.4 1.4 0 0 1 0 2.8H6.2v5.6h11.6v-5.6h-.6a1.4 1.4 0 0 1 0-2.8h1.4c1.3 0 2.4 1.1 2.4 2.4v6.8c0 1.3-1.1 2.4-2.4 2.4H5.4A2.4 2.4 0 0 1 3 19.6v-6.8c0-1.3 1.1-2.4 2.4-2.4Z"/></svg>`,
+  shareUp: `<svg class="plein" viewBox="0 0.3 24 24" fill="currentColor" stroke="none"><path d="M12 2.6c.4 0 .7.1 1 .4l4 4a1.4 1.4 0 0 1-2 2l-1.6-1.6V14a1.4 1.4 0 0 1-2.8 0V7.4L9 9a1.4 1.4 0 0 1-2-2l4-4c.3-.3.6-.4 1-.4Z"/><path d="M5.4 10.4h1.4a1.4 1.4 0 0 1 0 2.8H6.2v5.6h11.6v-5.6h-.6a1.4 1.4 0 0 1 0-2.8h1.4c1.3 0 2.4 1.1 2.4 2.4v6.8c0 1.3-1.1 2.4-2.4 2.4H5.4A2.4 2.4 0 0 1 3 19.6v-6.8c0-1.3 1.1-2.4 2.4-2.4Z"/></svg>`,
   expand: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8.6 4.2H5.4a1.2 1.2 0 0 0-1.2 1.2v3.2 M15.4 4.2h3.2a1.2 1.2 0 0 1 1.2 1.2v3.2 M8.6 19.8H5.4a1.2 1.2 0 0 1-1.2-1.2v-3.2 M15.4 19.8h3.2a1.2 1.2 0 0 0 1.2-1.2v-3.2" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   globe: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M3.4 12h17.2 M12 3.2c2.4 2.4 3.6 5.4 3.6 8.8s-1.2 6.4-3.6 8.8c-2.4-2.4-3.6-5.4-3.6-8.8S9.6 5.6 12 3.2Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   checkCircle: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8Zm4.3 6.2a1.2 1.2 0 0 0-1.7 0l-3.8 3.9-1.6-1.6a1.2 1.2 0 1 0-1.7 1.7l2.5 2.4c.5.5 1.2.5 1.7 0l4.6-4.7a1.2 1.2 0 0 0 0-1.7Z"/></svg>`,
@@ -13053,16 +13096,19 @@ const ICONES_PLEINES = {
   bulles: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path opacity="0.78" d="M4.6 3h9.2a2.6 2.6 0 0 1 2.6 2.6v1.6H11a3.4 3.4 0 0 0-3.4 3.4v3.2H7l-2.6 2.2c-.4.3-.9 0-.9-.5v-1.8A2.6 2.6 0 0 1 2 11.2V5.6A2.6 2.6 0 0 1 4.6 3Z"/><path d="M11.2 9h8.2a2.6 2.6 0 0 1 2.6 2.6v4.8a2.6 2.6 0 0 1-2.6 2.6H19v1.9c0 .5-.6.8-1 .4L15.6 19h-4.4a2.6 2.6 0 0 1-2.6-2.6v-4.8A2.6 2.6 0 0 1 11.2 9Z"/></svg>`,
   etoile: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.2l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9Z"/></svg>`,
   cadenas: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M12 2.6a4.6 4.6 0 0 1 4.6 4.6v2.4h.6a2.4 2.4 0 0 1 2.4 2.4v7.2a2.4 2.4 0 0 1-2.4 2.4H6.8a2.4 2.4 0 0 1-2.4-2.4V12a2.4 2.4 0 0 1 2.4-2.4h.6V7.2A4.6 4.6 0 0 1 12 2.6Zm0 2.4a2.2 2.2 0 0 0-2.2 2.2v2.4h4.4V7.2A2.2 2.2 0 0 0 12 5Z"/></svg>`,
-  coche: `<svg class="plein" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.8 9.8 17.4 19 7.4"/></svg>`,
-  users: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="8.2" cy="7.6" r="3.4"/><circle cx="16.4" cy="8.4" r="2.9"/><path d="M1.8 19.2c0-3.6 2.9-6.2 6.4-6.2s6.4 2.6 6.4 6.2c0 .8-.6 1.3-1.3 1.3H3.1c-.7 0-1.3-.5-1.3-1.3Z"/><path d="M15.6 20.5h5.6c.6 0 1.1-.5 1.1-1.1 0-3-2.3-5.3-5.4-5.3-1 0-1.9.2-2.6.7 1.1 1.2 1.8 2.8 1.8 4.6 0 .4-.2.8-.5 1.1Z"/></svg>`,
-  user: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="7.4" r="4"/><path d="M4.2 20c0-4.2 3.5-7.2 7.8-7.2s7.8 3 7.8 7.2c0 .9-.7 1.5-1.5 1.5H5.7c-.8 0-1.5-.6-1.5-1.5Z"/></svg>`,
-  bolt: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13.6 1.8 4.4 13.4c-.5.6 0 1.5.8 1.5h5.3l-1.6 7.3c-.2.9.9 1.4 1.5.7l9.2-11.6c.5-.6 0-1.5-.8-1.5h-5.3l1.6-7.3c.2-.9-.9-1.4-1.5-.7Z"/></svg>`,
+  coche: `<svg class="plein" viewBox="0 0.4 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.8 9.8 17.4 19 7.4"/></svg>`,
+  users: `<svg class="plein" viewBox="-0.15 0.35 24 24" fill="currentColor" stroke="none"><circle cx="8.2" cy="7.6" r="3.4"/><circle cx="16.4" cy="8.4" r="2.9"/><path d="M1.8 19.2c0-3.6 2.9-6.2 6.4-6.2s6.4 2.6 6.4 6.2c0 .8-.6 1.3-1.3 1.3H3.1c-.7 0-1.3-.5-1.3-1.3Z"/><path d="M15.6 20.5h5.6c.6 0 1.1-.5 1.1-1.1 0-3-2.3-5.3-5.4-5.3-1 0-1.9.2-2.6.7 1.1 1.2 1.8 2.8 1.8 4.6 0 .4-.2.8-.5 1.1Z"/></svg>`,
+  user: `<svg class="plein" viewBox="0 0.45 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="7.4" r="4"/><path d="M4.2 20c0-4.2 3.5-7.2 7.8-7.2s7.8 3 7.8 7.2c0 .9-.7 1.5-1.5 1.5H5.7c-.8 0-1.5-.6-1.5-1.5Z"/></svg>`,
+  bolt: `<svg class="plein" viewBox="0 0.4 24 24" fill="currentColor" stroke="none"><path d="M13.6 1.8 4.4 13.4c-.5.6 0 1.5.8 1.5h5.3l-1.6 7.3c-.2.9.9 1.4 1.5.7l9.2-11.6c.5-.6 0-1.5-.8-1.5h-5.3l1.6-7.3c.2-.9-.9-1.4-1.5-.7Z"/></svg>`,
   bookOpen: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M11 5.6C9 4.2 6.4 3.6 3.4 3.8c-.6 0-1 .5-1 1.1v12.4c0 .6.5 1.1 1.1 1.1 2.7-.1 5 .5 6.7 1.8.3.2.8 0 .8-.4V6.4c0-.3-.1-.6 0-.8Z"/><path d="M13 5.6c2-1.4 4.6-2 7.6-1.8.6 0 1 .5 1 1.1v12.4c0 .6-.5 1.1-1.1 1.1-2.7-.1-5 .5-6.7 1.8-.3.2-.8 0-.8-.4V6.4c0-.3.1-.6 0-.8Z" opacity="0.82"/></svg>`,
   trophy: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7.6 2.8h8.8a1.3 1.3 0 0 1 1.3 1.3v4.8a5.7 5.7 0 0 1-4.6 5.6v2.7h2.5a1.4 1.4 0 0 1 1.4 1.4v1a1.4 1.4 0 0 1-1.4 1.4H8.4A1.4 1.4 0 0 1 7 19.6v-1a1.4 1.4 0 0 1 1.4-1.4h2.5v-2.7a5.7 5.7 0 0 1-4.6-5.6V4.1a1.3 1.3 0 0 1 1.3-1.3z"/><path d="M6.8 4.7H3.4A1.6 1.6 0 0 0 1.8 6.3v.8a4.9 4.9 0 0 0 5.7 4.83l-.3-1.88A3 3 0 0 1 3.7 7.1V6.6h3.1z"/><path d="M17.2 4.7h3.4a1.6 1.6 0 0 1 1.6 1.6v.8a4.9 4.9 0 0 1-5.7 4.83l.3-1.88A3 3 0 0 0 20.3 7.1V6.6h-3.1z"/></svg>`,
   ondes: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3" y="8.8" width="3" height="6.4" rx="1.5"/><rect x="6.75" y="5.8" width="3" height="12.4" rx="1.5"/><rect x="10.5" y="2.8" width="3" height="18.4" rx="1.5"/><rect x="14.25" y="6.8" width="3" height="10.4" rx="1.5"/><rect x="18" y="9.4" width="3" height="5.2" rx="1.5"/></svg>`,
-  music: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="8.4" cy="17.3" r="3.7" transform="translate(0.6 0)"/><path d="M10.4 17.3V4.3c0-.8.8-1.4 1.6-1.1 2.9 1 5.7 3.2 5.7 6.6 0 .7-.8 1.1-1.4.7-1-.7-2.3-1.2-3.6-1.4v8.2Z" transform="translate(0.6 0)"/></svg>`,
-  bogue: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M9 7.4a3 3 0 0 1 6 0v.5H9Z"/><path d="M6.8 9.4h4.5v10.3a5.2 5.2 0 0 1-4.5-5.1Z"/><path d="M12.7 9.4h4.5v5.2a5.2 5.2 0 0 1-4.5 5.1Z"/><path d="M6.6 12.6H3.8M20.2 12.6h-2.8M7 16.6l-2.4 1.7M17 16.6l2.4 1.7M7.2 9.8 5 8.1M16.8 9.8 19 8.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  bloquer: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9.4" cy="7.4" r="3.7" transform="translate(-0.2 0)"/><path d="M3 19.4c0-3.5 2.8-6.1 6.4-6.1 1.1 0 2.1.2 3 .7a6.1 6.1 0 0 0-.4 6.6H4.2c-.7 0-1.2-.5-1.2-1.2Z" transform="translate(-0.2 0)"/><path fill-rule="evenodd" d="M12.499999999999998 16.6a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0Z M14.299999999999999 16.6a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0Z" transform="translate(-0.2 0)"/><rect x="16.55" y="12.2" width="1.7" height="8.8" rx="0.85" transform="translate(-0.2 0) rotate(45 17.4 16.6)"/></svg>`,
+  music: `<svg class="plein" viewBox="-0.3 0 24 24" fill="currentColor" stroke="none"><circle cx="8.4" cy="17.3" r="3.7" transform="translate(0.6 0)"/><path d="M10.4 17.3V4.3c0-.8.8-1.4 1.6-1.1 2.9 1 5.7 3.2 5.7 6.6 0 .7-.8 1.1-1.4.7-1-.7-2.3-1.2-3.6-1.4v8.2Z" transform="translate(0.6 0)"/></svg>`,
+  /* (v451) Le scarabée des Rapports de bug : une tête ronde qui épouse la carapace, deux antennes fines. « Vérifie si la
+     tête est vraiment bien » : c'était un demi-rond coupé à plat, posé au-dessus du corps. Choix de Taylor, après la
+     coccinelle (« c'est trop ») et une version aux traits épais (« pas trop fan ») : ses traits restent fins. */
+  bogue: `<svg class="plein" viewBox="0 -0.85 24 24" fill="currentColor" stroke="none"><path d="M9.7 7.41A2.7 2.7 0 1 1 14.3 7.41A5.4 6.39 0 0 0 9.7 7.41Z"/><path d="M11.44 7.84V18.55A4.41 5.4 0 0 1 11.44 7.84ZM12.56 7.84V18.55A4.41 5.4 0 0 0 12.56 7.84Z"/><path d="M8.76 10.41 6.24 9.33 5.43 7.35M15.24 10.41 17.76 9.33 18.57 7.35M7.86 13.29 4.53 13.29M16.14 13.29 19.47 13.29M8.58 15.81 6.33 17.07 5.61 19.05M15.42 15.81 17.67 17.07 18.39 19.05" fill="none" stroke="currentColor" style="stroke-width:1.47" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.65 4.29Q10.11 2.4 8.31 2.22M13.35 4.29Q13.89 2.4 15.69 2.22" fill="none" stroke="currentColor" style="stroke-width:1.09" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  bloquer: `<svg class="plein" viewBox="0 0.6 24 24" fill="currentColor" stroke="none"><circle cx="9.4" cy="7.4" r="3.7" transform="translate(-0.2 0)"/><path d="M3 19.4c0-3.5 2.8-6.1 6.4-6.1 1.1 0 2.1.2 3 .7a6.1 6.1 0 0 0-.4 6.6H4.2c-.7 0-1.2-.5-1.2-1.2Z" transform="translate(-0.2 0)"/><path fill-rule="evenodd" d="M12.499999999999998 16.6a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0Z M14.299999999999999 16.6a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0Z" transform="translate(-0.2 0)"/><rect x="16.55" y="12.2" width="1.7" height="8.8" rx="0.85" transform="translate(-0.2 0) rotate(45 17.4 16.6)"/></svg>`,
   bibliotheque: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3.2" y="3.6" width="3.8" height="16.8" rx="1.3"/><rect x="8" y="3.6" width="3.8" height="16.8" rx="1.3"/><rect x="12.8" y="6" width="3.5" height="14.4" rx="1.3"/><rect x="16.6" y="6.2" width="3.5" height="14.2" rx="1.3" transform="rotate(-15 18.35 13.3)"/></svg>`,
   bell: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2.4c.8 0 1.4.6 1.4 1.4v.6a6.3 6.3 0 0 1 4.9 6.2c0 3.5.9 5 1.7 5.9.5.6.1 1.4-.6 1.4H4.6c-.7 0-1.1-.8-.6-1.4.8-.9 1.7-2.4 1.7-5.9a6.3 6.3 0 0 1 4.9-6.2v-.6c0-.8.6-1.4 1.4-1.4Z"/><path d="M9.3 19.2h5.4a2.7 2.7 0 0 1-5.4 0Z"/></svg>`,
   plusCircle: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8Zm0 4.6c-.7 0-1.25.55-1.25 1.25v2.3h-2.3a1.25 1.25 0 0 0 0 2.5h2.3v2.3a1.25 1.25 0 0 0 2.5 0v-2.3h2.3a1.25 1.25 0 0 0 0-2.5h-2.3v-2.3c0-.7-.55-1.25-1.25-1.25Z"/></svg>`,
@@ -13092,7 +13138,7 @@ Object.assign(ICONES_PLEINES, {
   cle: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M7.6 10.4a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 0 1 0-10.4Zm0 3.4a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z"/><path d="M10.9 12.3 19.6 3.6M15.4 7.8l2.9 2.9M18.6 4.6l2.2 2.2" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>`,
   info: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8Zm0 4a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Zm0 4.1a1.3 1.3 0 0 0-1.3 1.3v4.1a1.3 1.3 0 0 0 2.6 0V12a1.3 1.3 0 0 0-1.3-1.3Z"/></svg>`,
   appareil: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M9.3 3.9h5.4c.6 0 1.1.3 1.4.8l.9 1.5h2A2.8 2.8 0 0 1 21.800 9v8a2.8 2.8 0 0 1-2.8 2.8H5A2.8 2.8 0 0 1 2.200 17V9A2.8 2.8 0 0 1 5 6.200h2l.9-1.500c.3-.5.8-.8 1.400-.8ZM12 8.700a4.100 4.100 0 1 0 0 8.200 4.100 4.100 0 0 0 0-8.200Zm0 2.200a1.900 1.900 0 1 1 0 3.800 1.900 1.900 0 0 1 0-3.800Z"/></svg>`,
-  drapeau: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M5.400 2.700c.7 0 1.300.6 1.300 1.300v.4c1.800-.7 3.600-.6 5.600.2 1.900.8 3.500.9 5.300.2.800-.3 1.600.2 1.600 1v7.400c0 .5-.3.9-.7 1.100-2.400 1-4.600.9-6.900 0-1.800-.7-3.200-.8-4.900-.2v5.900a1.300 1.300 0 0 1-2.600 0V4c0-.7.6-1.300 1.300-1.300Z"/></svg>`,
+  drapeau: `<svg class="plein" viewBox="-0.6 0 24 24" fill="currentColor" stroke="none"><path d="M5.400 2.700c.7 0 1.300.6 1.300 1.300v.4c1.800-.7 3.600-.6 5.600.2 1.900.8 3.500.9 5.300.2.800-.3 1.600.2 1.600 1v7.400c0 .5-.3.9-.7 1.100-2.400 1-4.600.9-6.900 0-1.800-.7-3.200-.8-4.900-.2v5.900a1.300 1.300 0 0 1-2.600 0V4c0-.7.6-1.300 1.300-1.300Z"/></svg>`,
   sondage: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3.400" y="11" width="4.600" height="9.800" rx="1.500"/><rect x="9.700" y="3.200" width="4.600" height="17.600" rx="1.500"/><rect x="16" y="7.800" width="4.600" height="13" rx="1.500"/></svg>`,
   clock: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M12 2.600a9.400 9.400 0 1 1 0 18.800 9.400 9.400 0 0 1 0-18.800Zm0 3.900a1.200 1.200 0 0 0-1.200 1.200V12c0 .3.1.6.400.8l2.800 2.800a1.200 1.200 0 0 0 1.700-1.700l-2.500-2.400V7.700A1.200 1.200 0 0 0 12 6.500Z"/></svg>`,
   plus: `<svg class="plein" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5.200v13.600M5.200 12h13.600"/></svg>`
@@ -13551,7 +13597,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v450";
+const VERSION_JEU = "v451";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -16663,11 +16709,6 @@ const GESTES_SON = {
   remonte:[0.35, 0.8, (M, t)=>{ const o = M.voie(0, 0.1); M.part(620, t, 0.16, 0.015, o, { de:440, gl:0.02 }); M.souffle(t, 0.05, 0.003, "bandpass", 2900, 0.9, o); }],
   ligne:[0.35, 1.1, (M, t)=>{ const o = M.voie(0, 0.08); M.part(560, t, 0.13, 0.011, o, { de:700, gl:0.014 }); M.souffle(t, 0.05, 0.003, "bandpass", 2400, 0.8, o); }],
   choix:[0.5, 0.95, (M, t)=>{ const o = M.voie(0, 0.14); M.part(523, t, 0.3, 0.032, o, { de:330, gl:0.034, a:0.003 }); M.part(1046, t + 0.012, 0.07, 0.016, o); M.souffle(t, 0.06, 0.004, "bandpass", 1900, 0.8, o); }],
-  /* (v447) L'INTERRUPTEUR EST UNE BULLE. « Les petites bulles, là, on-off, je suis pas fan. Un son plus cohérent
-     avec les bulles. » Une bulle qui s'étire d'un bord à l'autre : elle monte en accélérant quand on allume,
-     elle redescend quand on éteint, et se pose avec la pastille. Un seul son rond, pas deux notes. */
-  allume:[0.6, 0.453, (M, t)=>{ M.bulle(noteHz(67), noteHz(79), t, 0.5, 0.05, { gl:0.1, pente:1.7, a:0.01, tenue:0.045, eau:0.05 }); }],
-  eteint:[0.6, 0.483, (M, t)=>{ M.bulle(noteHz(76), noteHz(64), t, 0.5, 0.05, { gl:0.11, pente:0.7, a:0.01, tenue:0.045, eau:0.03 }); }],
   /* (v447) LES ANIMATIONS QUI ÉTAIENT MUETTES. lecon : la pierre qu'on vient de finir se gonfle et sa coche se
      pose. ouvre : le cadenas tremble deux fois, puis la pierre suivante grandit. objectif : le bandeau descend,
      sa pastille brille (en la majeur, comme la fin de la victoire, qui résonne encore à ce moment-là). */
@@ -18575,15 +18616,22 @@ function openSettings(){
    lignes (jusqu'à 14 px de plus chacune, le rythme d'une liste aérée), puis
    dans l'air entre les groupes (jusqu'à 28 px) ; ce qui reste va sous le
    dernier groupe : « Partager le jeu » et les liens se posent au bas de
-   l'écran, comme le pied d'une page. Un petit écran n'a pas de place libre : rien ne change, la page
-   défile comme avant. Recalculé à chaque changement de taille (rotation,
-   fenêtre de PC) — jamais pendant que le clavier est ouvert. */
+   l'écran, comme le pied d'une page. Recalculé à chaque changement de taille (rotation,
+   fenêtre de PC) — jamais pendant que le clavier est ouvert.
+   ===== (v451) LES RÉGLAGES NE GLISSENT PLUS =====
+   « Ici, fixe l'écran de façon à ce que je ne puisse plus swiper, de toute façon il n'y a rien plus bas. »
+   La page dépassait de 10 à 90 points selon le téléphone (et de plus encore avec la ligne d'installation) :
+   elle glissait pour ne montrer que du blanc. Quand il manque un peu de place, elle se serre maintenant
+   d'autant : d'abord l'air entre les groupes et sous les liens, puis les lignes, jamais sous 44 points, la
+   taille d'un doigt. Et quand tout tient, elle est fixe. Seuls les tout petits écrans, où il faudrait
+   écraser les lignes, défilent encore. Une ligne qui arrive après coup refait le compte. */
 function remplirReglages(){
   try{
     const f = document.querySelector("#settingsVeil .settings-sheet.reglages");
     if(!f || document.documentElement.classList.contains("kb")) return;
-    f.classList.remove("rg-plein");
-    f.style.setProperty("--rg-plus", "0px"); f.style.setProperty("--rg-air", "0px");
+    if(!f._rgVeille && window.MutationObserver){ f._rgVeille = new MutationObserver(()=> requestAnimationFrame(remplirReglages)); f._rgVeille.observe(f, { childList:true, subtree:true }); }
+    f.classList.remove("rg-plein", "rg-tient");
+    f.style.setProperty("--rg-plus", "0px"); f.style.setProperty("--rg-air", "0px"); f.style.setProperty("--rg-bas", "0px");
     /* La hauteur du CONTENU (scrollHeight ne descend jamais sous la hauteur
        visible) : le bas du dernier élément, plus la marge du bas de la page. */
     const dernier = f.lastElementChild;
@@ -18591,8 +18639,24 @@ function remplirReglages(){
     const cs = getComputedStyle(f), cd = getComputedStyle(dernier);
     const contenu = dernier.offsetTop + dernier.offsetHeight + (parseFloat(cd.marginBottom) || 0) + (parseFloat(cs.paddingBottom) || 0);
     const libre = f.clientHeight - contenu;
+    const rangs = Array.from(f.querySelectorAll(".set-groupe > .set-row")), lignes = rangs.length;
+    if(libre < 0){
+      let manque = Math.ceil(-libre);
+      const trous = Math.max(1, f.querySelectorAll(".set-groupe + .set-groupe").length);
+      const air = Math.min(5.6 * trous, manque); manque -= air;
+      const bas = Math.min(12, manque); manque -= bas;
+      /* Ce que chaque ligne peut rendre sans passer sous 44 points ; les plus hautes rendent d'abord. */
+      const cede = (x) => rangs.reduce((t, l) => t + Math.max(0, Math.min(x, l.offsetHeight - 44)), 0);
+      let x = 0; while(x < 12 && cede(x) < manque) x += 0.5;
+      if(cede(x) < manque || rangs.some(l => l.offsetHeight - x < 44)) return;   // un tout petit écran : il défile, comme avant
+      f.style.setProperty("--rg-air", (-air / trous).toFixed(2) + "px"); f.style.setProperty("--rg-bas", bas + "px"); f.style.setProperty("--rg-plus", (-x / 2).toFixed(2) + "px");
+      f.classList.add("rg-tient");
+      if(f.scrollHeight > f.clientHeight + 1){ f.classList.remove("rg-tient"); ["--rg-air", "--rg-bas", "--rg-plus"].forEach(v => f.style.setProperty(v, "0px")); }
+      else f.scrollTop = 0;
+      return;
+    }
+    f.classList.add("rg-tient"); f.scrollTop = 0;
     if(libre <= 8) return;
-    const lignes = f.querySelectorAll(".set-groupe > .set-row").length;
     /* L'air va entre les groupes ; sous le dernier, la marge automatique de
        « Partager le jeu » en garde toujours au moins autant (une part de plus). */
     const ecarts = Math.max(1, f.querySelectorAll(".set-groupe").length);
@@ -26854,7 +26918,7 @@ const MINOR_PROPHETS = ["Osée","Joël","Amos","Abdias","Jonas","Michée","Nahum
 const ACH_ICONS = {
   footprints: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><ellipse cx="8.2" cy="15.4" rx="3" ry="4.3" transform="translate(-0.2 0.8) rotate(-10 8.2 15.4)"/><circle cx="6.2" cy="9.4" r="1.15" transform="translate(-0.2 0.8)"/><circle cx="8.4" cy="8.8" r="1.15" transform="translate(-0.2 0.8)"/><circle cx="10.4" cy="9.6" r="1.05" transform="translate(-0.2 0.8)"/><ellipse cx="16" cy="10" rx="3" ry="4.3" transform="translate(-0.2 0.8) rotate(10 16 10)"/><circle cx="14" cy="4.1" r="1.15" transform="translate(-0.2 0.8)"/><circle cx="16.2" cy="3.4" r="1.15" transform="translate(-0.2 0.8)"/><circle cx="18.3" cy="4" r="1.05" transform="translate(-0.2 0.8)"/></svg>`,
   shield: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.4c.2 0 .4 0 .5.1l6.6 2.6c.5.2.8.6.8 1.1v5.2c0 4.8-3.1 8.8-7.6 10.4-.2.1-.4.1-.6 0C7.2 20.2 4.1 16.2 4.1 11.4V6.2c0-.5.3-.9.8-1.1l6.6-2.6c.1-.1.3-.1.5-.1Z M12.00 7.20L13.12 10.06L16.18 10.24L13.81 12.19L14.59 15.16L12.00 13.50L9.41 15.16L10.19 12.19L7.82 10.24L10.88 10.06Z"/></svg>`,
-  mortarboard: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M11.4 3.9c.4-.2.8-.2 1.2 0l9.2 4.3c.6.3.6 1.1 0 1.4l-9.2 4.3c-.4.2-.8.2-1.2 0L2.2 9.6c-.6-.3-.6-1.1 0-1.4Z"/><path d="M6.2 12.2l5 2.4c.5.2 1.1.2 1.6 0l5-2.4v3.6c0 1.8-2.6 3.6-5.8 3.6s-5.8-1.8-5.8-3.6Z"/><path d="M20.2 9.4v5.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  mortarboard: `<svg class="plein" viewBox="0 -0.45 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M11.4 3.9c.4-.2.8-.2 1.2 0l9.2 4.3c.6.3.6 1.1 0 1.4l-9.2 4.3c-.4.2-.8.2-1.2 0L2.2 9.6c-.6-.3-.6-1.1 0-1.4Z"/><path d="M6.2 12.2l5 2.4c.5.2 1.1.2 1.6 0l5-2.4v3.6c0 1.8-2.6 3.6-5.8 3.6s-5.8-1.8-5.8-3.6Z"/><path d="M20.2 9.4v5.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   cup: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7.6 2.8h8.8a1.3 1.3 0 0 1 1.3 1.3v4.8a5.7 5.7 0 0 1-4.6 5.6v2.7h2.5a1.4 1.4 0 0 1 1.4 1.4v1a1.4 1.4 0 0 1-1.4 1.4H8.4A1.4 1.4 0 0 1 7 19.6v-1a1.4 1.4 0 0 1 1.4-1.4h2.5v-2.7a5.7 5.7 0 0 1-4.6-5.6V4.1a1.3 1.3 0 0 1 1.3-1.3z"/><path d="M6.8 4.7H3.4A1.6 1.6 0 0 0 1.8 6.3v.8a4.9 4.9 0 0 0 5.7 4.83l-.3-1.88A3 3 0 0 1 3.7 7.1V6.6h3.1z"/><path d="M17.2 4.7h3.4a1.6 1.6 0 0 1 1.6 1.6v.8a4.9 4.9 0 0 1-5.7 4.83l.3-1.88A3 3 0 0 0 20.3 7.1V6.6h-3.1z"/></svg>`,
   bookStar: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M6.4 2.6h11.4c.9 0 1.6.7 1.6 1.6v15.6c0 .9-.7 1.6-1.6 1.6H6.4a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2Z M11.90 6.20L12.96 8.94L15.89 9.10L13.61 10.96L14.37 13.80L11.90 12.20L9.43 13.80L10.19 10.96L7.91 9.10L10.84 8.94Z"/></svg>`,
   compass: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8Zm3.9 5.5-5.6 2.2-2.2 5.6 5.6-2.2Z"/></svg>`,
@@ -26864,7 +26928,7 @@ const ACH_ICONS = {
   horn: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M2.6 10.6c0-.6.5-1.1 1.1-1.1h3.1l8.4-5.2c.8-.5 1.8.1 1.8 1v13.4c0 .9-1 1.5-1.8 1l-8.4-5.2H3.7c-.6 0-1.1-.5-1.1-1.1Z" transform="translate(-0.4 0)"/><rect x="18.2" y="7" width="3" height="10" rx="1.5" transform="translate(-0.4 0)"/></svg>`,
   crown: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M3.4 7.8c0-.5.6-.8 1-.4l3.4 3.2 3.4-5.6c.4-.6 1.2-.6 1.6 0l3.4 5.6 3.4-3.2c.4-.4 1-.1 1 .4l-1.4 9.4H4.8Z" transform="translate(0 -0.8)"/><rect x="4.8" y="18.2" width="14.4" height="2.6" rx="1.3" transform="translate(0 -0.8)"/></svg>`,
   flame: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M13.1 1.6c.3 2.75 1.75 4.35 3.3 5.95 1.65 1.7 3.05 3.5 3.05 6.3A7.45 7.45 0 0 1 12 21.3a7.45 7.45 0 0 1-7.45-7.25c0-2.6 1.2-4.4 2.75-5.95.5 1 1.25 1.7 2.25 2.05-.6-2.9.35-5.8 3.55-8.55Z" transform="translate(-0.35 0)"/></svg>`,
-  bolt: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13.6 1.8 4.4 13.4c-.5.6 0 1.5.8 1.5h5.3l-1.6 7.3c-.2.9.9 1.4 1.5.7l9.2-11.6c.5-.6 0-1.5-.8-1.5h-5.3l1.6-7.3c.2-.9-.9-1.4-1.5-.7Z"/></svg>`,
+  bolt: `<svg class="plein" viewBox="0 0.4 24 24" fill="currentColor" stroke="none"><path d="M13.6 1.8 4.4 13.4c-.5.6 0 1.5.8 1.5h5.3l-1.6 7.3c-.2.9.9 1.4 1.5.7l9.2-11.6c.5-.6 0-1.5-.8-1.5h-5.3l1.6-7.3c.2-.9-.9-1.4-1.5-.7Z"/></svg>`,
   medal: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M6.6 2.4h3.8l2.4 5.4-2.8 2.6Z"/><path d="M17.4 2.4h-3.8l-2.4 5.4 2.8 2.6Z"/><path fill-rule="evenodd" d="M12 8.6a6.6 6.6 0 1 1 0 13.2 6.6 6.6 0 0 1 0-13.2Z M12.00 11.70L12.91 14.05L15.42 14.19L13.47 15.78L14.12 18.21L12.00 16.85L9.88 18.21L10.53 15.78L8.58 14.19L11.09 14.05Z"/></svg>`,
   calCheck: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M6 4.2h12a2.4 2.4 0 0 1 2.4 2.4v11.8a2.4 2.4 0 0 1-2.4 2.4H6a2.4 2.4 0 0 1-2.4-2.4V6.6A2.4 2.4 0 0 1 6 4.2Z M5.2 8.8h13.6v1.2H5.2Z M8 14.6l1.3-1.3 1.8 1.8 3.7-3.7 1.3 1.3-5 5Z"/><rect x="7" y="2.2" width="2.4" height="4.4" rx="1.2"/><rect x="14.6" y="2.2" width="2.4" height="4.4" rx="1.2"/></svg>`,
   calStar: `<svg class="plein" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M6 4.2h12a2.4 2.4 0 0 1 2.4 2.4v11.8a2.4 2.4 0 0 1-2.4 2.4H6a2.4 2.4 0 0 1-2.4-2.4V6.6A2.4 2.4 0 0 1 6 4.2Z M5.2 8.8h13.6v1.2H5.2Z M12.00 11.20L12.91 13.55L15.42 13.69L13.47 15.28L14.12 17.71L12.00 16.35L9.88 17.71L10.53 15.28L8.58 13.69L11.09 13.55Z"/><rect x="7" y="2.2" width="2.4" height="4.4" rx="1.2"/><rect x="14.6" y="2.2" width="2.4" height="4.4" rx="1.2"/></svg>`,
@@ -27063,6 +27127,9 @@ function flammeAvantFin(){
   if(flammeDabord) return true;
   const n = flammeAFeter;
   flammeDabord = true; flammeAFeter = 0;
+  /* (v451) La partie lancée depuis un groupe est finie pour tout le monde dès maintenant : la discussion le dit
+     aussitôt (« Chloé l'emporte »), sans attendre que celui qui l'a lancée referme sa flamme. */
+  if(state.screen === "online-end"){ try{ if(net.partieGroupe && net.partieGroupe.code === net.code) clorePartieGroupe(); stopDuelHeartbeat(); }catch(e){} }
   /* La dernière question reste visible le temps que la page la couvre : on ne la touche plus. */
   document.querySelectorAll("#app > .screen").forEach(x => { x.style.pointerEvents = "none"; });
   try{ feterFlamme(n, ()=>{ achToastPause = false; try{ pumpAchToast(); }catch(e){} }); }catch(e){}
@@ -30946,7 +31013,7 @@ function raisonAuth(error, envoi){
 }
 function adresseValable(a){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(a||"").trim()); }
 /* (v448) Une promesse qui n'aboutit pas à temps échoue comme une panne de réseau. */
-function borner(p, ms){ return Promise.race([p, new Promise((_, non)=> setTimeout(()=> non(Object.assign(new Error("délai dépassé"), { name:"AuthRetryableFetchError", status:0 })), ms))]); }
+function borner(p, ms){ return Promise.race([p, new Promise((_, non)=> setTimeout(()=> non(Object.assign(new Error("timeout"), { name:"AuthRetryableFetchError", status:0 })), ms))]); }
 async function envoyerCode(){
   const champ = document.getElementById("compteMail");
   const a = String((champ && champ.value) || "").trim();
@@ -31204,7 +31271,7 @@ function carteCompteHtml(){
      ouvrirMonCompte), où tout le reste attend. */
   if(compteConnecte()){
     return `<button type="button" class="info-card compte-carte compte-entree" id="compteCarte" data-etat="connecte" onclick="ouvrirMonCompte()">
-    <span class="ce-ico" data-etat="ok">${ICONS.checkCircle}</span>
+    <span class="ce-ico" data-etat="ok">${plein("checkCircle")}</span>
     <span class="ce-txt"><b class="ce-t">${T("Progression sauvegardée")}</b>${compte.message
       ? `<span class="compte-mot">${escapeHtml(compte.message)}</span>`
       : `<span class="compte-sous">${escapeHtml(compteCourriel())}</span>`}</span>
@@ -31236,7 +31303,7 @@ function carteCompteHtml(){
      supprimé son compte, et il faut le DIRE — la progression, elle, est là.
      Il prend la place de la raison, sous « Se connecter ». */
   return `<button type="button" class="info-card compte-carte compte-entree" id="compteCarte" data-etat="repos" onclick="compteOuvrir()">
-    <span class="ce-ico">${ICONS.bouclier}</span>
+    <span class="ce-ico">${plein("user")}</span>
     <span class="ce-txt"><b class="ce-t">${T("Se connecter")}</b>${compte.message
       ? `<span class="compte-mot">${escapeHtml(compte.message)}</span>`
       : `<span class="compte-sous">${T("Ta progression n'existe que sur ce téléphone.")}</span>`}</span>
@@ -31244,16 +31311,21 @@ function carteCompteHtml(){
   </button>`;
 }
 function compteOuvrir(){ compte.etape = "choix"; compte.message = ""; majCarteCompte(); try{ sonderGoogle(); }catch(e){} }
+/* (v451) « Si y'a les mêmes réglages à 2 endroits du jeu, ils doivent avoir la même icône. » Le compte, c'est la
+   personne, partout : la carte « Se connecter », le titre de cette page, et « Un souci avec mon compte » dans
+   l'aide (c'était un bouclier, une coche rouge, puis une personne). La coche verte dit seulement que la
+   progression est à l'abri. Le même tri a été fait dans la modération : la corbeille retire une photo partout,
+   les groupes ont les bulles de leur onglet, les messages reçus la bouée de l'aide. */
 /* « MON COMPTE » : ce que la carte connectée montrait d'un bloc. L'adresse
    et la dernière sauvegarde, « Se déconnecter » (qui n'efface rien), et —
    Apple 5.1.1(v) — « Supprimer mon compte », un lien discret : une porte
    qu'on doit pouvoir trouver, pas une invitation. */
 function ouvrirMonCompte(){
   if(!compteConnecte()) return;
-  ouvrirFeuilleGroupe("compteVeil", T("Mon compte"), ICONS.checkCircle, `
+  ouvrirFeuilleGroupe("compteVeil", T("Mon compte"), ICONS.user, `
     <div class="mc-qui"><b>${escapeHtml(compteCourriel())}</b><small>${escapeHtml(quandSauvegarde())}</small></div>
     ${monIdentifiant() ? `<div class="mc-id"><span>${T("Identifiant")}</span><b id="mcId">${monIdentifiant()}</b><button class="grp-pill calme" onclick="copierIdentifiant()">${T("Copier")}</button></div>` : ""}
-    <div class="grp-liste-act mc-bloques">${ligneAction(ICONS.bouee, T("Aide et support"), "ouvrirAide()")}${rangeeBloques() ? ligneAction(ICONS.bloquer, T("Joueurs bloqués"), "ouvrirBloques()") : ""}</div>
+    <div class="grp-liste-act mc-bloques">${ligneAction(plein("bouee"), T("Aide et support"), "ouvrirAide()", false, "aid")}${rangeeBloques() ? ligneAction(plein("bloquer"), T("Joueurs bloqués"), "ouvrirBloques()", false, "blq") : ""}</div>
     <button class="btn-ghost compte-sortir" onclick="deconnexion()">${T("Se déconnecter")}</button>
     <p class="grp-aide mc-note">${T("Se déconnecter n'efface rien sur ce téléphone.")}</p>
     <button class="compte-supprimer" onclick="demanderSuppressionCompte()">${T("Supprimer mon compte")}</button>
@@ -31607,7 +31679,7 @@ async function appelServeur(nom, args){
   try{
     let q = supa.rpc(nom, args || {});
     if(c && q && typeof q.abortSignal === "function") q = q.abortSignal(c.signal);
-    const tard = new Promise(ok => { garde = setTimeout(()=>{ try{ if(c) c.abort(); }catch(e){} ok({ error:{ message:"délai dépassé" }, status:0 }); }, limiteReseau(JSON.stringify(args || {})) + 1500); });
+    const tard = new Promise(ok => { garde = setTimeout(()=>{ try{ if(c) c.abort(); }catch(e){} ok({ error:{ message:"timeout" }, status:0 }); }, limiteReseau(JSON.stringify(args || {})) + 1500); });
     const r = await Promise.race([q, tard]);
     if(r.error) return { ok:false, erreur:"reseau", error:r.error, panne:!(r.status >= 400) && !r.error.code };
     return (r.data && typeof r.data === "object" && !Array.isArray(r.data)) ? r.data : { ok:true, data:r.data };
@@ -34525,8 +34597,10 @@ function poserMot(z, texte, bon){
   if(texte){ s.textContent = texte; z.classList.toggle("bon", !!bon); z.classList.add("vu"); }
   else z.classList.remove("vu");
 }
-function ligneAction(ico, libelle, action, danger){
-  return `<button class="grp-act-l${danger ? " danger" : ""}" onclick="${action}"><span class="ico">${ico}</span><span class="gal-t">${escapeHtml(libelle)}</span></button>`;
+/* (v451) « pastille » : la ligne porte la même pastille pleine que dans les Réglages (Mon compte : « fais en
+   sorte que l'icône d'Aide et support soit la même que celle du dessus »). Une même chose, un même dessin. */
+function ligneAction(ico, libelle, action, danger, pastille){
+  return `<button class="grp-act-l${danger ? " danger" : ""}" onclick="${action}"><span class="${pastille ? "set-ico " + pastille : "ico"}">${ico}</span><span class="gal-t">${escapeHtml(libelle)}</span></button>`;
 }
 
 /* ===================== CRÉER UN GROUPE ===================== */
@@ -39459,7 +39533,7 @@ function cartesModeration(){
       <div class="mod-act">
         <button class="grp-pill calme mod-d" onclick="traiterSignalement(${s.id}, 'rejeter', this)"><span class="ico">${ICONS.coche}</span>${T("Rien de mal")}</button>
         ${s.message ? `<button class="grp-pill calme mod-d" onclick="traiterSignalement(${s.id}, 'masquer', this)"><span class="ico">${ICONS.masquer}</span>${T("Masquer")}</button>` : ""}
-        ${ph ? `<button class="grp-pill calme mod-d" onclick="traiterSignalement(${s.id}, 'retirer_photo', this)"><span class="ico">${ICONS.appareil}</span>${T("Retirer la photo")}</button>` : ""}
+        ${ph ? `<button class="grp-pill calme mod-d" onclick="traiterSignalement(${s.id}, 'retirer_photo', this)"><span class="ico">${ICONS.corbeille}</span>${T("Retirer la photo")}</button>` : ""}
         ${s.cible ? `<button class="grp-pill mod-d" onclick="traiterSignalement(${s.id}, 'bannir', this)"><span class="ico">${ICONS.bannir}</span>${T("Bannir l'auteur")}</button>` : ""}
         ${s.groupe ? `<button class="grp-pill mod-d" onclick="traiterSignalement(${s.id}, 'fermer_groupe', this)"><span class="ico">${ICONS.cadenas}</span>${T("Fermer le groupe")}</button>` : ""}
       </div>
@@ -39480,8 +39554,8 @@ function resumeModeration(){
   const n1 = moderation ? moderation.length : aTraiterSignalements(), n2 = (grp.contacts || []).length, n3 = (grp.tous || []).length;
   const tuile = (ico, n, mot, cible) => `<button class="mod-tuile${n > 0 && cible !== "modGroupesTitre" ? " attend" : ""}" onclick="allerModeration('${cible}')">
       <span class="mt-ico">${titrePlein(ico)}</span><b>${n}</b><small>${mot}</small></button>`;
-  return tuile(ICONS.drapeau, n1, T("À décider"), "modListeTitre") + tuile(ICONS.bulles, n2, T("Messages reçus"), "modContactsTitre")
-    + tuile(ICONS.users, n3, T("Groupes"), "modGroupesTitre");
+  return tuile(ICONS.drapeau, n1, T("À décider"), "modListeTitre") + tuile(ICONS.bouee, n2, T("Messages reçus"), "modContactsTitre")
+    + tuile(ICONS.bulles, n3, T("Groupes"), "modGroupesTitre");
 }
 function peindreResumeModeration(){
   const z = document.getElementById("modResume");
@@ -40209,7 +40283,7 @@ function servirAvis(){
   if(l.some(a => a.genre === "flammes") && state.screen === "mode"){ try{ render(); }catch(e){} }   // l'accueil montre la flamme revenue
   showModal({
     title:support ? T("Yada te répond") : T("Message de la modération"), cardClass:"modal-avis", hideCancel:true, okLabel:T("Compris"),
-    iconHtml:`<span class="avis-tete" aria-hidden="true">${support ? plein("bouee") : ICONS.bouclier}</span>`,
+    iconHtml:`<span class="avis-tete" aria-hidden="true">${plein(support ? "bouee" : "bouclier")}</span>`,
     bodyHtml:`<div class="avis-liste">${l.map(a => `<p class="avis-l">${escapeHtml(texteAvis(a))}</p>`).join("")}</div>
       <button class="avis-ecrire" onclick="ecrireDepuisAvis()">${support ? T("Encore un souci\u00a0? Écrire au support") : T("Une question ? Écrire à la modération")}</button>`,
     onOk:()=>{ avisLus(l); return true; }, onCancel:()=>{ avisLus(l); }

@@ -38,7 +38,7 @@ const { monter } = require('./faux-serveur-groupes.js');
 const { brancherFonction, lit } = require('./fonction-rappels.js');
 const AND = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const A = 'aaaaaaaa-0000-4000-8000-0000000000e1', B = 'bbbbbbbb-0000-4000-8000-0000000000e2', C = 'cccccccc-0000-4000-8000-0000000000e3';
-const EP_B = 'https://push.exemple/telephone-de-benoit-0001';
+const EP_B = 'https://web.push.apple.com/telephone-de-benoit-0001';
 let ko = 0;
 const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') + quoi + (detail ? '  (' + String(detail).slice(0, 240) + ')' : '')); if (!bon) ko++; };
 

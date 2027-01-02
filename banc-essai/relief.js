@@ -155,7 +155,10 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
             return epouse ? couches(av.boxShadow) : c;
           };
           for (const sel of enRelief) for (const e of document.querySelectorAll(sel)) {
-            if (!visible(e)) continue; n++;
+            if (!visible(e)) continue;
+            /* (v445) Un groupe d'une seule ligne : c'est la ligne qui est la carte (elle s'enfonce), le groupe ne peint rien. */
+            if (e.matches('.set-groupe') && e.children.length === 1 && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)') { if (ombreDe(e.firstElementChild).length >= 3) { n++; continue; } }
+            n++;
             const c = ombreDe(e);
             ombres[nomDe(e)] = c.join(' | ');
             /* Une couche de la famille : noire, droite (x = 0) ; intérieure, c'est un rebord du bas sans flou de 2 à 5 px ;

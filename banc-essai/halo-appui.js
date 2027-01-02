@@ -185,6 +185,8 @@ const LIGNE = /^button\.(grp-ligne|grp-act-l|set-row\.set-lien)\b/;
              franc lui est permis, pas un halo. */
           if (SANS.test(c.cle)) { const seuil = VISAGE.test(c.cle) ? 16 : 6; if (sorte !== 'rien' && !(sorte === 'sombre' && fort < seuil)) sans.push(fiche); }
           else if (BULLE.test(c.cle)) { if (sorte !== 'sombre' || fort < 2) bulles.push(fiche); }
+          /* (v445) Une ligne seule dans sa carte est un bouton : elle s'enfonce. (v444) La croix d'un joueur aussi, par sa face. */
+          else if (/\.pl-x\b/.test(c.cle) || (c.monte && LIGNE.test(c.cle))) { if (fort >= 2) grises.push(fiche); }
           else if (LIGNE.test(c.cle)) { if (sorte !== 'sombre' || fort < 4) lignes.push(fiche); }
           else if (c.monte) { if (fort >= 2) grises.push(fiche); }
           else if (fort < 4) invisibles.push(fiche);

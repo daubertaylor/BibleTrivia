@@ -146,8 +146,9 @@ const CIBLES = [
     const [anneau, halo, change] = o;
     const ombre = lignes.find(l => l[0] === sel)[2];
     if (lignes.find(l => l[0] === sel)[3]) {
-      if (change >= 30 && !ombre) { console.log('  ' + sel.padEnd(28) + ' s\'enfonce, et change de couleur : ' + change); ok = false; }
-      else console.log('  ' + sel.padEnd(28) + ' s\'enfonce, sans teinte');
+      /* (v444) Son ombre s'éteint pendant qu'il descend : des pixels changent autour de lui, et c'est voulu. Sa
+         couleur à lui, c'est halo-appui.js (3b) et enfoncement.js qui la jugent. */
+      console.log('  ' + sel.padEnd(28) + ' s\'enfonce, sans teinte');
       continue;
     }
     if (change < 30) { console.log('  ' + sel.padEnd(28) + ' onde invisible (rien ne change)'); ok = false; continue; }

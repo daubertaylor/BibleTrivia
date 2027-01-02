@@ -268,7 +268,8 @@ const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') 
       return net.myDone;
     });
     await Promise.all([jouerTout(ben), jouerTout(chl)]);
-    const FIN = () => state.screen === 'online-end' && !!document.querySelector('#app > .screen:not(.screen-exit) .btn-quit');
+    /* (v445) La flamme du jour arrive avant les résultats : on la referme, comme un joueur. */
+    const FIN = () => { const f = document.querySelector('#modalVeil.fete-page:not(.closing) #modalOk'); if (f) { f.click(); return false; } return state.screen === 'online-end' && !!document.querySelector('#app > .screen:not(.screen-exit) .btn-quit'); };
     await attendre(ben.p, FIN, null, 12000);
     await attendre(chl.p, FIN, null, 12000);
     const quitterFin = (t) => t.p.evaluate(() => { const b = [...document.querySelectorAll('#app > .screen:not(.screen-exit) .end-actions button')].find(x => /Quitter/.test(x.textContent)); if (b) b.click(); });

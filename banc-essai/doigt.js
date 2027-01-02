@@ -31,6 +31,8 @@ const TOLERE = {
   '.icon-btn': 'rond d\'en-tête, 39 px : il porte du verre, donc une découpe, donc\n' +
                '                          seule sa boîte pourrait grandir — et l\'en-tête entier grandirait\n' +
                '                          de 5,8 px sur TOUS les écrans. Cinq pixels de zone ne valent pas ça.',
+  '.pl-x':     'la croix d\'un joueur : sa zone fait 44 px, mais la place du dessous commence\n' +
+               '                          4 px plus haut ; les prendre ferait retirer le mauvais joueur.',
   'input':     'champ de texte, 40 px : on le vise sur toute sa largeur (238 px),\n' +
                '                          et le clavier s\'ouvre au moindre contact.',
   /* '.set-go' (le bouton Guide / version, 30 px) n'est plus une exception : depuis

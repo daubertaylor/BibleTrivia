@@ -91,7 +91,7 @@ const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK  ' : 'KO  '
       await attendre(p, () => document.querySelectorAll('#heroZone .hero-points i.plein').length === 3, null, 6000);
       await capture(p, tel + '-1-doigt');
       await attendre(p, () => document.querySelectorAll('#heroZone .hero-points i.plein').length === 5, null, 6000);
-      const vu2 = await p.evaluate(() => window.__vu);
+      await p.waitForTimeout(90); const vu2 = await p.evaluate(() => window.__vu);   /* (v451) l'image suivante : le relevé tient une image de retard sur ce qu'on vient de lire */
       const montee = vu2.points.filter(n => n > 0);
       dit('2. le doigt touche cinq fois : l\'icône s\'enfonce, les points s\'allument un à un', vu2.vif && montee.join('') === '12345', 'points ' + vu2.points.join(','));
       await p.waitForTimeout(400);

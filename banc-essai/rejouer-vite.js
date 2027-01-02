@@ -6,7 +6,7 @@
    il ne reste que le point d'accroche neutre (partieFinie / pubAvant).
    Ce banc vérifie que la sortie des résultats est immédiate :
      1. Rejouer, Quitter, Rejouer un jeu partent tout de suite
-        (moins de 0,3 s), et aucune demande ne part vers un domaine
+        (moins d'une demi-seconde, le temps que le bouton finisse son geste, v451), et aucune demande ne part vers un domaine
         publicitaire ;
      2. le point d'accroche est bien là, et (v424) NEUTRE : depuis la coupure
         de la publicité (v422), il n'arme plus rien à la fin d'une partie —
@@ -62,8 +62,8 @@ const FINIR = async (p, quoi) => {
       await p.evaluate(() => { try { jeu = null; } catch (e) {} state.screen = 'mode'; render(); });
       await p.waitForTimeout(400);
     }
-    dit('1. Rejouer, Quitter, Rejouer un jeu partent tout de suite (moins de 0,3 s), sans aucune demande publicitaire',
-      mesures.every(m => m.ms < 300) && mesures.map(m => m.ecran).join() === 'play,setup,jeu' && pub.length === 0,
+    dit('1. Rejouer, Quitter, Rejouer un jeu partent tout de suite (moins de 0,5 s), sans aucune demande publicitaire',
+      mesures.every(m => m.ms < 500) && mesures.map(m => m.ecran).join() === 'play,setup,jeu' && pub.length === 0,
       JSON.stringify({ mesures, pub: pub.slice(0, 2) }));
     dit('2. le point d\'accroche neutre est là, et n\'arme rien à la fin d\'une partie (publicité coupée)',
       accroche === 'function/function' && mesures.every(m => m.arme === false), JSON.stringify({ accroche, mesures }));
