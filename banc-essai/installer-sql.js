@@ -71,7 +71,7 @@ const sh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuf
       create policy "un appareil gère son propre abonnement" on public.push_subs for all to anon, authenticated using (true) with check (true);
       grant all on public.push_subs to anon, authenticated;
       insert into public.push_subs (endpoint, abonnement, dernier, serie, vu) values
-        ('https://fcm.exemple/abonnement-de-taylor-0001', '{"endpoint":"https://fcm.exemple/abonnement-de-taylor-0001"}', current_date - 1, 12, current_date - 1);
+        ('https://fcm.googleapis.com/fcm/send/abonnement-de-taylor-0001', '{"endpoint":"https://fcm.googleapis.com/fcm/send/abonnement-de-taylor-0001"}', current_date - 1, 12, current_date - 1);
       create schema net;
       create table net._http_response (id bigserial primary key, status_code int, content_type text, headers jsonb,
         content text, timed_out boolean, error_msg text, created timestamptz not null default now());
@@ -104,7 +104,7 @@ const sh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuf
 
     /* ===== 2. RIEN DE PERDU ===== */
     dit('la série de Taylor et son abonnement sont intacts',
-      await sql("select serie || ' ' || (dernier = current_date - 1) || ' ' || (abonnement->>'endpoint') from push_subs") === '12 true https://fcm.exemple/abonnement-de-taylor-0001');
+      await sql("select serie || ' ' || (dernier = current_date - 1) || ' ' || (abonnement->>'endpoint') from push_subs") === '12 true https://fcm.googleapis.com/fcm/send/abonnement-de-taylor-0001');
     dit('les colonnes de la v326 sont là',
       await sql("select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_name = 'push_subs' and column_name in ('revoir','jeu','priere','lecture','jeu_le','priere_le','lecture_le','essai_le')")
         === 'essai_le,jeu,jeu_le,lecture,lecture_le,priere,priere_le,revoir');
@@ -128,10 +128,10 @@ const sh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuf
         === 'true 25000 https://chyuckryusxzssezesuw.supabase.co/functions/v1/rappels');
 
     /* ===== 5. L'INSCRIPTION : le jeu d'avant la v326, et celui d'aujourd'hui ===== */
-    await sql("set role anon; select public.push_enregistrer(p_endpoint => 'https://fcm.exemple/abonnement-de-taylor-0001', p_serie => 12, p_dernier => current_date - 1, p_vu => current_date, p_decalage => 120)");
+    await sql("set role anon; select public.push_enregistrer(p_endpoint => 'https://fcm.googleapis.com/fcm/send/abonnement-de-taylor-0001', p_serie => 12, p_dernier => current_date - 1, p_vu => current_date, p_decalage => 120)");
     await sql(`set role anon; select public.push_enregistrer(p_endpoint => 'https://web.push.apple.com/neuf-0002', p_abonnement => '{"endpoint":"https://web.push.apple.com/neuf-0002"}', p_jeu => true, p_priere => 420, p_lecture => -1, p_decalage => 120)`);
     dit("deux téléphones inscrits, l'abonnement de Taylor gardé",
-      await sql("select count(*) || ' ' || max(case when endpoint like '%taylor%' then abonnement->>'endpoint' end) from push_subs") === '2 https://fcm.exemple/abonnement-de-taylor-0001');
+      await sql("select count(*) || ' ' || max(case when endpoint like '%taylor%' then abonnement->>'endpoint' end) from push_subs") === '2 https://fcm.googleapis.com/fcm/send/abonnement-de-taylor-0001');
 
     /* ===== 6. CE QUE LE JEU LIT ===== */
     const etat = JSON.parse(await sql("set role anon; select public.rappels_etat('https://web.push.apple.com/neuf-0002')"));
@@ -140,18 +140,27 @@ const sh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuf
     dit('rappels_etat : la tâche (*/5, active) et la dernière réponse de la fonction',
       etat.tache && etat.tache.schedule === '*/5 * * * *' && etat.tache.active === true && etat.reponse && etat.reponse.status_code === 200 && /"version":326/.test(etat.reponse.contenu));
     dit('rappels_etat ne dit jamais la clé', !JSON.stringify(etat).includes(cle));
-    dit('rappels_etat : un inconnu n\'est pas inscrit', JSON.parse(await sql("set role anon; select public.rappels_etat('https://inconnu.exemple/zzzzzzzzzzzzzzzzzzzz')")).inscrit === false);
+    dit('rappels_etat : un inconnu n\'est pas inscrit', JSON.parse(await sql("set role anon; select public.rappels_etat('https://web.push.apple.com/inconnu-zzzzzzzzzzzzzzzzzzzz')")).inscrit === false);
 
     /* ===== 8. (v329) LE COMPTE DE CHAQUE TÉLÉPHONE ===== */
     const MOI = '0b0b0b0b-0000-4000-8000-00000000c329';
     await sql("begin; set local role authenticated; set local essai.moi = '" + MOI + "'; select public.push_enregistrer(p_endpoint => 'https://web.push.apple.com/neuf-0002', p_jeu => true, p_messages => true); commit;");
     const lie = await sql("select coalesce(membre::text, '-') || ' ' || coalesce(messages::text, '-') from push_subs where endpoint like '%neuf-0002'");
-    await sql("set role anon; select public.push_enregistrer(p_endpoint => 'https://fcm.exemple/abonnement-de-taylor-0001', p_serie => 12, p_dernier => current_date - 1, p_vu => current_date, p_decalage => 120, p_jeu => true, p_priere => -1, p_lecture => -1)");
+    await sql("set role anon; select public.push_enregistrer(p_endpoint => 'https://fcm.googleapis.com/fcm/send/abonnement-de-taylor-0001', p_serie => 12, p_dernier => current_date - 1, p_vu => current_date, p_decalage => 120, p_jeu => true, p_priere => -1, p_lecture => -1)");
     const ancien = await sql("select coalesce(membre::text, '-') || ' ' || coalesce(messages::text, '-') from push_subs where endpoint like '%taylor-0001'");
     dit('8. un téléphone connecté est rattaché à son compte, messages voulus', lie === MOI + ' true', lie);
     dit('   un jeu d\'avant la v329 (sans p_messages, sans compte) : ni compte, ni « messages »', ancien === '- -', ancien);
     await sql("begin; set local role anon; select public.push_enregistrer(p_endpoint => 'https://web.push.apple.com/neuf-0002', p_jeu => true); commit;");
     dit('   déconnecté : détaché, et son choix des messages gardé', await sql("select coalesce(membre::text, '-') || ' ' || coalesce(messages::text, '-') from push_subs where endpoint like '%neuf-0002'") === '- true');
+    /* (v447) L'adresse inscrite est celle d'un vrai service de notification, et rien d'autre. */
+    const essaiAdresse = async (u) => { try { await sql("begin; set local role anon; select public.push_enregistrer(p_endpoint => '" + u + "'); rollback;"); return true; } catch (e) { return !/inconnue|invalide/.test(String(e.message || e)) ? 'AUTRE ' + e.message : false; } };
+    const vrais = ['https://fcm.googleapis.com/fcm/send/abc:APA91bEssai-0001', 'https://android.googleapis.com/gcm/send/abcdefghij', 'https://web.push.apple.com/QEssai-0001', 'https://updates.push.services.mozilla.com/wpush/v2/gAAAA-essai', 'https://wns2-par02p.notify.windows.com/w/?token=essai'];
+    const faux = ['http://fcm.googleapis.com/fcm/send/abcdefghij', 'https://mechant.exemple/fcm.googleapis.com/abcdef', 'https://fcm.googleapis.com.mechant.exemple/abcdef', 'https://pushXapple.com/abcdefghijklmn', 'https://mechantpush.apple.com.exemple/abcdef', 'https://chyuckryusxzssezesuw.supabase.co/rest/v1/', 'https://moi@mechant.exemple/web.push.apple.com/', 'https://169.254.169.254/latest/meta-data'];
+    const rv = [], rf = []; for (const u of vrais) rv.push(await essaiAdresse(u)); for (const u of faux) rf.push(await essaiAdresse(u));
+    const double = async (dedans) => { try { await sql("begin; set local role anon; select public.push_enregistrer(p_endpoint => 'https://web.push.apple.com/QEssai-0001', p_abonnement => '" + JSON.stringify(dedans) + "'); rollback;"); return true; } catch (e) { return !/inconnue/.test(String(e.message || e)) ? 'AUTRE' : false; } };
+    const d1 = await double({ endpoint: 'https://web.push.apple.com/QEssai-0001', keys: {} }), d2 = await double({ endpoint: 'https://mechant.exemple/ici', keys: {} });
+    dit('   (v447) l\'adresse écrite dans l\'abonnement est la même, ou l\'inscription est refusée', d1 === true && d2 === false, d1 + ' ' + d2);
+    dit('   (v447) une adresse d\'envoi est celle de Google, d\'Apple, de Mozilla ou de Microsoft ; toute autre est refusée', rv.every(x => x === true) && rf.every(x => x === false), JSON.stringify({ rv, rf }));
     dit('   une seule signature de push_enregistrer (la v329)', await sql("select count(*) || ' ' || max(pronargs) from pg_proc where proname = 'push_enregistrer'") === '1 11');
     dit('   sans les groupes, le déclencheur attend, et rappels_etat le dit',
       await sql("select count(*) from pg_trigger where tgname = 'messages_a_prevenir'") === '0' && JSON.parse(await sql('set role anon; select public.rappels_etat()')).messages_branches === false);
@@ -162,7 +171,7 @@ const sh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuf
     erreur = '';
     try { avisNeuve = await coller('neuve'); } catch (e) { erreur = String(e.stderr || e.message || e).split('\n').filter(Boolean).slice(0, 2).join(' / '); }
     dit('base neuve sans pg_cron ni pg_net : collé sans erreur, et il le dit', !erreur && avisNeuve.some(a => /pg_cron indisponible/.test(a)) && avisNeuve.some(a => /pg_net indisponible/.test(a)), erreur || avisNeuve.join(' ; '));
-    await sql(`set role anon; select public.push_enregistrer(p_endpoint => 'https://fcm.exemple/abonnement-neuf-0003', p_abonnement => '{"endpoint":"x"}')`, 'neuve');
+    await sql(`set role anon; select public.push_enregistrer(p_endpoint => 'https://fcm.googleapis.com/fcm/send/abonnement-neuf-0003', p_abonnement => '{"endpoint":"https://fcm.googleapis.com/fcm/send/abonnement-neuf-0003"}')`, 'neuve');
     dit("base neuve : l'inscription marche", await sql('select count(*) from push_subs', 'neuve') === '1');
     const e2 = JSON.parse(await sql('set role anon; select public.rappels_etat()', 'neuve'));
     dit('base neuve : rappels_etat dit « ni pg_cron, ni pg_net, pas de tâche »', e2.cron === false && e2.net === false && !e2.tache, JSON.stringify(e2));

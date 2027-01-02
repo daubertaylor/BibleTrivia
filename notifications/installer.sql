@@ -122,6 +122,17 @@ begin
   if p_endpoint is null or length(p_endpoint) < 20 then
     raise exception 'adresse d''envoi invalide';
   end if;
+  -- (02/01/2027) L'ADRESSE EST CELLE D'UN VRAI SERVICE DE NOTIFICATION. Le serveur envoie les rappels à
+  -- l'adresse inscrite : n'importe laquelle passait, et l'on pouvait donc lui faire appeler n'importe quel
+  -- site. Ne passent que les services des navigateurs : Google (Chrome, Android), Apple (iPhone, Mac),
+  -- Mozilla (Firefox) et Microsoft (Edge).
+  if p_endpoint !~ '^https://((fcm|android)\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+notify\.windows\.com)/' then
+    raise exception 'adresse d''envoi inconnue';
+  end if;
+  -- Le rappel part à l'adresse écrite DANS l'abonnement : c'est donc la même, ou rien.
+  if p_abonnement is not null and coalesce(p_abonnement->>'endpoint', p_endpoint) <> p_endpoint then
+    raise exception 'adresse d''envoi inconnue';
+  end if;
   insert into public.push_subs (endpoint, abonnement, dernier, serie, vu, revoir, decalage, maj,
                                 jeu, priere, lecture, priere_le, lecture_le, membre, messages)
   values (p_endpoint, coalesce(p_abonnement, '{}'::jsonb), p_dernier,

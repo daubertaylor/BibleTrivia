@@ -40,7 +40,7 @@ const { brancherFonction } = require('./fonction-rappels.js');
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const AND = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const A = 'aaaaaaaa-0000-4000-8000-0000000000c1', B = 'bbbbbbbb-0000-4000-8000-0000000000c2', C = 'cccccccc-0000-4000-8000-0000000000c3';
-const EP = 'https://push.exemple/appareil-chloe';
+const EP = 'https://web.push.apple.com/appareil-chloe';
 let ko = 0;
 const dit = (quoi, bon, detail) => { console.log('  ' + (bon ? 'OK  ' : 'KO  ') + quoi + (detail ? '  (' + String(detail).slice(0, 320) + ')' : '')); if (!bon) ko++; };
 

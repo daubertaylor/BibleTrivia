@@ -502,6 +502,13 @@ revoke insert, update, delete on public.profils, public.groupes, public.membres,
   public.messages, public.messages_caches, public.signalements, public.blocages, public.mots_interdits,
   public.reglages_jeu, public.moderateurs from anon, authenticated;
 revoke all on public.mots_interdits from anon, authenticated;
+-- (02/01/2027) NI VIDER UNE TABLE, NI Y ACCROCHER QUOI QUE CE SOIT. Supabase accorde aussi d'office « truncate »,
+-- « references » et « trigger ». Aucune politique ne protège d'un « truncate », et le jeu n'en a jamais besoin :
+-- aucune porte n'y mène aujourd'hui, mais un droit qui ne sert à rien n'a pas à exister. Ce que l'on peut LIRE
+-- ne change pas. Retour arrière : « grant truncate, references, trigger on … to anon, authenticated; ».
+revoke truncate, references, trigger on public.profils, public.groupes, public.membres, public.bannis,
+  public.messages, public.messages_caches, public.signalements, public.blocages, public.reglages_jeu,
+  public.moderateurs, public.sondages_votes from anon, authenticated;
 
 
 -- ============================================================================
@@ -1723,7 +1730,7 @@ create index if not exists avis_moderation_a_lire on public.avis_moderation (com
 alter table public.avis_moderation enable row level security;
 drop policy if exists "ses propres avis" on public.avis_moderation;
 create policy "ses propres avis" on public.avis_moderation for select using (compte = auth.uid());
-revoke insert, update, delete on public.avis_moderation from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.avis_moderation from anon, authenticated;
 
 create table if not exists public.contacts_moderation (
   id         bigint generated always as identity primary key,
