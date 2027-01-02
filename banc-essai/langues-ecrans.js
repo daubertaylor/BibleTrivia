@@ -219,6 +219,10 @@ const JAMAIS_A_L_ECRAN = [
      arrive avant tout toucher, le toast ne s'affiche jamais pendant le parcours. */
   { lg:'en', quoi:'Loading questions…', car:"(étape 3) le toast d'attente de la banque française, jamais déclenché au banc" },
   { lg:'es', quoi:'Cargando preguntas…', car:"(étape 3) le toast d'attente de la banque française, jamais déclenché au banc" },
+  /* (v452) La languette qui ferme le clavier n'existe que sur Android, clavier
+     ouvert ; ce banc parcourt le jeu en iPhone. clavier-fermer.js la regarde. */
+  { lg:'en', quoi:'Close keyboard', car:"(v452) l'étiquette de la languette d'Android, clavier ouvert : ce banc est en iPhone" },
+  { lg:'es', quoi:'Cerrar el teclado', car:"(v452) l'étiquette de la languette d'Android, clavier ouvert : ce banc est en iPhone" },
 ];
 
 const MEME_DANS_LES_DEUX = [
