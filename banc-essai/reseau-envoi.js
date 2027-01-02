@@ -3,12 +3,13 @@
      autres actions, que les gens comprennent que le réseau est mauvais ou inexistant. » (Taylor)
    Le vrai jeu, le vrai SQL (faux-serveur-groupes.js), et un réseau qu'on dérègle :
      1. lent : le bouton garde sa couleur, un anneau y tourne, il ne se touche plus ; le sondage part, une fois ;
-     2. pendu : « On continue d'essayer », puis l'échec est dit, le bouton revient, rien de ce qu'on a écrit ne
-        se perd ;
+     2. pendu : l'anneau tourne, sans un mot, puis l'échec est dit, le bouton revient, rien de ce qu'on a écrit ne
+        se perd ; (2 bis) un message qui ne se supprime pas : « Un instant… », puis « Ça n'a pas marché » ;
      3. arrivé, mais la réponse s'est perdue : on renvoie, et il n'y en a toujours qu'un (sondage et message) ;
-     4. coupé : le mot est « Pas de connexion Internet », sous le nom du groupe aussi ; le message revient dans la
-        barre ;
-     5. le réseau revient : le jeu le dit, et l'en-tête reprend ses membres ;
+     4. coupé : « Ton message n'est pas parti. Pas de connexion Internet. », une seule fois ; le message revient dans
+        la barre ; l'en-tête du groupe ne parle pas du réseau ;
+     5. (v450) le réseau revient, ou on entre dans un groupe : le jeu n'annonce rien (« Évite de dire que la
+        connexion était établie quand je rentre dans le groupe », Taylor) ;
      6. les listes et une discussion jamais lues, sans réseau : pas de rond sans fin, « Réessayer », le rond du
         réseau en haut ; au retour, elles se relisent seules ;
      7. En ligne sans réseau : la recherche d'un adversaire dit qu'elle attend le réseau ;
@@ -54,8 +55,11 @@ let ko = 0; const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK
     /* 2 */
     await feuille('Jamais parti ?'); await p.evaluate(() => { window.limiteReseau = () => 6500; }); await mode('pendu'); await envoyer(); await p.waitForTimeout(5400); const b1 = await bouton(); await photo('sondage-continue');
     await p.waitForFunction(() => { const z = document.querySelector('#sondageVeil .grp-mot'); return z && z.classList.contains('vu'); }, null, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(450); const b2 = await bouton(), garde = await p.evaluate(() => document.getElementById('sdQ').value + '|' + document.getElementById('sdR1').value); await photo('sondage-echec');
-    dit('2. pendu : « On continue d\'essayer », puis l\'échec est dit, le bouton revient, rien ne se perd', /On continue/.test(b1.toast) && b1.roue >= 18 && /trop faible/.test(b2.mot) && !b2.roue && !b2.eteint && b2.touche !== 'none' && !b2.toast && garde === 'Jamais parti ?|Ruth', JSON.stringify({ b1, b2, garde }));
-    await p.evaluate(() => { window.limiteReseau = () => 4000; });
+    dit('2. pendu : l\'anneau tourne sans un mot, puis l\'échec est dit, le bouton revient, rien ne se perd', !b1.toast && b1.roue >= 18 && /^Le sondage n'est pas parti\. La connexion est trop faible\.$/.test(b2.mot) && !b2.roue && !b2.eteint && b2.touche !== 'none' && !b2.toast && garde === 'Jamais parti ?|Ruth', JSON.stringify({ b1, b2, garde }));
+    await p.evaluate(() => { window.limiteReseau = () => 4000; document.querySelectorAll('.sheet-veil').forEach(v => v.remove()); });
+    await mode('bon'); await p.evaluate(() => sonderReseau()); await p.waitForTimeout(300); const idm = await p.evaluate(() => document.querySelector('#fil [data-m]').dataset.m); await mode('pendu'); await p.evaluate(id => supprimerMessageGroupe(+id), idm); await p.waitForTimeout(500); await p.click('.modal-veil .modal-btn.ok'); await p.waitForTimeout(2300);
+    const mini = () => p.evaluate(() => ((document.querySelector('.mini-toast.show') || {}).textContent || '') + '|' + ((document.querySelector('.grp-mot.vu') || {}).textContent || '')), e1 = await mini(), t1 = Date.now(); await p.waitForFunction(() => document.querySelector('.grp-mot.vu') || (document.querySelector('.mini-toast.show') || { textContent: 'Un instant…' }).textContent !== 'Un instant…', null, { timeout: 14000 }).catch(() => {}); const e2 = await mini() + ' ' + (Date.now() - t1) + ' ms';
+    dit('2 bis. un message qui ne se supprime pas : « Un instant… », puis « Ça n\'a pas marché »', /^Un instant…\|/.test(e1) && /Ça n'a pas marché\. La connexion est trop faible\./.test(e2) && !/Un instant/.test(e2), JSON.stringify([e1, e2]));
     /* 3 */
     await mode('bon'); await p.evaluate(() => sonderReseau()); await feuille('Arrivé quand même ?'); await mode('perdu'); await envoyer(); await p.waitForFunction(() => { const z = document.querySelector('#sondageVeil .grp-mot'); return z && z.classList.contains('vu'); }, null, { timeout: 9000 }).catch(() => {}); const c0 = await bouton(), n30 = await combien('sondage', 'Arrivé quand même ?');
     await vieillir(); await mode('bon'); await envoyer(); await p.waitForFunction(() => !document.querySelector('#sondageVeil:not(.closing)'), null, { timeout: 9000 }).catch(() => {}); const n31 = await combien('sondage', 'Arrivé quand même ?');
@@ -65,9 +69,9 @@ let ko = 0; const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK
     /* 4, 5 */
     await p.evaluate(() => sonderReseau()); await p.waitForTimeout(300); await mode('coupe'); await vieillir(); await p.evaluate(() => { const t = document.getElementById('compoTexte'); t.value = 'Sans réseau'; surSaisie(t); return envoyerMessageGroupe(); }); await p.waitForTimeout(700);
     const d = await p.evaluate(() => ({ sous: document.querySelector('#grpTete small').textContent, champ: document.getElementById('compoTexte').value, dit: ((document.querySelector('.compo-alerte') || {}).textContent || '').trim(), toast: ((document.querySelector('.mini-toast.show') || {}).textContent || '') === 'Pas de connexion', bulle: [...document.querySelectorAll('#fil .b-bulle')].filter(x => x.textContent === 'Sans réseau').length })); await photo('message-coupe');
-    dit('4. coupé : la vraie raison, une seule fois, sous le nom du groupe aussi ; le texte revient dans la barre', !d.toast && /En attente du réseau/.test(d.sous) && d.champ === 'Sans réseau' && /Pas de connexion Internet/.test(d.dit) && d.bulle === 0 && await combien('texte', 'Sans réseau') === 0, JSON.stringify(d));
+    dit('4. coupé : le message n\'est pas parti, et pourquoi, une seule fois ; l\'en-tête n\'en parle pas ; le texte revient dans la barre', !d.toast && /membres/.test(d.sous) && d.champ === 'Sans réseau' && d.dit === "Ton message n'est pas parti. Pas de connexion Internet."  && d.bulle === 0 && await combien('texte', 'Sans réseau') === 0, JSON.stringify(d));
     await mode('bon'); await p.evaluate(() => sonderReseau()); await p.waitForTimeout(350); const f = await p.evaluate(() => ({ sous: document.querySelector('#grpTete small').textContent, toast: (document.querySelector('.mini-toast.show') || {}).textContent }));
-    dit('5. le réseau revient : le jeu le dit, l\'en-tête reprend ses membres', /2 membres/.test(f.sous) && f.toast === 'Connexion rétablie', JSON.stringify(f));
+    dit('5. le réseau revient : rien ne s\'annonce', /2 membres/.test(f.sous) && !f.toast, JSON.stringify(f));
     /* 6 */
     await mode('coupe'); await p.evaluate(() => sonderReseau()); await p.evaluate(() => { document.getElementById('compoTexte').value = ''; grp.liste = null; grp.publics = null; state.screen = 'groupes'; render(); return ouvrirGroupes(); }); await p.waitForTimeout(1500);
     const h = await p.evaluate(() => ({ mes: document.getElementById('grpMes').textContent.trim(), pub: document.getElementById('grpPublics').textContent.trim(), ronds: document.querySelectorAll('#app > .screen:not(.screen-exit) .spinner').length, reseau: document.querySelectorAll('.groupes-ecran > .app-header > .hero-reseau').length })); await photo('groupes-coupe');
@@ -78,7 +82,7 @@ let ko = 0; const dit = (q, b, d) => { if (!b) ko++; console.log('  ' + (b ? 'OK
     /* 7 */
     await p.evaluate(() => sonderReseau()); await p.evaluate(() => { joinLobby = () => {}; startSearchHeartbeat = () => {}; state.screen = 'online'; net.error = ''; render(); }); await p.waitForTimeout(700); await mode('coupe'); await p.evaluate(() => sonderReseau()); await p.evaluate(() => setSearching(true)); await p.waitForTimeout(500);
     const l = await p.evaluate(() => ({ dit: (document.querySelector('#app > .screen:not(.screen-exit) .searching-card .opp-progress') || {}).textContent, toast: (document.querySelector('.mini-toast.show') || {}).textContent, rond: document.querySelectorAll('#app > .screen:not(.screen-exit) > .app-header > .hero-reseau').length })); await photo('en-ligne-coupe'); await mode('bon'); await p.evaluate(() => sonderReseau()); await p.waitForTimeout(400); const l2 = await p.evaluate(() => { const t = document.querySelector('#app > .screen:not(.screen-exit) .searching-card .opp-progress').textContent; setSearching(false); return t; });
-    dit('7. En ligne sans réseau : la recherche dit qu\'elle attend le réseau, puis reprend', /En attente du réseau/.test(l.dit) && l.toast === 'Pas de connexion' && l.rond === 1 && /Dès qu/.test(l2), JSON.stringify({ l, l2 }));
+    dit('7. En ligne sans réseau : la recherche dit qu\'elle attend le réseau, puis reprend', /En attente du réseau/.test(l.dit) && !l.toast && l.rond === 1 && /Dès qu/.test(l2), JSON.stringify({ l, l2 }));
     /* 8 */
     const z = await p.evaluate(async () => { window.limiteReseau = () => 900; const vrai = window.fetch; window.fetch = (u, o) => /essai-pendu/.test(String(u)) ? new Promise((ok, n) => { if (o && o.signal) o.signal.addEventListener('abort', () => n(new DOMException('abandon', 'AbortError'))); setTimeout(() => ok('enfin'), 2200); }) : vrai(u, o);
       const t0 = performance.now(), f = (u) => fetchSuivi(u, { method: 'POST', body: '{}' }).then(x => x, e => e.name + ' à ' + Math.round((performance.now() - t0) / 100) / 10 + ' s'); const r = await Promise.all([f('https://essai-pendu.supabase.co/rest/v1/rpc/x'), f('https://essai-pendu.supabase.co/auth/v1/token?grant_type=refresh_token')]); window.fetch = vrai; return r; });

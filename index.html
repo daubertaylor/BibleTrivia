@@ -931,6 +931,9 @@
      page s'arrêtait à 0,45 rem sous la barre d'écriture et coupait son ombre en ligne droite. Elle descend
      maintenant 3 rem plus bas, sous le clavier : la barre ne bouge pas d'un pixel, son ombre finit toute seule. */
   html.kb.kb-fil #app::after{ content:none; }
+  /* (v450) voir ANDROID NE FAIT PLUS MONTER TOUTE LA PAGE */
+  .champ-hors.champ-hors{ translate:0 -300vh !important; transition:none !important; }
+  .champ-copie.champ-copie{ transition:none !important; animation:none !important; pointer-events:none; flex:none; min-width:0; max-width:none; min-height:0; max-height:none; z-index:1; }
   /* ÉLÉVATION PAR DÉFAUT DE TOUTE SURFACE DE VERRE. --rim-cast est une propriété
      personnalisée, donc HÉRITÉE : sans cette déclaration, une puce posée dans une
      carte récupérait l'ombre de la carte, et un bouton posé dans la feuille
@@ -8333,6 +8336,22 @@
   .jx-bouts{ display:flex; flex-wrap:wrap; justify-content:center; gap:0.5rem; }
   .jx-bouts .option-btn{ width:auto; flex:0 1 auto; padding:0.66rem 0.95rem; min-height:2.75rem; }
   .jx-bouts .option-btn .opt-text{ font-size:1rem; text-align:center; }
+  /* ===== (v450) LE VERSET EN MORCEAUX TIENT DANS L'ÉCRAN, DU PREMIER AU DERNIER MORCEAU =====
+     « Tu peux voir ici le bouton descendre trop bas. » (IMG_5502) La carte du verset grandissait d'une rangée à
+     chaque morceau posé et poussait la réserve, puis « Valider », hors de l'écran. Elle a maintenant, dès le
+     début, la hauteur du verset entier (--mx-h, le pire ordre possible), et rien ne bouge plus dessous. Si tout
+     ne tient pas, les morceaux se serrent un peu (--mx, de 0 à 1) ; sur un petit téléphone, la consigne tient en
+     une ligne et le score attend la fin de la manche (mx-court) ; en dernier recours, un morceau de moins. Voir
+     ajusterMorceaux. */
+  .jx-morceaux #jxLigne{ min-height:var(--mx-h, 0); }
+  .mx-bref, .mx-court .mx-long{ display:none; } .mx-court .mx-bref{ display:inline; }
+  .mx-court .solo-score-bar{ display:none; }
+  .screen.jx-morceaux .card.jx-verset{ font-size:calc(clamp(1.02rem, calc(3.9 * var(--lw)), 1.18rem) * (1 - 0.13 * var(--mx, 0))); line-height:calc(1.95 - 0.2 * var(--mx, 0));
+    padding-top:calc(1rem + 1px - 0.5rem * var(--mx, 0)); padding-bottom:calc(1rem + 1px - 0.5rem * var(--mx, 0)); }
+  .jx-morceaux #jxLigne .jx-vide{ display:flex; align-items:center; justify-content:center; min-height:calc(var(--mx-h, 3.9rem) - 2rem - 2px + 1rem * var(--mx, 0)); line-height:1.4; }
+  .jx-morceaux .jx-bouts{ gap:calc(0.5rem - 0.14rem * var(--mx, 0)); }
+  .jx-morceaux .jx-bouts .option-btn{ padding:calc(0.66rem - 0.2rem * var(--mx, 0)) calc(0.95rem - 0.25rem * var(--mx, 0)); min-height:calc(2.75rem - 0.3rem * var(--mx, 0)); }
+  .jx-morceaux .jx-bouts .option-btn .opt-text{ font-size:calc(1rem - 0.1rem * var(--mx, 0)); }
   /* Un morceau posé laisse sa forme, vide : rien ne bouge, et l'on voit ce qui reste. */
   .option-btn.jx-utilise{ opacity:0.32; transform:scale(0.96); pointer-events:none; }
   .option-btn.jx-utilise .opt-text{ visibility:hidden; }
@@ -10075,11 +10094,17 @@ const TEXTES = {
     /* l'indicateur de réseau, sur l'accueil */
     "Connexion faible":"Weak connection",
     "Pas de connexion":"No connection",
-    "Pas de connexion Internet. Réessaie quand le réseau sera revenu.":"No internet connection. Try again when you're back online.",
-    "Ta connexion est trop faible. Réessaie dans un instant.":"Your connection is too weak. Try again in a moment.",
-    "Connexion faible. On continue d'essayer…":"Weak connection. Still trying…",
-    "Connexion rétablie":"Back online",
     "En attente du réseau…":"Waiting for network…",
+    "Pas de connexion Internet.":"No internet connection.",
+    "La connexion est trop faible.":"The connection is too weak.",
+    "Le serveur ne répond pas.":"The server isn't responding.",
+    "Ça n'a pas marché.":"That didn't work.",
+    "Rebâtis le verset":"Rebuild the verse",
+    "Un instant…":"One moment…",
+    "Réessaie dans un instant.":"Try again in a moment.",
+    "Ton message n'est pas parti.":"Your message wasn't sent.",
+    "Le sondage n'est pas parti.":"The poll wasn't sent.",
+    "Le vote n'est pas passé.":"Your vote didn't go through.",
     "Le réseau répond mal en ce moment. Le jeu fonctionne sans lui : tes parties et ta progression restent enregistrées sur ton téléphone. Le mode en ligne et la sauvegarde du compte reprendront dès que la connexion ira mieux.":"The network is responding poorly right now. The game works without it: your games and progress stay saved on your phone. Online mode and account saving will resume as soon as the connection improves.",
     "Ton téléphone n'arrive pas à joindre Internet. Le jeu fonctionne sans : tes parties et ta progression restent enregistrées sur ton téléphone. Le mode en ligne et la sauvegarde du compte reprendront dès que la connexion reviendra.":"Your phone can't reach the Internet. The game works without it: your games and progress stay saved on your phone. Online mode and account saving will resume as soon as the connection comes back.",
     "Le multijoueur a besoin d'un petit serveur temps réel gratuit (Supabase).":"Multiplayer needs a small free real-time server (Supabase).",
@@ -10552,7 +10577,6 @@ const TEXTES = {
     "Question de quiz":"Quiz question",
     "Sondage":"Poll",
     "Rejoins le groupe pour voter.":"Join the group to vote.",
-    "Le vote n'est pas passé. Réessaie.":"The vote didn't go through. Try again.",
     "Tu es en sourdine.":"You are muted.",
     "Nouveau sondage":"New poll",
     "Ta question":"Your question",
@@ -10569,7 +10593,6 @@ const TEXTES = {
     "Un peu trop vite : attends un instant.":"A bit too fast: wait a moment.",
     "Le sondage n'est pas complet.":"The poll isn't complete.",
     "Les sondages arrivent bientôt dans ce groupe.":"Polls are coming soon to this group.",
-    "Le sondage n'est pas parti. Réessaie.":"The poll wasn't sent. Try again.",
     "Sondage : {q}":"Poll: {q}",
     "{nom} a lancé un sondage : {texte}":"{nom} started a poll: {texte}",
     "{nom} a renommé le groupe « {nouveau} »":"{nom} renamed the group “{nouveau}”",
@@ -11324,11 +11347,17 @@ const TEXTES = {
     /* el indicador de red, en la portada */
     "Connexion faible":"Conexión débil",
     "Pas de connexion":"Sin conexión",
-    "Pas de connexion Internet. Réessaie quand le réseau sera revenu.":"Sin conexión a Internet. Inténtalo de nuevo cuando vuelva la red.",
-    "Ta connexion est trop faible. Réessaie dans un instant.":"Tu conexión es demasiado débil. Inténtalo de nuevo en un momento.",
-    "Connexion faible. On continue d'essayer…":"Conexión débil. Seguimos intentándolo…",
-    "Connexion rétablie":"Conexión recuperada",
     "En attente du réseau…":"Esperando la red…",
+    "Pas de connexion Internet.":"Sin conexión a Internet.",
+    "La connexion est trop faible.":"La conexión es demasiado débil.",
+    "Le serveur ne répond pas.":"El servidor no responde.",
+    "Ça n'a pas marché.":"No ha funcionado.",
+    "Rebâtis le verset":"Reconstruye el versículo",
+    "Un instant…":"Un momento…",
+    "Réessaie dans un instant.":"Inténtalo de nuevo en un momento.",
+    "Ton message n'est pas parti.":"Tu mensaje no se ha enviado.",
+    "Le sondage n'est pas parti.":"La encuesta no se ha enviado.",
+    "Le vote n'est pas passé.":"Tu voto no se ha registrado.",
     "Le réseau répond mal en ce moment. Le jeu fonctionne sans lui : tes parties et ta progression restent enregistrées sur ton téléphone. Le mode en ligne et la sauvegarde du compte reprendront dès que la connexion ira mieux.":"La red responde mal en este momento. El juego funciona sin ella: tus partidas y tu progreso quedan guardados en tu teléfono. El modo en línea y el guardado de la cuenta se reanudarán en cuanto mejore la conexión.",
     "Ton téléphone n'arrive pas à joindre Internet. Le jeu fonctionne sans : tes parties et ta progression restent enregistrées sur ton téléphone. Le mode en ligne et la sauvegarde du compte reprendront dès que la connexion reviendra.":"Tu teléfono no logra conectarse a Internet. El juego funciona sin conexión: tus partidas y tu progreso quedan guardados en tu teléfono. El modo en línea y el guardado de la cuenta se reanudarán en cuanto vuelva la conexión.",
     "Le multijoueur a besoin d'un petit serveur temps réel gratuit (Supabase).":"El multijugador necesita un pequeño servidor en tiempo real gratuito (Supabase).",
@@ -11804,7 +11833,6 @@ const TEXTES = {
     "Question de quiz":"Pregunta de quiz",
     "Sondage":"Encuesta",
     "Rejoins le groupe pour voter.":"Únete al grupo para votar.",
-    "Le vote n'est pas passé. Réessaie.":"El voto no se registró. Inténtalo de nuevo.",
     "Tu es en sourdine.":"Estás silenciado.",
     "Nouveau sondage":"Nueva encuesta",
     "Ta question":"Tu pregunta",
@@ -11821,7 +11849,6 @@ const TEXTES = {
     "Un peu trop vite : attends un instant.":"Un poco rápido: espera un momento.",
     "Le sondage n'est pas complet.":"La encuesta no está completa.",
     "Les sondages arrivent bientôt dans ce groupe.":"Las encuestas llegarán pronto a este grupo.",
-    "Le sondage n'est pas parti. Réessaie.":"La encuesta no se envió. Inténtalo de nuevo.",
     "Sondage : {q}":"Encuesta: {q}",
     "{nom} a lancé un sondage : {texte}":"{nom} creó una encuesta: {texte}",
     "{nom} a renommé le groupe « {nouveau} »":"{nom} cambió el nombre del grupo a «{nouveau}»",
@@ -12706,7 +12733,7 @@ function gesteIconeLigne(ico, allume){
 function gesteInterrupteur(sw){
   if(!sw || !sw.animate) return;
   const on = sw.classList.contains("on");
-  sonGeste(on ? "allume" : "eteint");   // (v436) allumer monte, éteindre descend
+  sonGeste(on ? "allume" : "eteint", sw.id === "swSfx");   // (v436) allumer monte, éteindre descend
   try{
     const cadre = sw.getBoundingClientRect(), W = cadre.width, H = cadre.height, g = getComputedStyle(sw, "::after"), w = parseFloat(g.width) || 0, bord = parseFloat(g.left) || 2, course = W - w - 2 * bord;
     const vert = getComputedStyle(document.documentElement).getPropertyValue("--pal-vert-b").trim() || "#0E9A4B", gris = "#E1E1E2";
@@ -13524,7 +13551,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_FDJ_R0foC7uIeHmxVrj6rA_2NeIgW2a";
    remontée d'un téléphone ne vaut rien si on ne sait pas QUELLE version
    tournait. Elle doit rester égale au CACHE de sw.js — c'est ce que vérifie
    banc-essai/version.js, qui refuse de laisser publier les deux en désaccord. */
-const VERSION_JEU = "v449";
+const VERSION_JEU = "v450";
 
 /* ===================== QUAND ÇA CASSE CHEZ UN JOUEUR =====================
    « Si quelque chose casse chez cinq d'entre eux sur un modèle de téléphone
@@ -14660,7 +14687,7 @@ function setSearching(on){
   /* On cessait de chercher sans le dire : les autres nous gardaient 4,5 s
      dans leur vivier (voir QUI EST APPARIÉ NE CHERCHE PLUS). */
   if(!on && net.searching && net.lobby){ try{ net.lobby.send({ type:"broadcast", event:"plus-cherche", payload:{ id: myId } }); }catch(e){} }
-  if(on && navigator.onLine === false){ net.searching = false; net.error = motReseau(); if(String(state.screen).indexOf("online") === 0) render(); return; }   // (v448)
+  if(on && navigator.onLine === false){ net.searching = false; net.error = motEchec(); if(String(state.screen).indexOf("online") === 0) render(); return; }   // (v448)
   net.searching = on; net.matching = false;
   if(on){ startSearchHeartbeat(); } else { stopSearchHeartbeat(); clearTimeout(net.matchGuard); }
   if(String(state.screen).indexOf('online')===0) render(); else reRenderIfOnline();
@@ -15043,7 +15070,7 @@ function createRoom(code, host, _retry){
       sonderReseau();   // (v448) si elle rate aussi, on saura dire pourquoi
       createRoom(code, host, true);
     } else {
-      net.error = (navigator.onLine === false || RESEAU.etat !== "bon") ? motReseau() : host ? T("La connexion au salon a échoué. Réessaie.") : T("Impossible de rejoindre ce salon. Réessaie.");
+      net.error = (navigator.onLine === false || RESEAU.etat !== "bon") ? motEchec() : host ? T("La connexion au salon a échoué. Réessaie.") : T("Impossible de rejoindre ce salon. Réessaie.");
       if(sortirVersGroupe(net.error)){ net.error = ""; return; }
       state.screen = host ? "online" : "online-join"; render();
     }
@@ -16679,8 +16706,10 @@ function preparerGestes(){
     for(let k = 0; k < 3; k++) bufferVent(SONS_SR, k);
   })().catch(()=>{});
 }
-function sonGeste(nom){
-  if(!settings.sfx || !GESTES_SON[nom]) return;
+/* (v450) « Même lorsqu'on coupe les effets sonores, il fait le son qu'il doit faire ; après, il n'y a plus de son. »
+   (Taylor) Leur interrupteur se fait donc entendre jusqu'au bout, même quand il vient de tout éteindre (quandMeme). */
+function sonGeste(nom, quandMeme){
+  if((!settings.sfx && !quandMeme) || !GESTES_SON[nom]) return;
   try{
     const ctx = getCtx(); reveiller(ctx);
     const t = tEffet(ctx, 0), buf = gestesPrets.get(nom), court = GESTES_SON[nom][0] < 0.6;
@@ -19131,6 +19160,7 @@ function ouvreUnClavier(el){
       return;
     }
     const h = innerHeight, l = innerWidth, m = sabVif();
+    if(pleinH && l === pleinL && h > pleinH + 90 && h > screen.height + 90) return;   // (v450) Chrome, un instant, ajoute le clavier au lieu de le retirer
     if(!pleinH || l !== pleinL || (h >= pleinH && m <= pleinSab)) return prendrePlein(h, l, m);
     if(h === pleinH && m === pleinSab){ clearTimeout(pleinT); pleinT = 0; pleinDu = false; return; }
     const seules = barresSeules();
@@ -19300,8 +19330,47 @@ function ouvreUnClavier(el){
   };
   document.addEventListener("focusin", (e)=>{
     const el = e.target;
-    if(ANDROID && ouvreUnClavier(el) && !de.classList.contains("kb")){ ouvertureT = performance.now(); apprisVus.clear(); poseOuverture = true; }
+    if(ANDROID && ouvreUnClavier(el) && !de.classList.contains("kb")) debutOuverture(el);
   }, true);
+  const debutOuverture = (el)=>{ ouvertureT = performance.now(); apprisVus.clear(); poseOuverture = true; setTimeout(()=> poserLeurre(el), 0); };
+  /* ===== (v450) ANDROID NE FAIT PLUS MONTER TOUTE LA PAGE =====
+     « C'est l'affichage qui monte en haut, pas le clavier. Ça monte, ça fait un saut bizarre, assez haut, et
+     ça redescend tout de suite et ça se recale au bon endroit. » Le jeu, lui, ne dépassait jamais sa place.
+     Lu dans Chrome puis dans Android : dès que le clavier se présente, Chrome transmet la place du curseur au
+     téléphone (ImeAdapterImpl.updateCursorAnchorInfo, requestRectangleOnScreen), et le téléphone, s'il la voit
+     sous le clavier, fait glisser la FENÊTRE ENTIÈRE pour la montrer (ViewRootImpl.scrollToRectOrFocus), puis
+     la rend. La barre d'écriture était justement en train de monter : les deux s'ajoutaient.
+     Une page ne peut pas refuser ce glissement. Mais Chrome ne transmet rien quand le curseur est hors de
+     l'écran. Le temps de la montée, le vrai champ — celui qui porte le curseur — passe donc au-dessus de
+     l'écran, et une copie exacte monte à sa place. Arrivée, la copie s'en va : le champ est là, au même point,
+     le curseur clignote. On peut écrire pendant ce temps : la copie écrit avec lui.
+     Seulement pour un champ du bas de l'écran (les autres ne sont jamais sous le clavier), et pas pour
+     l'adresse ou le code de connexion, où le téléphone propose ses suggestions à la place du champ. */
+  let leurre = null, leurreT = 0;
+  const MOTEUR = +((/\bChrome\/(\d+)/.exec(navigator.userAgent || "") || [])[1] || 0);
+  const poserLeurre = (el)=>{
+    if(!ANDROID || MOTEUR < 148 || leurre || el !== document.activeElement || !el.parentElement) return;
+    if(/email|one-time-code|username|password|name/.test(el.getAttribute("autocomplete") || "")) return;
+    const r = el.getBoundingClientRect();
+    if(!r.width || r.bottom < (pleinH || innerHeight) * 0.45) return;
+    const c = el.cloneNode(true), cs = getComputedStyle(el);
+    c.removeAttribute("id"); c.removeAttribute("name"); c.value = el.value; c.tabIndex = -1; c.inert = true;
+    c.setAttribute("aria-hidden", "true"); c.classList.add("champ-copie");
+    c.style.cssText += ";position:absolute;margin:0;left:0;top:0;width:" + r.width + "px;height:" + r.height + "px;background-color:" + cs.backgroundColor;
+    el.insertAdjacentElement("afterend", c);
+    const r0 = c.getBoundingClientRect(); c.style.left = (r.left - r0.left) + "px"; c.style.top = (r.top - r0.top) + "px"; c.scrollTop = el.scrollTop;   // au même point, à la fraction près
+    el.classList.add("champ-hors");
+    leurre = { el, c };
+    clearTimeout(leurreT); leurreT = setTimeout(retirerLeurre, 1600);
+  };
+  const retirerLeurre = ()=>{
+    clearTimeout(leurreT);
+    if(!leurre) return;
+    leurre.el.classList.remove("champ-hors"); leurre.c.remove(); leurre = null;
+  };
+  document.addEventListener("input", (e)=>{ if(leurre && e.target === leurre.el){ leurre.c.value = leurre.el.value; leurre.c.style.height = leurre.el.offsetHeight + "px"; leurre.c.scrollTop = leurre.el.scrollTop; } }, true);
+  document.addEventListener("beforeinput", (e)=>{ if(leurre && e.target === leurre.el && leurre.el.id !== "compoTexte") retirerLeurre(); }, true);
+  document.addEventListener("focusout", ()=>{ retirerLeurre(); }, true);
   let borne = 0;       // ce que la borne a retenu à la dernière mesure (pour le relevé)
   let finBorneT = 0;
   /* ===== (v444) LA BARRE PART AVEC LE CLAVIER =====
@@ -19873,7 +19942,7 @@ function ouvreUnClavier(el){
   document.addEventListener("pointerdown", arreterGlissement, { passive:true, capture:true });
 
   function bringFieldIntoView(){
-    const el = document.activeElement;
+    const el = leurre && leurre.el === document.activeElement ? leurre.c : document.activeElement;   // (v450)
     if(!el || !el.getBoundingClientRect) return;
     const app = glassAppEl;
     if(!app) return;
@@ -20083,6 +20152,8 @@ function ouvreUnClavier(el){
     }
     ecrireVvh(vvhVu);
     if(vvhVu !== vvhVise) vvhRaf = requestAnimationFrame(pasVvh);
+    else if(leurre && leurre.el.id === "compoTexte") retirerLeurre();
+    else if(leurre){ clearTimeout(leurreT); leurreT = setTimeout(retirerLeurre, 620); }   // une page glisse encore jusqu'au champ
   };
   const poserVvh = (v)=>{
     v = Math.round(v);
@@ -20323,7 +20394,10 @@ function ouvreUnClavier(el){
      le reste du toucher garde son cours : la place du curseur, le clavier. */
   if(ANDROID) document.addEventListener("mousedown", (e)=>{
     const el = e.target && e.target.closest ? e.target.closest("input, textarea") : null;
-    if(!ouvreUnClavier(el) || el === document.activeElement) return;
+    if(!ouvreUnClavier(el)) return;
+    /* (v450) Le clavier rangé par le retour d'Android (▼) laisse le curseur dans le champ. Le retoucher rouvrait
+       le clavier sans que le jeu le sache : la barre restait derrière lui, puis en sortait d'un coup. */
+    if(el === document.activeElement){ if(!de.classList.contains("kb")){ debutOuverture(el); guetterZone(1600); relever(); setTimeout(apply, 60); prevoir(); } return; }
     try{ el.focus({ preventScroll:true }); }catch(err){}
   }, true);
   document.addEventListener("focusin", ()=>{ prevoir(); });
@@ -30860,7 +30934,7 @@ function raisonAuth(error, envoi){
      c'est le serveur, ou son envoi de courriel, qui n'a pas suivi. */
   if(st >= 500 || code === "unexpected_failure")
     return envoi ? T("Le mail n'a pas pu partir. Réessaie dans un instant.") : T("Le serveur ne répond pas. Réessaie dans un instant.");
-  if(nom === "AuthRetryableFetchError") return motReseau();
+  if(nom === "AuthRetryableFetchError") return motEchec();
   if(envoi){
     if(code === "email_address_invalid") return T("Cette adresse n'a pas l'air d'une adresse.");
     /* Le service intégré de Supabase refuse toute adresse hors de l'équipe :
@@ -30947,7 +31021,7 @@ async function verifierCode(){
 async function connexionGoogle(){
   const supa = initSupa(); if(!supa) return;
   /* (v448) Sans réseau, on quittait le jeu pour une page d'erreur du navigateur. */
-  if(navigator.onLine === false || RESEAU.etat === "coupe"){ await verdictReseau(); if(RESEAU.etat === "coupe"){ compte.message = motReseau(); majCarteCompte(); return; } }
+  if(navigator.onLine === false || RESEAU.etat === "coupe"){ await verdictReseau(); if(RESEAU.etat === "coupe"){ compte.message = motEchec(); majCarteCompte(); return; } }
   compte.occupe = true; compte.message = ""; majCarteCompte();
   try{
     const { error } = await supa.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: location.href.split("#")[0] } });
@@ -31436,7 +31510,7 @@ function motErreurGroupe(r){
   if(code === "muet" && r.jusqu) return Tf("Tu es en sourdine jusqu'à {h}.", { h:heureCourte(r.jusqu) });
   /* (v332) Plein : on dit jusqu'où (120, voir groupes/table.sql). */
   if(code === "groupe_plein"){ const n = +(r && r.max) || +(grp.etat && grp.etat.membres_max) || 0; if(n) return Tf("Ce groupe est complet : {n} membres au plus.", { n }); }
-  return code !== "reseau" && textes[code] ? T(textes[code]) : motReseau();   // (v448)
+  return code !== "reseau" && textes[code] ? T(textes[code]) : motEchec();   // (v448)
 }
 /* Un appel au serveur qui ne lève JAMAIS : réseau coupé, fonction absente,
    réponse inattendue — tout revient sous la même forme { ok, erreur }. */
@@ -31447,13 +31521,14 @@ function motErreurGroupe(r){
    répondre. Toute action d'un joueur suit maintenant le même chemin :
      1. tout de suite, le bouton ne se touche plus (il garde sa couleur) ; au bout d'un tiers de seconde, un
         anneau y tourne — sur un bon réseau, on ne le voit pas ;
-     2. au bout de cinq secondes : « Connexion faible. On continue d'essayer… » ;
-     3. elle aboutit, ou elle échoue — au plus tard à sa limite (limiteReseau) —, et le message dit la vérité :
-        pas de connexion, connexion trop faible, ou serveur qui ne répond pas (motReseau, après avoir mesuré). */
+     2. (v450) si le bouton n'est plus à l'écran (une fenêtre qu'on vient de fermer), l'anneau tourne dans un petit
+        « Un instant… », au bout d'une seconde et demie ;
+     3. elle aboutit, ou elle échoue — au plus tard à sa limite (limiteReseau) —, et le message dit que ça n'a pas
+        marché, et pourquoi (motEchec, après avoir mesuré). */
 const ACTIONS_JOUEUR = new Set(["envoyer_message", "voter_sondage", "creer_groupe", "rejoindre_groupe", "groupe_par_code", "nouveau_code", "poser_profil", "accepter_regles",
   "poser_photo_groupe", "supprimer_message", "signaler", "bloquer", "debloquer", "moderer_membre", "regler_notifs", "modifier_groupe", "quitter_groupe", "supprimer_groupe",
   "rendre_flammes", "traiter_contact", "traiter_signalement", "contacter_moderation", "supprimer_mon_compte"]);
-const ATTENTE_ROUE = 350, ATTENTE_MOT = 5000;
+const ATTENTE_ROUE = 350, ATTENTE_MOT = 1500;
 let dernierBouton = null, dernierClic = 0, attentesLongues = 0;
 document.addEventListener("click", (e)=>{
   const b = (e.target && e.target.closest) ? e.target.closest("button") : null;
@@ -31480,7 +31555,7 @@ function patienter(){
     }, ATTENTE_ROUE);
   }
   let dit = false;
-  const mot = setTimeout(()=>{ dit = true; attentesLongues++; showMiniToast(T("Connexion faible. On continue d'essayer…"), true); sonderReseau(); }, ATTENTE_MOT);
+  const mot = b ? 0 : setTimeout(()=>{ dit = true; attentesLongues++; showMiniToast(T("Un instant…"), true); }, ATTENTE_MOT);
   const rendre = ()=>{ b.classList.remove("occupe", "patiente", "seul"); b.removeAttribute("aria-busy"); b.querySelectorAll(":scope > .btn-roue").forEach(x => x.remove()); };
   return (reussi)=>{
     clearTimeout(mot);
@@ -31502,11 +31577,19 @@ async function verdictReseau(){
     if(!su && RESEAU.etat === "bon") poserReseau("faible");
   } finally { RESEAU.muet--; }
 }
+/* ===== (v450) LE JEU NE PARLE DU RÉSEAU QUE QUAND QUELQUE CHOSE N'A PAS MARCHÉ =====
+   « Évite de dire que la connexion était établie quand je rentre dans le groupe. Le seul truc que tu dois dire, pour
+     un message qui ne se supprime pas ou qui ne s'envoie pas, c'est que ça n'a pas marché. » (Taylor)
+   Plus d'annonce quand le réseau change, plus d'état sous le nom du groupe, plus de « on continue d'essayer » : tant
+   que ça attend, l'anneau tourne ; si ça échoue, le jeu dit quoi, puis pourquoi (motEchec). À la place d'une liste
+   qui n'a pas pu se lire, la raison seule (motReseau), avec « Réessayer ». */
 function motReseau(){
   const e = navigator.onLine === false ? "coupe" : RESEAU.etat;
-  return e === "coupe" ? T("Pas de connexion Internet. Réessaie quand le réseau sera revenu.")
-       : e === "faible" ? T("Ta connexion est trop faible. Réessaie dans un instant.")
-       : T("Le serveur ne répond pas. Réessaie dans un instant.");
+  return e === "coupe" ? T("Pas de connexion Internet.") : e === "faible" ? T("La connexion est trop faible.") : T("Le serveur ne répond pas.");
+}
+function motEchec(quoi){
+  const bon = navigator.onLine !== false && RESEAU.etat === "bon";
+  return (quoi || T("Ça n'a pas marché.")) + " " + (bon ? T("Réessaie dans un instant.") : motReseau());
 }
 async function appelGroupe(nom, args){
   const fin = ACTIONS_JOUEUR.has(nom) ? patienter() : null;
@@ -32265,7 +32348,7 @@ function manchesMorceaux(n, ordre){
     if(choisis.length >= n) break;
     const t = texteVerset(v.r, v.t);
     const nb = t ? t.split(/\s+/).length : 0;
-    if(nb < 9 || nb > 32) continue;
+    if(nb < 9 || nb > (innerHeight < 700 ? 22 : 32)) continue;   // (v450) un très petit écran (iPhone SE) : les versets qui y tiennent
     if(morceauxDe(t).length < 4) continue;
     choisis.push({ v, t, nb });
   }
@@ -33283,7 +33366,7 @@ function renderJeu(){
     </div>
     <div class="progress-track"><div class="progress-fill" style="--p:${(jeu.i + (jeu.revele ? 1 : 0)) / total}" data-p="${(jeu.i + (jeu.revele ? 1 : 0)) / total}"></div></div>
     <div class="flex-sp" style="flex-grow:0.35"></div>
-    <div class="question-card jx-consigne${fresh ? " animate" : ""}"><div class="qtext">${escapeHtml(consigneJeu(m))}</div>${sousConsigne ? `<div class="jx-cref">${sousConsigne}</div>` : ""}</div>
+    <div class="question-card jx-consigne${fresh ? " animate" : ""}"><div class="qtext">${jeu.id === "morceaux" ? `<span class="mx-long">${escapeHtml(consigneJeu(m))}</span><span class="mx-bref">${T("Rebâtis le verset")}</span>` : escapeHtml(consigneJeu(m))}</div>${sousConsigne ? `<div class="jx-cref">${sousConsigne}</div>` : ""}</div>
     <div id="jxZone" class="jx-zone${fresh ? " animate" : ""}">${zoneJeu(m)}</div>
     ${jeu.revele ? `<div class="fact-card${pop ? " reveal-in" : ""}"><span class="ficon">${plein("bookOpen")}</span><span class="ftext"><span class="fact-label">${jeu.juste ? T("Bien joué\u00a0!") : T("Le savais-tu\u00a0?")}</span>${[].concat(faitJeu(m)).map(t => `<span class="ft-morceau">${escapeHtml(t)}</span>`).join(" ")}</span></div>
       <button class="btn-next${pop ? " reveal-in" : ""}" onclick="mancheSuivante()">${jeu.i >= total - 1 ? T("Voir les résultats") : T("Suivant")}</button>` : ""}
@@ -34427,8 +34510,9 @@ function retourSiteAuDoigt(veil){
 }
 /* La petite phrase sous une feuille : une erreur, ou une confirmation (bon). */
 function motFeuille(id, texte, bon){
-  const z = document.querySelector("#" + id + " .grp-mot");
+  const z = document.querySelector("#" + id + ":not(.closing) .grp-mot");
   if(z) poserMot(z, texte, bon);
+  else if(texte && !bon) showMiniToast(texte);   // (v450) la feuille s'est refermée, ou n'a pas de ligne : un échec ne se tait jamais
 }
 function motHtml(texte, id){
   return `<div class="grp-mot${texte ? " vu" : ""}"${id ? ` id="${id}"` : ""}><span>${escapeHtml(texte || "")}</span></div>`;
@@ -34579,7 +34663,7 @@ async function envoyerPhotoGroupe(gid){
   if(typeof creation.photo !== "string" || !gid || !photosServeur()) return true;
   const photo = creation.photo || null;
   const r = await appelGroupe("poser_photo_groupe", { p_groupe:gid, p_photo:photo });
-  if(!r.ok){ showMiniToast(r.erreur === "photo_retiree" ? T("Une photo retirée par la modération ne peut pas être remplacée avant sept jours.") : r.panne ? T("La photo n'a pas pu être envoyée.") + " " + motReseau() : T("La photo n'a pas pu être envoyée.")); return false; }
+  if(!r.ok){ showMiniToast(r.erreur === "photo_retiree" ? T("Une photo retirée par la modération ne peut pas être remplacée avant sept jours.") : r.panne ? motEchec(T("La photo n'a pas pu être envoyée.")) : T("La photo n'a pas pu être envoyée.")); return false; }
   if(photo){ poserPhotoSrv("g:" + gid, r.photo_maj, photo); ecrirePhotoCache("g:" + gid, { maj:+r.photo_maj || 0, data:photo }); }
   else oterPhotoSrv("g:" + gid);
   const g = (grp.liste || []).find(x => x.id === gid); if(g) g.photo_maj = photo ? r.photo_maj : 0;
@@ -35643,7 +35727,7 @@ async function chargerPlusAncien(btn){
   const supa = initSupa(); if(!supa || !supa.from) return;
   try{
     const r = await supa.from("messages").select(COLONNES_FIL).eq("groupe", id).lt("id", premier.id).order("id", { ascending:false }).limit(FIL_PAGE);
-    if(r.error || !Array.isArray(r.data)){ if(btn) btn.disabled = false; await verdictReseau(); showMiniToast(motReseau()); return; }
+    if(r.error || !Array.isArray(r.data)){ if(btn) btn.disabled = false; await verdictReseau(); showMiniToast(motEchec()); return; }
     const l = r.data.slice().reverse();
     await chargerProfils(l.filter(m => !deLaModeration(m)).map(m => m.auteur));
     f.messages = l.concat(f.messages);
@@ -35766,7 +35850,7 @@ async function marquerRecusDeLaListe(){
 
 /* ---------- L'ÉCRAN D'UNE DISCUSSION ---------- */
 function teteGroupeHtml(g){
-  return `${pastilleGroupe(g, true)}<span class="grp-txt"><b>${escapeHtml(g.nom)}</b><small>${RESEAU.etat === "bon" ? nbMembres(g.nb_membres) + (g.ouvert ? " · " + T("Public") : "") : RESEAU.etat === "coupe" ? T("En attente du réseau…") : T("Connexion faible")}</small></span>`;
+  return `${pastilleGroupe(g, true)}<span class="grp-txt"><b>${escapeHtml(g.nom)}</b><small>${nbMembres(g.nb_membres)}${g.ouvert ? " · " + T("Public") : ""}</small></span>`;
 }
 function renderGroupe(){
   const el = document.createElement("div");
@@ -36120,7 +36204,7 @@ async function voterSondage(id, k){
   const v = mesVotes();
   const avant = (String(id) in v) ? +v[String(id)] : null;
   if(avant === k || (quiz && avant !== null)) return;
-  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motReseau()); return; }
+  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motEchec()); return; }
   /* Le doigt d'abord : la barre bouge tout de suite, le serveur confirme. */
   const n0 = Array.isArray(d.n) ? d.n.slice() : [];
   const n1 = n0.slice(); n1[k] = (+n1[k] || 0) + 1; if(avant !== null) n1[avant] = Math.max(0, (+n1[avant] || 0) - 1);
@@ -36135,7 +36219,7 @@ async function voterSondage(id, k){
   else {
     m2.donnees = Object.assign({}, m2.donnees || {}, { n:n0 });
     noterVote(String(id), avant);
-    showMiniToast(r.erreur === "pas_membre" ? T("Rejoins le groupe pour voter.") : r.panne ? motReseau() : T("Le vote n'est pas passé. Réessaie."));
+    showMiniToast(r.erreur === "pas_membre" ? T("Rejoins le groupe pour voter.") : motEchec(T("Le vote n'est pas passé.")));
   }
   majFil();
 }
@@ -36188,7 +36272,7 @@ async function envoyerSondage(btn){
   if(q.length < 3){ dire(T("Écris ta question.")); return; }
   if(reps.length < 2){ dire(T("Il faut au moins deux réponses.")); return; }
   if(sondageNeuf.b !== null && bonne === null){ dire(T("La bonne réponse cochée est vide.")); return; }
-  if(!navigator.onLine || !onlineConfigured()){ dire(motReseau()); return; }
+  if(!navigator.onLine || !onlineConfigured()){ dire(motEchec(T("Le sondage n'est pas parti."))); return; }
   if(btn) btn.disabled = true;
   const donnees = { q, o:reps };
   if(bonne !== null) donnees.b = bonne;
@@ -36203,7 +36287,7 @@ async function envoyerSondage(btn){
   const mots = { mot_interdit:T("Un mot n'est pas permis ici."), coordonnees:T("Pas de coordonnées dans un groupe public."),
                  trop_vite:T("Un peu trop vite : attends un instant."), sondage_invalide:T("Le sondage n'est pas complet."),
                  genre:T("Les sondages arrivent bientôt dans ce groupe."), muet:T("Tu es en sourdine.") };
-  dire(mots[r.erreur] || (r.panne ? motReseau() : T("Le sondage n'est pas parti. Réessaie.")));   // (v448) la vraie raison
+  dire(mots[r.erreur] || motEchec(T("Le sondage n'est pas parti.")));   // (v448) la vraie raison
 }
 /* ===== (v435) LE FIL GAGNE LE BAS EN GLISSANT =====
    « Quand j'ouvre le truc pour jouer directement depuis une discussion,
@@ -36536,7 +36620,7 @@ function replierDansLeFil(z, els){
    (ou au bout de sept secondes). */
 function motRefusMessage(r){
   if(r && r.erreur === "mot_interdit") return T("Ce message contient une insulte ou un mot grossier : il ne peut pas être envoyé.");
-  return motErreurGroupe(r);
+  return r && r.panne ? motEchec(T("Ton message n'est pas parti.")) : motErreurGroupe(r);
 }
 function alerteCompo(texte){
   const f = document.getElementById("fil"), c = f && f.parentNode;
@@ -36965,7 +37049,7 @@ async function envoyerMessageGroupe(){
 const PARTIE_ECART = 5000;
 function lancerPartieGroupe(btn){
   const g = groupeCourant(); if(!g) return;
-  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motReseau()); return; }
+  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motEchec()); return; }
   if(net.partieGroupe && net.room){ showMiniToast(T("Termine ou ferme ta partie avant d'en lancer une autre.")); return; }
   if(!avantAutrePartie(()=> lancerPartieGroupe(btn))) return;  // (v369) j'attends celle d'un autre
   const depuis = Date.now() - (net.partieLancee || 0);
@@ -37064,7 +37148,7 @@ function rejoindrePartieGroupe(code, mid){
      PARTIE QUI N'A PAS COMMENCÉ). */
   const inv = mid ? messageDeTousLesFils(mid) : null;
   if(inv && invitationPlusOuverte(inv) && !(partieDansLeFil() && net.code === code)){ showMiniToast(T("Cette partie n'est plus ouverte.")); majFil(); return; }
-  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motReseau()); return; }
+  if(!navigator.onLine || !onlineConfigured()){ showMiniToast(motEchec()); return; }
   /* (v369) Déjà dans ce salon : on y va. Dans un autre : c'est demandé. */
   if(partieDansLeFil() && net.code === code){ ouvrirPartieDuGroupe(); return; }
   if(!avantAutrePartie(()=> rejoindrePartieGroupe(code))) return;
@@ -44265,7 +44349,7 @@ function render(){
   if(state.screen === "revoir"){ try{ tenirRevoir(node); }catch(e){} }
   if(state.screen === "mode"){ try{ heroPC(node); }catch(e){} }   // (v387) avant de serrer : elle ne prend que la place libre
   try{ ajusterMotsLongs(node); }catch(e){}   // (v432) avant de serrer aussi : un nom plus petit prend moins de place
-  try{ serrerEcran(node); }catch(e){}
+  try{ ajusterMorceaux(node); serrerEcran(node); }catch(e){}
   if(avantRevelation){ try{ glisserApresRevelation(node, avantRevelation); }catch(e){} }
   animerLaBarre(node);
   animerLaJauge(node);
@@ -44569,6 +44653,77 @@ function ajusterMotsLongs(racine){
   });
   els.forEach(el => { el.style.overflowWrap = ""; });
 }
+/* (v450) Verset en morceaux : la place du verset entier, tout de suite, quel que soit l'ordre choisi (au plus
+   720 : un petit calcul sur les largeurs, pas une mise en page), puis le plus petit resserrement qui fait tout
+   tenir. Voir LE VERSET EN MORCEAUX TIENT DANS L'ÉCRAN. */
+const POLICE_VERSET = "italic 16px Fraunces";
+function ajusterMorceaux(ecran){
+  const a = document.getElementById("app"), m = ecran && ecran.isConnected && ecran.classList.contains("jx-morceaux") ? mancheCourante() : null;
+  if(!m || !a) return;
+  ecran._mxL = innerWidth;
+  /* La police des versets, si elle n'est pas encore là, change les largeurs : on refait le calcul à son arrivée. */
+  try{ if(!document.fonts.check(POLICE_VERSET)) document.fonts.load(POLICE_VERSET).then(()=>{ if(ecran.isConnected && !m.pose.length){ m.range = false; ajusterMorceaux(ecran); } }); }catch(e){}
+  const ca = getComputedStyle(a), dispo = a.clientHeight - (parseFloat(ca.paddingTop) || 0) - (parseFloat(ca.paddingBottom) || 0);
+  const tient = ()=>{ serrerEcran(ecran); return ecran.offsetHeight - dispo <= 0.5; };
+  for(;;){
+    const ligne = ecran.querySelector("#jxLigne");
+    for(const d of [0, 0.25, 0.5, 0.75, 1, 2]){
+      ecran.style.setProperty("--mx", Math.min(1, d)); ecran.classList.toggle("mx-court", d === 2);
+      if(ligne){ rangerReserve(ecran, m); ecran.style.removeProperty("--mx-h"); ecran.style.setProperty("--mx-h", hauteurDuVerset(ligne, m.parts) + "px"); }
+      if(tient()){ m.range = true; return; }
+    }
+    /* Rien n'y fait (un iPhone SE, un long verset) : un morceau de moins, tant qu'aucun n'est posé. */
+    const v = ligne && !m.range && !m.pose.length && m.parts.length > 4 ? morceauxDe(m.parts.join(" "), m.parts.length - 1) : null;
+    if(!v || v.length >= m.parts.length) break;
+    m.parts = v; m.melange = melanger(v.map((_, i) => i));
+    ecran.querySelector("#jxZone").innerHTML = zoneJeu(m);
+  }
+  /* Il défilera : autant que tout soit à sa taille. */
+  m.range = true; ecran.classList.remove("mx-court"); tient();
+}
+/* La hauteur de la carte quand tous les morceaux y sont, dans le pire des ordres. */
+function hauteurDuVerset(ligne, parts){
+  const copie = (html)=>{
+    const t = ligne.cloneNode(false), c = getComputedStyle(ligne); t.removeAttribute("id");
+    t.style.cssText = "position:absolute;visibility:hidden;left:0;top:0;margin:0;min-height:0;width:" + ligne.offsetWidth + "px;font-size:" + c.fontSize + ";line-height:" + c.lineHeight + ";padding-top:" + c.paddingTop + ";padding-bottom:" + c.paddingBottom;
+    t.innerHTML = html; ligne.parentNode.appendChild(t); return t;
+  };
+  const bout = (x)=> `<button class="jx-pose" tabindex="-1">${escapeHtml(frSpace(x))}</button>`;
+  const t = copie(parts.map(bout).join(" ")), cs = getComputedStyle(t), dedans = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const W = t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), bords = t.offsetHeight - t.clientHeight + dedans;
+  const b = Array.prototype.map.call(t.children, x => { const r = x.getBoundingClientRect(); return { w:r.width, h:r.height }; });
+  const r = document.createRange(); r.selectNode(t.childNodes[1]); const blanc = r.getBoundingClientRect().width || 5;
+  const u = copie(bout("A")), rang = u.clientHeight - dedans, h1 = u.children[0].offsetHeight;   // une rangée d'un morceau
+  let pire = 0, ordre = null;
+  const suite = (pris, reste, x, h, total)=>{
+    if(!reste.length){ if(total + h > pire){ pire = total + h; ordre = pris; } return; }
+    reste.forEach((k, i)=>{ const q = reste.filter((_, j) => j !== i), p = b[k], hk = rang + Math.max(0, p.h - h1), s = pris.concat(k);
+      if(x && x + blanc + p.w <= W + 0.5) suite(s, q, x + blanc + p.w, Math.max(h, hk), total); else suite(s, q, p.w, hk, total + h); });
+  };
+  suite([], b.map((_, k) => k), 0, 0, 0);
+  const avant = t.offsetHeight; t.innerHTML = ordre.map(k => bout(parts[k])).join(" ");   // le pire, mesuré pour de vrai
+  const h = Math.max(avant, t.offsetHeight, Math.ceil(pire + bords));
+  t.remove(); u.remove();
+  return h;
+}
+/* La réserve, mélangée, mais dans un des ordres qui prennent le moins de rangées (tiré au hasard parmi eux, jamais
+   l'ordre du verset) : cinq rangées d'un seul morceau en deviennent trois. Une fois par manche. */
+function rangerReserve(ecran, m){
+  const z = ecran.querySelector(".jx-bouts"), l = z ? Array.prototype.slice.call(z.children) : [];
+  if(m.range || m.pose.length || l.length < 3) return;
+  const W = z.clientWidth, ecart = parseFloat(getComputedStyle(z).columnGap) || 0, w = {};
+  l.forEach(b => { w[b.dataset.k] = b.offsetWidth; });
+  let moins = 1e9, bons = [];
+  const suite = (pris, reste, x, rangs)=>{
+    if(rangs > moins) return;
+    if(!reste.length){ if(pris.every((k, i)=> m.parts[k] === m.parts[i])) return; if(rangs < moins){ moins = rangs; bons = []; } bons.push(pris); return; }
+    reste.forEach((k, i)=>{ const r = reste.filter((_, j) => j !== i), ici = x ? x + ecart + w[k] : w[k]; if(x && ici > W) suite(pris.concat(k), r, w[k], rangs + 1); else suite(pris.concat(k), r, ici, rangs); });
+  };
+  suite([], m.melange, 0, 1);
+  if(!bons.length) return;
+  m.melange = bons[Math.floor(Math.random() * bons.length)];
+  m.melange.forEach(k => z.appendChild(l.find(b => +b.dataset.k === k)));
+}
 function serrerEcran(ecran, siDepasse){
   const a = document.getElementById("app");
   if(!a || !ecran || !ecran.isConnected || !ecran.classList || !ecran.classList.contains("screen")) return;
@@ -44780,7 +44935,11 @@ function fitScroll(){
   /* Ce qui a changé depuis le rendu (une liste arrivée du serveur, une police
      chargée) peut faire dépasser l'écran : on resserre d'abord. La mesure se
      fait sur la mise en page, l'arrivée en cours ne la fausse pas. */
-  try{ serrerEcran(Array.prototype.find.call(a.children, c => c.classList && c.classList.contains("screen") && !c.classList.contains("screen-exit")), true); }catch(e){}
+  try{
+    const ec = Array.prototype.find.call(a.children, c => c.classList && c.classList.contains("screen") && !c.classList.contains("screen-exit"));
+    if(ec && ec._mxL && ec._mxL !== innerWidth) ajusterMorceaux(ec);   // (v450) l'écran tourné : d'autres rangées
+    serrerEcran(ec, true);
+  }catch(e){}
   /* PENDANT QU'UN ÉCRAN ARRIVE, ON NE DÉCIDE RIEN. Il monte depuis le bas :
      tant qu'il n'est pas posé, il déborde sous le bord et la zone défilable est
      gonflée de toute une hauteur d'écran (868px mesurés). Trancher à cet
@@ -46588,15 +46747,14 @@ document.addEventListener("webkitfullscreenchange", onFsChange);
    bien, on ne mesure plus rien : interroger le réseau sans raison coûterait
    des données et de la batterie à tout le monde. (RESEAU est déclaré avec
    l'état du jeu, tout en haut.) */
-/* (v448) SUR UN ÉCRAN QUI A BESOIN DU RÉSEAU, LE MOT SE DIT AU MOMENT OÙ IL CHANGE ; le rond reste en haut (ou,
-   dans une discussion, sous le nom du groupe) tant que ça va mal ; et au retour, ce qui manquait se relit seul. */
+/* (v448) SUR UN ÉCRAN QUI A BESOIN DU RÉSEAU, le rond reste en haut tant que ça va mal (pas dans une discussion) ;
+   au retour, ce qui manquait se relit seul. (v450) Et rien ne s'annonce : voir LE JEU NE PARLE DU RÉSEAU QUE QUAND… */
 const ECRANS_RESEAU = ["groupes", "groupe", "moderation", "online", "online-join", "online-room", "online-play"];
 function poserReseau(e){
   if(RESEAU.etat === e) return;
   RESEAU.etat = e;
   majIndicateurReseau();
   const ici = ECRANS_RESEAU.indexOf(state.screen) >= 0 && document.visibilityState === "visible";
-  if(ici && !attentesLongues && !(RESEAU.muet && e !== "bon")) showMiniToast(e === "bon" ? T("Connexion rétablie") : e === "coupe" ? T("Pas de connexion") : T("Connexion faible"));
   if(state.screen === "online" && net.searching) reRenderIfOnline();
   if(e === "bon" && ici) setTimeout(relireAuRetour, 300);
 }
@@ -46671,7 +46829,6 @@ function indicateurReseauHtml(){
    lorsqu'elle APPARAÎT : revenir à l'accueil ne la fait pas sauter à chaque
    fois. */
 function majIndicateurReseau(){
-  try{ if(state.screen === "groupe") majTeteGroupe(groupeCourant()); }catch(e){}   // (v448) sous le nom du groupe
   const ici = ECRANS_RESEAU.indexOf(state.screen) >= 0 && state.screen !== "groupe" && state.screen !== "online-play";
   document.querySelectorAll(".screen.accueil .hero" + (ici ? ", #app > .screen:not(.screen-exit) > .app-header" : "")).forEach(hero=>{
     const ancien = hero.querySelector(".hero-reseau");
@@ -47375,6 +47532,7 @@ setTimeout(()=>{
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && state.screen !== "splash") sonderGroupes(); });
 
 const DUREE_CHARGEMENT = 1500;
+setTimeout(()=>{ try{ document.fonts.load(POLICE_VERSET); }catch(e){} }, 2600);   // (v450) voir ajusterMorceaux
 setTimeout(()=>{ if(settings.sfx) preparerGestes(); }, 3200);   // (v436) voir PRÊTS D'AVANCE
 const _savedGame = loadSavedGame();
 if(OUVERT_APRES_MAJ && state.screen === "splash") state.screen = "mode";

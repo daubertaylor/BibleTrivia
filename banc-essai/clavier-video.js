@@ -14,6 +14,14 @@
      4. aucune place retenue par une version d'avant (48 points trop haut) n'est reprise ;
      5. un clavier à touches est branché, aucun clavier ne monte : la barre redescend, et n'est plus devancée ;
      6. dans une feuille (nouveau sondage) : le champ touché reste visible au-dessus du clavier ;
+     9. (v450) « C'est l'affichage qui monte en haut, pas le clavier : un saut bizarre, assez haut, et ça redescend
+        tout de suite. » Android fait glisser la fenêtre entière dès que Chrome lui montre un curseur sous le
+        clavier (voir ANDROID NE FAIT PLUS MONTER TOUTE LA PAGE) : à aucune image, du premier dixième de seconde à la
+        fin, le vrai champ n'est dans la zone du clavier ; une copie identique au pixel monte à sa place, et il n'en
+        reste rien ;
+    10. (v450) le clavier rangé par le retour d'Android (le champ garde le curseur), puis la barre retouchée : elle
+        monte avec lui, comme les autres fois ;
+    11. (v450) ce qu'on écrit pendant la montée est là, dans la copie comme dans le champ ;
      7. sur iPhone, rien de tout cela ne s'applique ;
      8. aucune erreur.
    Usage : node banc-essai/clavier-video.js [url] */
@@ -50,6 +58,7 @@ const TELEPHONE = ({ ios, H, KB, NAV }) => {
   etat.fermer = () => { if (ios) { etat.zone = 0; ev.dispatchEvent(new Event('resize')); return; } dire(new DOMRect(0, 0, 0, 0)); taille(H); window.__sab && window.__sab(0); };
   const f = HTMLElement.prototype.focus; window.__focus = []; HTMLElement.prototype.focus = function (o) { if (/^(INPUT|TEXTAREA)$/.test(this.tagName)) window.__focus.push(!!(o && o.preventScroll)); return f.apply(this, arguments); };
   document.addEventListener('focusin', (e) => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) etat.ouvrir(); }, true);
+  document.addEventListener('click', (e) => { if (etat.range && e.target.closest('#compo')) { etat.range = false; etat.ouvrir(); } }, true);   // le champ avait gardé le curseur
 };
 const DISCUSSION = () => {
   grp.etat = { participe: 'ok' }; grp.liste = [{ id: 'g1', nom: 'Famille', teinte: 2, nb_membres: 3, notifs: 'tout', non_lus: 0, mentions: 0 }]; grp.membres.g1 = []; grp.profils.u2 = { nom: 'Kirens', couleur: '#E8734C' };
@@ -70,13 +79,13 @@ const DISCUSSION = () => {
   };
   /* Une ouverture, image par image : la barre, le clavier, l'en-tête. */
   const ouverture = async (p, mode, clavier) => {
-    await p.evaluate(({ mode, clavier }) => { __tel.mode = mode; __tel.clavier = clavier !== false; __focus.length = 0; window.__f = []; const fin = performance.now() + 2600, tete = document.querySelector('.screen:not(.screen-exit) .grp-titre, .screen:not(.screen-exit) h1, .screen:not(.screen-exit) .gd-tete') || document.querySelector('#app > .screen');
-      const pas = () => { const t = __tel.t0 ? performance.now() - __tel.t0 : -1, b = document.getElementById('compo').getBoundingClientRect(); if (t >= 0) __f.push([Math.round(t), b.bottom, __tel.haut(t), tete.getBoundingClientRect().top]); if (performance.now() < fin) requestAnimationFrame(pas); }; __tel.t0 = 0; requestAnimationFrame(pas); }, { mode, clavier });
+    await p.evaluate(({ mode, clavier }) => { __tel.mode = mode; __tel.clavier = clavier !== false; __focus.length = 0; window.__sous = 0; window.__copie = 0; __tel.t0 = 0; window.__f = []; const fin = performance.now() + 2600, tete = document.querySelector('.screen:not(.screen-exit) .grp-titre, .screen:not(.screen-exit) h1, .screen:not(.screen-exit) .gd-tete') || document.querySelector('#app > .screen');
+      const pas = () => { const t = __tel.t0 ? performance.now() - __tel.t0 : -1, b = document.getElementById('compo').getBoundingClientRect(); if (t >= 90 && __tel.clavier) { const q = document.getElementById('compoTexte').getBoundingClientRect(), hk = innerHeight > 700 ? 873 - 310 : 563; if (q.bottom > hk && q.top < 873) window.__sous = Math.max(window.__sous, Math.round(Math.min(873, q.bottom) - hk)); if (document.querySelector('.champ-copie')) window.__copie = Math.round(t); } if (t >= 0) __f.push([Math.round(t), b.bottom, __tel.haut(t), tete.getBoundingClientRect().top]); if (performance.now() < fin) requestAnimationFrame(pas); }; __tel.t0 = 0; requestAnimationFrame(pas); }, { mode, clavier });
     const r = await p.locator('#compoTexte').boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(2700);
     return p.evaluate(({ H, KB }) => { const f = __f, der = f[f.length - 1], place = der[1]; let haut = 0, cache = -1e9, recul = 0, quand = 0;
       for (let i = 0; i < f.length; i++) { haut = Math.max(haut, place - f[i][1]); const c = f[i][1] - f[i][2]; if (f[i][2] < H - 2 && c > cache) { cache = c; quand = f[i][0]; } if (i) recul = Math.max(recul, f[i][1] - f[i - 1][1]); }
       const m = f.filter(x => x[0] < 1750).pop();   // avant que le jeu n'estime un clavier muet (1,9 s, v343)
-      return { a17: m ? m[1] : null, debut: f[0][1], vide: Math.round((H - KB - place) * 10) / 10, tropHaut: +haut.toFixed(1), cache: Math.round(cache), quand, recul: +recul.toFixed(1), tete: +Math.max(...f.map(x => Math.abs(x[3] - f[0][3]))).toFixed(1), images: f.length, focus: __focus.slice() }; }, { H, KB });
+      return { sous: window.__sous, copie: window.__copie, reste: document.querySelectorAll('.champ-copie, .champ-hors').length, a17: m ? m[1] : null, debut: f[0][1], vide: Math.round((H - KB - place) * 10) / 10, tropHaut: +haut.toFixed(1), cache: Math.round(cache), quand, recul: +recul.toFixed(1), tete: +Math.max(...f.map(x => Math.abs(x[3] - f[0][3]))).toFixed(1), images: f.length, focus: __focus.slice() }; }, { H, KB });
   };
   const fermer = async (p) => { await p.evaluate(() => { document.activeElement.blur(); __tel.fermer(); }); await p.waitForTimeout(1300); };
   try {
@@ -91,6 +100,19 @@ const DISCUSSION = () => {
       for (const mode of ['vue', 'page', 'vue']) { l.push(await ouverture(p, mode)); await fermer(p); }
       dit('2. que l\'annonce compte la vue entière ou la page sans les boutons : la même place', l.every(x => x.vide >= 2 && x.vide <= 14), l.map(x => x.vide).join(' | '));
       dit('3. ouvertures suivantes : avec le clavier, jamais loin derrière, jamais plus haut que sa place, sans retour ; l\'en-tête ne bouge pas', l.every(x => x.cache <= 14 && x.tropHaut <= 1 && x.recul <= 1 && x.tete <= 1 && x.images > 40), JSON.stringify(l));
+      dit('9. le vrai champ n\'est jamais sous le clavier : la fenêtre n\'a rien à montrer, elle ne glisse pas ; la copie s\'en va', [un, ...l].every(x => x.sous === 0 && x.copie > 300 && x.reste === 0), JSON.stringify([un, ...l].map(x => [x.sous, x.copie, x.reste])));
+      await ouverture(p, 'vue'); await p.evaluate(() => { __tel.fermer(); __tel.range = true; }); await p.waitForTimeout(1300);
+      const garde = await p.evaluate(() => document.activeElement.id === 'compoTexte' && !document.documentElement.classList.contains('kb')), re = await ouverture(p, 'vue'); await fermer(p);
+      dit('10. le champ avait gardé le curseur : la barre monte avec le clavier, sans se cacher derrière ni glisser', garde && re.cache <= 14 && re.tropHaut <= 1 && re.recul <= 1 && re.tete <= 1 && re.sous === 0 && re.reste === 0, JSON.stringify(re));
+      const z = await p.locator('#compoTexte').boundingBox(); await p.touchscreen.tap(z.x + z.width / 2, z.y + z.height / 2); await p.waitForTimeout(120); await p.keyboard.type('Oui'); const en = await p.evaluate(() => [document.getElementById('compoTexte').value, (document.querySelector('.champ-copie') || {}).value]); await p.waitForTimeout(900); const fin = await p.evaluate(() => [document.getElementById('compoTexte').value, document.querySelectorAll('.champ-copie').length, document.activeElement.id]);
+      dit('11. ce qu\'on écrit pendant la montée est dans la copie et dans le champ', JSON.stringify(en) === '["Oui","Oui"]' && JSON.stringify(fin) === '["Oui",0,"compoTexte"]', JSON.stringify([en, fin]));
+      /* la copie, au pixel : le clavier ne vient pas, la barre ne bouge pas, on compare avant et pendant */
+      await p.evaluate(() => document.activeElement.blur()); await fermer(p); await p.evaluate(() => { __tel.clavier = false; localStorage.removeItem('bt_clavier_fin'); }); const ecarts = [];
+      for (const mot of ['Oui, et un message assez long pour passer sur deux lignes dans la barre', '']) { await p.evaluate(m => { const t = document.getElementById('compoTexte'); t.value = m; t.dispatchEvent(new Event('input', { bubbles: true })); }, mot); await p.waitForTimeout(500);
+        const bb = await p.locator('#compoTexte').boundingBox(), clip = { x: Math.floor(bb.x), y: Math.floor(bb.y), width: Math.ceil(bb.width), height: Math.ceil(bb.height) }, A1 = await p.screenshot({ clip });
+        const copie = await p.evaluate(async () => { const t = document.getElementById('compoTexte'); t.focus({ preventScroll: true }); await new Promise(r => setTimeout(r, 90)); return !!document.querySelector('.champ-copie'); }), B1 = await p.screenshot({ clip });
+        ecarts.push([copie, await p.evaluate(async ([a, b]) => { const im = (x) => new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); ok(g.getImageData(0, 0, i.width, i.height).data); }; i.src = 'data:image/png;base64,' + x; }); const [x, y] = [await im(a), await im(b)]; let n = 0; for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]) > 24) n++; return n; }, [A1.toString('base64'), B1.toString('base64')])]); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(900); }
+      dit('9 bis. la copie est identique au champ, au pixel (vide, et sur deux lignes)', ecarts.every(x => x[0] && x[1] <= 4), JSON.stringify(ecarts)); await p.evaluate(() => { __tel.clavier = true; });
       const bas1 = await p.evaluate(() => document.getElementById('compo').getBoundingClientRect().bottom);
       dit('3 bis. clavier rangé : la barre est revenue exactement à sa place', Math.abs(bas1 - bas0) <= 1, bas0 + ' → ' + bas1);
       /* 1 bis : un défilement n'ouvre rien */

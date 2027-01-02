@@ -229,7 +229,7 @@ const centreCopie = (p) => p.evaluate(() => { const c = document.querySelector('
     for (const [lg, consigne, bouton] of [['en', 'Tap or drag the pieces in the order of the verse', 'Check'], ['es', 'Toca o arrastra los pedazos en el orden del versículo', 'Comprobar']]) {
       const o = await ouvrir(nav, lg);
       await LANCER(o.p);
-      const r = await o.p.evaluate(() => ({ consigne: document.querySelector('.jx-consigne .qtext').textContent, bouton: document.getElementById('jxValider').textContent.trim(),
+      const r = await o.p.evaluate(() => ({ consigne: document.querySelector('.jx-consigne .qtext').innerText, bouton: document.getElementById('jxValider').textContent.trim(),
         vide: (document.querySelector('#jxLigne .jx-vide') || {}).textContent }));
       dit('8. ' + lg + ' : la consigne et « Valider » sont traduits', r.consigne === consigne && r.bouton === bouton && r.vide === (lg === 'en' ? 'Tap or drag the pieces here' : 'Toca o arrastra los pedazos aquí'), JSON.stringify(r));
       o.p._errs.forEach(e => errs.push(e));
